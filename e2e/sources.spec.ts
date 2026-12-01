@@ -68,6 +68,7 @@ test('sources and home have no axe violations', async ({ page }) => {
   await page.getByRole('button', { name: 'יציאה' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, userA);
+  await expect(page).toHaveTitle('הסמסטר שלי');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto('/settings/sources');
   await expect(page.getByText('מחובר · moodle27.braude.ac.il')).toBeVisible();

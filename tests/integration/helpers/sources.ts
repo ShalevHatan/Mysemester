@@ -32,7 +32,7 @@ function seal(plain: string, aad: string) {
   };
 }
 
-/** Creates a connected Moodle source for `userId` and loads the fixture through apply_moodle_sync, all as admin. */
+/** Creates (or reuses, so retries are safe) a connected Moodle source for `userId` and loads the fixture through apply_moodle_sync, all as admin. */
 export async function seedMoodleSource(userId: string): Promise<{ sourceId: string }> {
   const admin = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requireEnv('SUPABASE_SECRET_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -40,7 +40,7 @@ export async function seedMoodleSource(userId: string): Promise<{ sourceId: stri
 
   const src = await admin
     .from('calendar_sources')
-    .insert({ user_id: userId, kind: 'moodle', url_host: SEED_HOST })
+    .upsert({ user_id: userId, kind: 'moodle', url_host: SEED_HOST }, { onConflict: 'user_id,kind,url_host' })
     .select('id')
     .single();
   if (src.error || !src.data) throw new Error(`seed source failed: ${src.error?.message}`);
@@ -48,7 +48,7 @@ export async function seedMoodleSource(userId: string): Promise<{ sourceId: stri
 
   const secret = await admin
     .from('calendar_source_secrets')
-    .insert({ source_id: sourceId, user_id: userId, ...seal(SEED_URL, `${userId}:${sourceId}`) });
+    .upsert({ source_id: sourceId, user_id: userId, ...seal(SEED_URL, `${userId}:${sourceId}`) }, { onConflict: 'source_id' });
   if (secret.error) throw new Error(`seed secret failed: ${secret.error.message}`);
 
   const mapped = mapMoodleCalendar(readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8'));

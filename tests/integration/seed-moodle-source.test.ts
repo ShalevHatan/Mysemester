@@ -30,4 +30,20 @@ describe('seedMoodleSource', () => {
     const { count } = await admin.from('assignments').select('id', { count: 'exact', head: true }).eq('user_id', user.id);
     expect(count).toBe(8);
   });
+
+  it('is idempotent: a second call reuses the source and leaves one secret and 8 assignments', async () => {
+    const other = await createTestUser('seed-source-twice');
+    try {
+      const first = await seedMoodleSource(other.id);
+      const second = await seedMoodleSource(other.id);
+      expect(second.sourceId).toBe(first.sourceId);
+      const admin = createAdminClient();
+      const sources = await admin.from('calendar_sources').select('id', { count: 'exact', head: true }).eq('user_id', other.id);
+      const secrets = await admin.from('calendar_source_secrets').select('source_id', { count: 'exact', head: true }).eq('user_id', other.id);
+      const assignments = await admin.from('assignments').select('id', { count: 'exact', head: true }).eq('user_id', other.id);
+      expect([sources.count, secrets.count, assignments.count]).toEqual([1, 1, 8]);
+    } finally {
+      await deleteTestUser(other.id);
+    }
+  });
 });

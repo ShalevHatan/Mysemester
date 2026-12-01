@@ -98,5 +98,7 @@ test('login and home have no axe violations', async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await signIn(page, userA);
+  // The title streams in after the shell; wait for it so axe sees the settled document.
+  await expect(page).toHaveTitle('הסמסטר שלי');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
