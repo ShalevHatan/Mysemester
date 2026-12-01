@@ -16,6 +16,14 @@ export class UnsupportedDateError extends Error {
   }
 }
 
+/** The input is not an iCalendar file (no BEGIN:VCALENDAR line), e.g. an empty body or a login page. */
+export class NotACalendarError extends Error {
+  constructor() {
+    super('input has no BEGIN:VCALENDAR line')
+    this.name = 'NotACalendarError'
+  }
+}
+
 type Line = { name: string; params: string; value: string }
 
 function unfold(text: string): string[] {
@@ -97,10 +105,12 @@ export function parseICalDetailed(text: string): {
   const events: IcalEvent[] = []
   let dropped = 0
   let cur: Line[] | null = null
+  let isCalendar = false
 
   for (const raw of unfold(text.replace(/^\uFEFF/, ''))) {
     const line = parseLine(raw)
     if (!line) continue
+    if (line.name === 'BEGIN' && line.value.trim().toUpperCase() === 'VCALENDAR') isCalendar = true
     if (line.name === 'BEGIN' && line.value === 'VEVENT') {
       if (cur) dropped++ // previous event never terminated
       cur = []
@@ -116,6 +126,9 @@ export function parseICalDetailed(text: string): {
     }
   }
   if (cur) dropped++ // unterminated at end of input
+  // Without this, an empty or non-calendar body would look like "no events" and
+  // flag every future item as missing.
+  if (!isCalendar) throw new NotACalendarError()
   return { events, dropped }
 }
 

@@ -30,7 +30,7 @@ class SyncError extends Error {
   }
 }
 
-const COUNT_KEYS = ['added', 'updated', 'dueChanged', 'missingFlagged', 'skipped'] as const;
+const COUNT_KEYS = ['added', 'updated', 'dueChanged', 'missingFlagged', 'skipped', 'seen'] as const;
 
 function toCounts(raw: Json): Record<string, number> {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -129,7 +129,8 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
     const fetched = await fetchIcal(checked.url, { fetchImpl: deps.fetchImpl });
     if (!fetched.ok) throw new SyncError(fetched.code);
 
-    // 4. Map. Any parse failure (including UnsupportedDateError) aborts with no writes.
+    // 4. Map. Any parse failure (UnsupportedDateError, or NotACalendarError for a body
+    //    without BEGIN:VCALENDAR) aborts with no writes.
     let mapped: ReturnType<typeof mapMoodleCalendar>;
     try {
       mapped = mapMoodleCalendar(fetched.body);

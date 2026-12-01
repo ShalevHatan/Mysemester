@@ -100,13 +100,13 @@ describe('mapMoodleEvent', () => {
 
   it('counts unknown events as skipped in a whole file', () => {
     const cal =
-      'BEGIN:VEVENT\r\nUID:1\r\nSUMMARY:משהו אחר\r\nDTSTART:20261129T215900Z\r\nCATEGORIES:קורס (2027_1_6_11129)\r\nEND:VEVENT\r\n'
+      'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nSUMMARY:משהו אחר\r\nDTSTART:20261129T215900Z\r\nCATEGORIES:קורס (2027_1_6_11129)\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'
     expect(mapMoodleCalendar(cal)).toEqual({ items: [], skipped: 1 })
   })
 
   it('counts parser-dropped events as skipped', () => {
     const cal =
-      'BEGIN:VEVENT\r\nSUMMARY:x\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\n'
+      'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:x\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\n'
     expect(mapMoodleCalendar(cal)).toEqual({ items: [], skipped: 2 })
   })
 })

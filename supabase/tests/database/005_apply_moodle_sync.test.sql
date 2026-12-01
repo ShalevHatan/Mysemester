@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test');
@@ -27,7 +27,7 @@ select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '3 days'),
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857')), 1),
-  '{"added":2,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":1}'::jsonb,
+  '{"added":2,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":1,"seen":2}'::jsonb,
   'first run adds 2 and echoes skipped');
 select is((select count(*)::int from public.assignments), 2, '2 assignments');
 select is((select count(*)::int from public.courses), 2, '2 courses');
@@ -40,7 +40,7 @@ select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '3 days'),
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857'))),
-  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0}'::jsonb,
+  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":2}'::jsonb,
   'second identical run adds and updates nothing');
 select is((select count(*)::int from public.assignments), 2, 'still 2 assignments');
 
@@ -52,7 +52,7 @@ select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '4 days'),
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857'))),
-  '{"added":0,"updated":1,"dueChanged":1,"missingFlagged":0,"skipped":0}'::jsonb,
+  '{"added":0,"updated":1,"dueChanged":1,"missingFlagged":0,"skipped":0,"seen":2}'::jsonb,
   'a moved due date counts as updated and dueChanged');
 select results_eq(
   $$select status, est_remaining_minutes, weight, target_date, done_at is not null
@@ -69,7 +69,7 @@ select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '4 days', '11129', 'מטלה מתוקנת'),
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857'))),
-  '{"added":0,"updated":1,"dueChanged":0,"missingFlagged":0,"skipped":0}'::jsonb,
+  '{"added":0,"updated":1,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":2}'::jsonb,
   'a title change counts as updated only');
 
 -- 5. a past new item is pre_connection; existing ones are not ------------------
@@ -78,7 +78,7 @@ select is(
     pg_temp.item('u1', now() + interval '4 days', '11129', 'מטלה מתוקנת'),
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857'),
     pg_temp.item('u3', now() - interval '1 day'))),
-  '{"added":1,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0}'::jsonb,
+  '{"added":1,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":3}'::jsonb,
   'a past item is added');
 select results_eq(
   $$select source_uid, pre_connection from public.assignments order by source_uid$$,
@@ -89,7 +89,7 @@ select results_eq(
 select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '4 days', '11129', 'מטלה מתוקנת'))),
-  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":1,"skipped":0}'::jsonb,
+  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":1,"skipped":0,"seen":1}'::jsonb,
   'one future item is flagged missing');
 select results_eq(
   $$select source_uid, missing_since from public.assignments order by source_uid$$,
@@ -99,7 +99,7 @@ select is((select count(*)::int from public.assignments), 3, 'nothing was delete
 select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '4 days', '11129', 'מטלה מתוקנת'))),
-  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0}'::jsonb,
+  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":1}'::jsonb,
   'an already-flagged item is not counted again');
 
 -- 7. a returning item is cleared -------------------------------------------------
@@ -108,7 +108,7 @@ select is(
     pg_temp.item('u1', now() + interval '4 days', '11129', 'מטלה מתוקנת'),
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857'),
     pg_temp.item('u3', now() - interval '1 day'))),
-  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0}'::jsonb,
+  '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":3}'::jsonb,
   'a returning item is not counted as updated');
 select is(
   (select missing_since from public.assignments where source_uid = 'u2'), null,
@@ -129,6 +129,11 @@ select results_eq(
   $$select name, color from public.courses where code = '11129'$$,
   $$values ('טורים והתמרות'::text, '#1d4ed8'::text)$$,
   'course name follows Moodle; the color chosen at creation stays');
+
+-- 9b. seen counts the input, so an empty export is visible in sync_runs ----------
+select is(
+  (pg_temp.sync('[]'::jsonb)->>'seen')::int,
+  0, 'an empty export reports seen 0');
 
 -- 10. unknown source -------------------------------------------------------------
 select throws_ok(

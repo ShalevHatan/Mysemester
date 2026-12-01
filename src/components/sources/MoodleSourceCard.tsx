@@ -11,7 +11,7 @@ export type SourceView = {
   lastErrorCode: string | null;
   /** Decided on the server: the last attempt failed, or the last success is over 6 hours old. */
   stale: boolean;
-  /** The last successful sync found nothing for this student. */
+  /** The latest successful sync read an export with no items (sync_runs.counts.seen = 0). */
   emptyExport: boolean;
 };
 

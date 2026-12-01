@@ -82,7 +82,7 @@ describe('runSourceSync against local Supabase', () => {
     const r = await runSourceSync(id, { fetchImpl: okFetch });
     expect(r).toEqual({
       outcome: 'success',
-      counts: { added: 8, updated: 0, dueChanged: 0, missingFlagged: 0, skipped: 0 },
+      counts: { added: 8, updated: 0, dueChanged: 0, missingFlagged: 0, skipped: 0, seen: 8 },
     });
     expect(await count('assignments', user.id)).toBe(8);
     expect(await count('courses', user.id)).toBe(4);
@@ -100,9 +100,15 @@ describe('runSourceSync against local Supabase', () => {
 
   it('two concurrent runs: one succeeds, one is skipped by the lock, still 8 rows', async () => {
     const id = await seedSource(user);
+    // A slow fetch keeps the first run's lock held while the second one claims,
+    // even when a cold connection delays the second claim.
+    const slowFetch = (async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      return ics(FIXTURE);
+    }) as unknown as typeof fetch;
     const results = await Promise.all([
-      runSourceSync(id, { fetchImpl: okFetch }),
-      runSourceSync(id, { fetchImpl: okFetch }),
+      runSourceSync(id, { fetchImpl: slowFetch }),
+      runSourceSync(id, { fetchImpl: slowFetch }),
     ]);
     expect(results.map((r) => r.outcome).sort()).toEqual(['skipped_locked', 'success']);
     expect(results.find((r) => r.outcome === 'skipped_locked')).toEqual({ outcome: 'skipped_locked', code: 'locked' });
@@ -186,6 +192,19 @@ describe('runSourceSync against local Supabase', () => {
     const r = await runSourceSync(id, { fetchImpl: (async () => ics(tz)) as unknown as typeof fetch });
     expect(r).toEqual({ outcome: 'error', code: 'parse' });
     expect(await count('assignments', user.id)).toBe(0);
+  });
+
+  it('a 200 text/calendar body that is not a calendar is error/parse and flags nothing missing', async () => {
+    const id = await seedSource(user);
+    expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
+    const r = await runSourceSync(id, { fetchImpl: (async () => ics('')) as unknown as typeof fetch });
+    expect(r).toEqual({ outcome: 'error', code: 'parse' });
+    const flagged = await admin
+      .from('assignments')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .not('missing_since', 'is', null);
+    expect(flagged.count).toBe(0);
   });
 
   it('the fifth consecutive failure marks the source as error; success resets it', async () => {

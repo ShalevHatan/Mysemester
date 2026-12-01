@@ -1,7 +1,8 @@
 -- Stage 2: apply one Moodle export to a source, in one transaction.
 --
 -- p_items: [{ sourceUid, kind, title, dueAt, course: { code, rawCode, name, color } }]
--- Returns { added, updated, dueChanged, missingFlagged, skipped }.
+-- Returns { added, updated, dueChanged, missingFlagged, skipped, seen }, where seen
+-- is the number of input items (0 means the export was empty).
 --
 -- Only the sync columns are written. Student fields (status, done_at, weight,
 -- est_remaining_minutes, target_date, notes) are never in a SET list here.
@@ -123,7 +124,8 @@ begin
     'updated', v_updated,
     'dueChanged', v_due_changed,
     'missingFlagged', v_missing,
-    'skipped', coalesce(p_skipped, 0)
+    'skipped', coalesce(p_skipped, 0),
+    'seen', jsonb_array_length(p_items)
   );
 end;
 $$;

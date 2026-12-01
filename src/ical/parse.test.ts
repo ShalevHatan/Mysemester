@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { parseICal, parseICalDetailed, UnsupportedDateError } from '@/ical/parse'
+import { NotACalendarError, parseICal, parseICalDetailed, UnsupportedDateError } from '@/ical/parse'
 
 const wrap = (body: string) =>
   `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n${body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
 
 describe('parseICal', () => {
-  it('returns [] for empty input', () => {
-    expect(parseICal('')).toEqual([])
+  it('throws NotACalendarError for empty input', () => {
+    expect(() => parseICal('')).toThrow(NotACalendarError)
+  })
+
+  it('throws NotACalendarError for input without a BEGIN:VCALENDAR line', () => {
+    expect(() => parseICal('<html><body>login</body></html>')).toThrow(NotACalendarError)
+    expect(() =>
+      parseICal('BEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\n'),
+    ).toThrow(NotACalendarError)
+  })
+
+  it('returns [] for a calendar with no events', () => {
+    expect(parseICal('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n')).toEqual([])
+  })
+
+  it('accepts a BOM before BEGIN:VCALENDAR', () => {
+    expect(parseICal('\uFEFFBEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n')).toEqual([])
   })
 
   it('parses basic fields and UTC dates', () => {
@@ -73,13 +88,13 @@ describe('parseICal', () => {
   })
 
   it('accepts LF-only line endings', () => {
-    const text = 'BEGIN:VEVENT\nUID:1\nDTSTART:20261129T215900Z\nEND:VEVENT\n'
+    const text = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nDTSTART:20261129T215900Z\nEND:VEVENT\nEND:VCALENDAR\n'
     expect(parseICal(text)).toHaveLength(1)
   })
 
   it('counts an unterminated event as dropped', () => {
     const text =
-      'BEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261129T215900Z\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:3\r\nDTSTART:20261129T215900Z\r\n'
+      'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261129T215900Z\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:3\r\nDTSTART:20261129T215900Z\r\n'
     const r = parseICalDetailed(text)
     expect(r.events.map((e) => e.uid)).toEqual(['2'])
     expect(r.dropped).toBe(2)

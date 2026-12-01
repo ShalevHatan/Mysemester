@@ -2,6 +2,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ConnectForm } from '@/components/sources/ConnectForm';
 import { MoodleSourceCard } from '@/components/sources/MoodleSourceCard';
+import { isEmptyExport } from '@/lib/sync/empty-export';
 import { isStale } from '@/lib/sync/freshness';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
@@ -50,14 +51,15 @@ async function Sources() {
     );
   }
 
-  let emptyExport = false;
-  if (source.last_success_at) {
-    const { count } = await supabase
-      .from('assignments')
-      .select('id', { count: 'exact', head: true })
-      .eq('source', 'moodle');
-    emptyExport = count === 0;
-  }
+  const { data: lastSuccess } = await supabase
+    .from('sync_runs')
+    .select('counts')
+    .eq('source_id', source.id)
+    .eq('outcome', 'success')
+    .order('finished_at', { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+  const emptyExport = isEmptyExport(lastSuccess?.counts);
 
   return (
     <MoodleSourceCard
