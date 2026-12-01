@@ -194,7 +194,8 @@ describe('runSourceSync against local Supabase', () => {
 
   it('an unparseable calendar is error/parse and writes nothing', async () => {
     const id = await seedSource(user);
-    const tz = FIXTURE.replace('DTSTART:20261126T060000Z', 'DTSTART;TZID=Asia/Jerusalem:20261126T080000');
+    // Only Asia/Jerusalem is supported, so any other TZID fails the parse.
+    const tz = FIXTURE.replace('DTSTART:20261126T060000Z', 'DTSTART;TZID=Europe/London:20261126T060000');
     expect(tz).not.toBe(FIXTURE);
     const r = await runSourceSync(id, { fetchImpl: (async () => ics(tz)) as unknown as typeof fetch });
     expect(r).toEqual({ outcome: 'error', code: 'parse' });

@@ -4,6 +4,7 @@
 import { createCipheriv, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
+import { normalizeCourseName } from '@/domain/course-name';
 import { mapMoodleCalendar } from '@/ical/moodle';
 import type { Database, Json } from '@/lib/supabase/database.types';
 import { courseColor } from '@/sync/course-color';
@@ -52,7 +53,11 @@ export async function seedMoodleSource(userId: string): Promise<{ sourceId: stri
   if (secret.error) throw new Error(`seed secret failed: ${secret.error.message}`);
 
   const mapped = mapMoodleCalendar(readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8'));
-  const items = mapped.items.map((i) => ({ ...i, course: { ...i.course, color: courseColor(i.course.code) } }));
+  // Same item shape as runSourceSync sends.
+  const items = mapped.items.map((i) => ({
+    ...i,
+    course: { ...i.course, nameKey: normalizeCourseName(i.course.name), color: courseColor(i.course.code) },
+  }));
   const applied = await admin.rpc('apply_moodle_sync', {
     p_source_id: sourceId,
     p_items: items as unknown as Json,

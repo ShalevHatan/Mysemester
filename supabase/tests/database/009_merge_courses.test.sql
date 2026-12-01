@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(32);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
@@ -84,16 +84,21 @@ select results_eq(
   'the missing code, raw_code and moodle_url moved to the target; its name stays');
 select is_empty($$select 1 from public.courses where id = 'c0000000-0000-0000-0000-0000000000a1'$$, 'the source course is deleted');
 
--- a target that already has a code and a moodle_url keeps them
-select lives_ok($$select public.merge_courses('c0000000-0000-0000-0000-0000000000a4', 'c0000000-0000-0000-0000-0000000000a3')$$,
-  'A merges two coded courses');
+-- two coded courses are two Moodle courses: the next Moodle sync would split
+-- them again, so the merge is refused and nothing moves
+select throws_ok($$select public.merge_courses('c0000000-0000-0000-0000-0000000000a4', 'c0000000-0000-0000-0000-0000000000a3')$$,
+  '22023', null, 'merging two coded courses is refused');
 select results_eq(
   $$select code, raw_code, moodle_url from public.courses where id = 'c0000000-0000-0000-0000-0000000000a3'$$,
   $$values ('11111'::text, '2027_1_6_11111'::text, 'https://moodle27.braude.ac.il/course/view.php?id=3'::text)$$,
-  'a target with a code and moodle_url keeps its own');
+  'the coded target keeps its code and moodle_url');
 select is((select course_id from public.assignments where id = 'a0000000-0000-0000-0000-0000000000a4'),
-  'c0000000-0000-0000-0000-0000000000a3'::uuid, 'the assignment moved to the coded target');
-select is_empty($$select 1 from public.courses where id = 'c0000000-0000-0000-0000-0000000000a4'$$, 'the coded source course is deleted');
+  'c0000000-0000-0000-0000-0000000000a4'::uuid, 'the assignment did not move');
+select isnt_empty($$select 1 from public.courses where id = 'c0000000-0000-0000-0000-0000000000a4'$$, 'the coded source course is kept');
+select results_eq(
+  $$select code from public.courses where id = 'c0000000-0000-0000-0000-0000000000a4'$$,
+  $$values ('22222'::text)$$,
+  'the coded source course keeps its code');
 
 -- confirm_course_separate --------------------------------------------------------
 select lives_ok($$select public.confirm_course_separate('c0000000-0000-0000-0000-0000000000a5')$$,

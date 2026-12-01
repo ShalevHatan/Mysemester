@@ -294,6 +294,9 @@ isOneToOne: false
             "apply_moodle_sync":
 { Args: { "p_items": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
                            },
+"apply_yedion_sync":
+{ Args: { "p_payload": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
+                           },
 "claim_source_sync":
 { Args: { "p_host_cap"?: number,"p_min_interval"?: string,"p_source_id": string }; Returns: {
               "consecutive_failures": number,"result": string,"user_id": string
