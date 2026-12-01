@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { buttonClasses } from "@/components/ui/Button";
 import { NAV_ITEMS } from "./nav-items";
 
-const ROW = "flex min-h-11 items-center rounded-md px-3";
+const ROW = "flex min-h-11 items-center rounded-[10px] px-3";
 
 export function Sidebar() {
   const [open, setOpen] = useState(false);
@@ -23,14 +24,15 @@ export function Sidebar() {
   }, [open]);
 
   return (
-    <div className="border-b border-neutral-300 p-2 md:w-60 md:shrink-0 md:border-b-0 md:border-e md:p-4">
+    // The heavier sidebar material: a strip on phones, a floating inset panel from md up.
+    <div className="material-heavy border-x-0 border-t-0 p-2 md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-2xl md:border md:p-3">
       <button
         ref={toggleRef}
         type="button"
         aria-controls="site-nav"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={`${ROW} pressable border border-neutral-900 font-medium md:hidden`}
+        className={buttonClasses("secondary", "md:hidden")}
       >
         תפריט
       </button>
@@ -46,7 +48,7 @@ export function Sidebar() {
                 <a
                   href={item.href}
                   aria-current={item.href === pathname ? "page" : undefined}
-                  className={`${ROW} pressable font-medium aria-[current=page]:bg-neutral-100`}
+                  className={`${ROW} pressable font-medium aria-[current=page]:bg-accent-bg aria-[current=page]:text-accent`}
                 >
                   {item.label}
                 </a>

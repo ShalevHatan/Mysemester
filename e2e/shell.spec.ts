@@ -102,3 +102,25 @@ test('login and home have no axe violations', async ({ page }) => {
   await expect(page).toHaveTitle('הסמסטר שלי');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// The material design language: every color pair over the gradient and the materials passes axe,
+// on desktop and on a phone with the menu open.
+for (const width of [1280, 375]) {
+  test.describe(`axe at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    for (const path of ['/', '/settings/sources']) {
+      test(`${path} has no axe violations at ${width}px`, async ({ page }) => {
+        await signIn(page, userA);
+        await page.goto(path);
+        await expect(page).toHaveTitle(/הסמסטר שלי/);
+        await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);
+        if (width < 768) {
+          await page.getByRole('button', { name: 'תפריט' }).click();
+          await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeVisible();
+        }
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      });
+    }
+  });
+}

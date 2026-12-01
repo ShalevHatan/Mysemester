@@ -31,7 +31,7 @@ const connectLink = (
 export function HomeList({ courses, items, source, loadFailed, now }: HomeListProps) {
   if (loadFailed) {
     return (
-      <p role="alert" className="text-accent">
+      <p role="alert" className="text-danger">
         לא הצלחנו לטעון את המטלות. נסה לרענן את הדף.
       </p>
     );

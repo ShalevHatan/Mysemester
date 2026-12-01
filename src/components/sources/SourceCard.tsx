@@ -65,7 +65,7 @@ export function SourceCard({ kind, source }: { kind: SourceKindView; source: Sou
         עודכן לאחרונה: {lastSuccessAt ? formatDue(lastSuccessAt) : 'עדיין לא סונכרן'}
       </p>
       {lastErrorCode ? (
-        <p className="text-sm text-accent">שגיאה: {sourceErrorMessage(lastErrorCode, kind)}</p>
+        <p className="text-sm text-danger">שגיאה: {sourceErrorMessage(lastErrorCode, kind)}</p>
       ) : null}
       {source.stale ? <p className="text-sm font-medium">המידע עשוי להיות מיושן</p> : null}
       {source.emptyExport ? <p className="text-sm text-text-muted">{copy.empty}</p> : null}

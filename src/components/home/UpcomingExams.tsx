@@ -67,7 +67,7 @@ export function upcomingExams(exams: UpcomingExam[], now: number = Date.now()): 
 export function UpcomingExams({ exams, courses, loadFailed, source, now }: UpcomingExamsProps) {
   if (loadFailed) {
     return (
-      <p role="alert" className="text-accent">
+      <p role="alert" className="text-danger">
         לא הצלחנו לטעון את המבחנים.
       </p>
     );

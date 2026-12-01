@@ -5,6 +5,7 @@ import { sourceErrorMessage } from '@/lib/sync/error-messages';
 import { connectSource, type ConnectState } from '@/app/(app)/settings/sources/actions';
 import { PAGE_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
+import { buttonClasses } from '@/components/ui/Button';
 
 const initial: ConnectState = { error: null };
 
@@ -47,7 +48,7 @@ export function ConnectForm({ kind = 'moodle' }: { kind?: 'moodle' | 'yedion' })
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="pressable min-h-11 self-start rounded-md border border-neutral-900 px-6 font-medium disabled:opacity-60"
+        className={buttonClasses('secondary', 'self-start px-6')}
       >
         חבר
       </button>

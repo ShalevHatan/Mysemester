@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { disconnectSource } from '@/app/(app)/settings/sources/actions';
 import { CARD_HEADING_ID, PAGE_HEADING_ID, YEDION_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
+import { buttonClasses } from '@/components/ui/Button';
 
-const button = 'pressable min-h-11 rounded-md border border-neutral-900 px-6 font-medium disabled:opacity-60';
+const button = buttonClasses('secondary', 'px-6');
 
 const COPY = {
   moodle: {
