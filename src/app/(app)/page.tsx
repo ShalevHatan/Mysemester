@@ -1,13 +1,16 @@
 import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
+import { CoursesTable, type CourseRow } from '@/components/home/CoursesTable';
 import { NearestExamCard } from '@/components/home/NearestExamCard';
 import { Onboarding } from '@/components/home/Onboarding';
 import { PreConnectionBanner } from '@/components/home/PreConnectionBanner';
 import { currentTermLabel, PageHeader } from '@/components/home/PageHeader';
 import { TasksCard } from '@/components/home/TasksCard';
 import { examWindow } from '@/components/home/UpcomingExams';
-import { homeGroups } from '@/domain/assignment-status';
-import { jerusalemDay, weekStart } from '@/domain/jerusalem-day';
+import { homeGroups, type HomeItem } from '@/domain/assignment-status';
+import { courseState, nextDue } from '@/domain/course-state';
+import { formatDue } from '@/domain/format-due';
+import { daysBetween, jerusalemDay, weekStart } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
@@ -40,10 +43,10 @@ async function loadHome() {
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
-  const [moodle, yedion, courses, items, exams, terms] = await Promise.all([
+  const [moodle, yedion, courses, items, exams, terms, sheets] = await Promise.all([
     firstSource('moodle'),
     firstSource('yedion'),
-    supabase.from('courses').select('id, name, color, moodle_url').order('name'),
+    supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
     supabase
       .from('assignments')
       .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at')
@@ -65,12 +68,17 @@ async function loadHome() {
       .lte('starts_on', today)
       .gte('ends_on', today)
       .order('starts_on', { ascending: false }),
+    supabase
+      .from('practice_sheets')
+      .select('id, course_id, label, done_at, available_from, sort, created_at')
+      .order('sort', { ascending: true })
+      .order('created_at', { ascending: true }),
   ]);
-  return { now, moodle, yedion, courses, items, exams, terms };
+  return { now, moodle, yedion, courses, items, exams, terms, sheets };
 }
 
 async function Home() {
-  const { now, moodle, yedion, courses, items, exams, terms } = await loadHome();
+  const { now, moodle, yedion, courses, items, exams, terms, sheets } = await loadHome();
 
   const itemsFailed = Boolean(moodle.error || courses.error || items.error);
   const header = <PageHeader termLabel={currentTermLabel(terms.data ?? [], now)} />;
@@ -99,6 +107,26 @@ async function Home() {
       now={now}
     />
   );
+  const today = jerusalemDay(new Date(now));
+  const rows: CourseRow[] = (courses.data ?? []).map((course) => {
+    const courseItems = (items.data ?? []).filter((i) => i.course_id === course.id) as HomeItem[];
+    const courseSheets = (sheets.data ?? []).filter((s) => s.course_id === course.id);
+    const next = nextDue(courseItems);
+    return {
+      id: course.id,
+      name: course.name,
+      code: course.code,
+      color: course.color,
+      state: courseState({ items: courseItems, sheets: courseSheets, now }),
+      next: next ? { title: next.title, due: formatDue(next.due_at), overdue: Date.parse(next.due_at) < now } : null,
+      sheets: courseSheets.map((s) => ({ id: s.id, label: s.label, done: s.done_at !== null })),
+      examThisMonth: (exams.data ?? []).some((e) => {
+        if (e.course_id !== course.id) return false;
+        const d = daysBetween(today, jerusalemDay(e.starts_at));
+        return d >= 0 && d <= 30;
+      }),
+    };
+  });
   const preCount = itemsFailed ? 0 : homeGroups(items.data ?? [], now).preConnection.length;
 
   // Phones read the exam card first, desktops the tasks first (inline start). The DOM follows the
@@ -126,6 +154,11 @@ async function Home() {
           {examCard}
         </Area>
       </div>
+      {!courses.error && rows.length > 0 ? (
+        <Area delay="[--enter-delay:90ms]">
+          <CoursesTable rows={rows} />
+        </Area>
+      ) : null}
     </div>
   );
 }
