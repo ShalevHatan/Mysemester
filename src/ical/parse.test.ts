@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { parseICal, UnsupportedDateError } from '@/ical/parse'
+
+const wrap = (body: string) =>
+  `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n${body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
+
+describe('parseICal', () => {
+  it('returns [] for empty input', () => {
+    expect(parseICal('')).toEqual([])
+  })
+
+  it('parses basic fields and UTC dates', () => {
+    const [e] = parseICal(
+      wrap(
+        'UID:1@x\r\nSUMMARY:hello\r\nDESCRIPTION:d\r\nDTSTART:20261129T215900Z\r\nDTEND:20261129T225900Z\r\nLAST-MODIFIED:20261125T180028Z',
+      ),
+    )
+    expect(e).toEqual({
+      uid: '1@x',
+      summary: 'hello',
+      description: 'd',
+      categories: [],
+      start: '2026-11-29T21:59:00.000Z',
+      end: '2026-11-29T22:59:00.000Z',
+      lastModified: '2026-11-25T18:00:28.000Z',
+    })
+  })
+
+  it('sets end and lastModified to null when absent', () => {
+    const [e] = parseICal(wrap('UID:1\r\nSUMMARY:s\r\nDTSTART:20261129T215900Z'))
+    expect(e.end).toBeNull()
+    expect(e.lastModified).toBeNull()
+  })
+
+  it('unfolds lines (CRLF + space or tab)', () => {
+    const [a] = parseICal(wrap('UID:1\r\nSUMMARY:ab\r\n cd\r\n\tef\r\nDTSTART:20261129T215900Z'))
+    expect(a.summary).toBe('abcdef')
+  })
+
+  it('unescapes text values', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nSUMMARY:a\\,b\\;c\\nd\\\\e\r\nDTSTART:20261129T215900Z'),
+    )
+    expect(e.summary).toBe('a,b;c\nd\\e')
+  })
+
+  it('keeps an escaped comma inside a single category', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nCATEGORIES:a\\, b (x)\r\nDTSTART:20261129T215900Z'),
+    )
+    expect(e.categories).toEqual(['a, b (x)'])
+  })
+
+  it('splits multiple categories on unescaped commas', () => {
+    const [e] = parseICal(wrap('UID:1\r\nCATEGORIES:a,b\r\nDTSTART:20261129T215900Z'))
+    expect(e.categories).toEqual(['a', 'b'])
+  })
+
+  it('throws UnsupportedDateError for TZID', () => {
+    expect(() =>
+      parseICal(wrap('UID:1\r\nDTSTART;TZID=Asia/Jerusalem:20261129T215900')),
+    ).toThrow(UnsupportedDateError)
+  })
+
+  it('throws UnsupportedDateError for VALUE=DATE', () => {
+    expect(() =>
+      parseICal(wrap('UID:1\r\nDTSTART;VALUE=DATE:20261129')),
+    ).toThrow(UnsupportedDateError)
+  })
+
+  it('skips events without UID', () => {
+    expect(parseICal(wrap('SUMMARY:x\r\nDTSTART:20261129T215900Z'))).toEqual([])
+  })
+
+  it('accepts LF-only line endings', () => {
+    const text = 'BEGIN:VEVENT\nUID:1\nDTSTART:20261129T215900Z\nEND:VEVENT\n'
+    expect(parseICal(text)).toHaveLength(1)
+  })
+})
