@@ -52,17 +52,24 @@ describe('upcomingExams', () => {
     expect(list.map((e) => e.id)).toEqual(['today-earlier', 'soon', 'later', 'day-60']);
   });
 
-  it('drops yesterday, anything past 60 days, and exams missing from the Yedion', () => {
+  it('drops yesterday and anything past 60 days', () => {
     const list = upcomingExams(
       [
         exam({ id: 'yesterday', starts_at: '2026-11-30T20:00:00Z' }),
         exam({ id: 'day-61', starts_at: new Date(NOW + 61 * DAY).toISOString() }),
-        exam({ id: 'missing', missing_since: '2026-11-30T10:00:00Z' }),
         exam({ id: 'kept' }),
       ],
       NOW,
     );
     expect(list.map((e) => e.id)).toEqual(['kept']);
+  });
+
+  it('keeps a future exam missing from the latest Yedion export (never hidden silently)', () => {
+    const list = upcomingExams(
+      [exam({ id: 'missing', missing_since: '2026-11-30T10:00:00Z' }), exam({ id: 'kept', starts_at: '2026-12-20T07:00:00Z' })],
+      NOW,
+    );
+    expect(list.map((e) => e.id)).toEqual(['missing', 'kept']);
   });
 
   it('treats today in Jerusalem, not UTC: 23:30 UTC on 30.11 is already 1.12 locally', () => {
@@ -98,7 +105,19 @@ describe('UpcomingExams', () => {
 
   it('renders nothing when there are no upcoming exams', () => {
     expect(render([])).toBe('');
-    expect(render([exam({ missing_since: '2026-11-30T10:00:00Z' })])).toBe('');
+    expect(render([exam({ starts_at: '2026-11-29T07:00:00Z', missing_since: '2026-11-28T10:00:00Z' })])).toBe('');
+  });
+
+  it('tags an exam missing from the latest export in text, after a space', () => {
+    const html = render([exam({ missing_since: '2026-11-30T10:00:00Z' })]);
+    expect(html).toContain('כריית נתונים ומערכות לומדות');
+    expect(html).toMatch(/מועד א׳ <span[^>]*>לא הופיע בייצוא האחרון<\/span>/);
+    expect(render([exam()])).not.toContain('לא הופיע בייצוא האחרון');
+  });
+
+  it('separates adjacent tags with spaces for screen readers', () => {
+    const html = render([exam({ registered: false, missing_since: '2026-11-30T10:00:00Z' })]);
+    expect(html).toMatch(/מועד א׳ <span[^>]*>לא רשום<\/span> <span[^>]*>לא הופיע בייצוא האחרון<\/span>/);
   });
 
   it('shows a load failure as an alert', () => {

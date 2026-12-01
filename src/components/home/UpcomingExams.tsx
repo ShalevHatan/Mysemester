@@ -22,6 +22,8 @@ export type UpcomingExamsProps = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const UPCOMING_DAYS = 60;
+/** The text tag of an exam that was not in the latest Yedion export. */
+export const MISSING_TAG = 'לא הופיע בייצוא האחרון';
 const MOED_LETTER: Record<number, string> = { 1: 'א׳', 2: 'ב׳', 3: 'ג׳' };
 
 /** "בוחן אמצע", "בוחן אמצע — מועד ב׳", "מועד א׳", "מועד ב׳" or "מבחן". */
@@ -51,13 +53,15 @@ export function examWindow(now: number = Date.now()): { from: string; to: string
   };
 }
 
-/** Exams from today (in Jerusalem) up to 60 days ahead, earliest first, without ones missing from the Yedion. */
+/**
+ * Exams from today (in Jerusalem) up to 60 days ahead, earliest first. Exams missing
+ * from the latest Yedion export stay listed (they are tagged, never hidden).
+ */
 export function upcomingExams(exams: UpcomingExam[], now: number = Date.now()): UpcomingExam[] {
   const today = localDate.format(now);
   const until = now + UPCOMING_DAYS * DAY_MS;
   return exams
     .filter((e) => {
-      if (e.missing_since !== null) return false;
       const at = Date.parse(e.starts_at);
       return localDate.format(at) >= today && at <= until;
     })
@@ -86,7 +90,18 @@ export function UpcomingExams({ exams, courses, loadFailed, now }: UpcomingExams
           <li key={e.id} className="flex flex-col gap-0.5 py-2">
             <span className="font-medium">
               <bdi>{names.get(e.course_id) ?? ''}</bdi> · {examLabel(e)}
-              {e.registered === false ? <span className="ms-2 text-sm font-semibold">לא רשום</span> : null}
+              {e.registered === false ? (
+                <>
+                  {' '}
+                  <span className="ms-1 text-sm font-semibold">לא רשום</span>
+                </>
+              ) : null}
+              {e.missing_since !== null ? (
+                <>
+                  {' '}
+                  <span className="ms-1 text-sm font-semibold">{MISSING_TAG}</span>
+                </>
+              ) : null}
             </span>
             <span className="text-sm text-text-muted">
               {formatDue(e.starts_at)} · {e.location ? <bdi>{e.location}</bdi> : 'מיקום טרם נקבע'}

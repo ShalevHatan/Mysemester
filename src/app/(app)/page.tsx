@@ -30,7 +30,6 @@ async function Items() {
     supabase
       .from('exams')
       .select('id, course_id, kind, moed, starts_at, location, registered, missing_since')
-      .is('missing_since', null)
       .gte('starts_at', range.from)
       .lte('starts_at', range.to)
       .order('starts_at', { ascending: true }),

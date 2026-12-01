@@ -77,7 +77,10 @@ export function HomeList({ courses, items, source, loadFailed, now }: HomeListPr
                 <span>
                   <bdi>{item.title}</bdi>
                   {item.missing_since ? (
-                    <span className="ms-2 text-sm font-medium">לא הופיע בייצוא האחרון</span>
+                    <>
+                      {' '}
+                      <span className="ms-1 text-sm font-medium">לא הופיע בייצוא האחרון</span>
+                    </>
                   ) : null}
                 </span>
                 <span className="text-text-muted">{formatDue(item.due_at)}</span>
