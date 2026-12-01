@@ -132,4 +132,30 @@ describe("fetchIcal", () => {
     expect(r).toEqual({ ok: false, code: "ssrf_reject" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+
+  it("honours allowedMediaTypes, and rejects the same response without it", async () => {
+    const octet = () =>
+      res("BEGIN:VCALENDAR", { status: 200, headers: { "content-type": "application/octet-stream" } });
+    expect(
+      await fetchIcal(url, {
+        fetchImpl: octet as unknown as typeof fetch,
+        allowedMediaTypes: ["application/octet-stream"],
+      }),
+    ).toEqual({ ok: true, body: "BEGIN:VCALENDAR" });
+    expect(await fetchIcal(url, { fetchImpl: octet as unknown as typeof fetch })).toEqual({
+      ok: false,
+      code: "bad_content_type",
+    });
+  });
+
+  it("fetches a Yedion link", async () => {
+    const yUrl = new URL(
+      "https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=123&Google_Token=abc",
+    );
+    const fetchImpl = vi.fn(async () => res("BEGIN:VCALENDAR", { status: 200, headers: cal }));
+    expect(await fetchIcal(yUrl, { fetchImpl: fetchImpl as unknown as typeof fetch })).toEqual({
+      ok: true,
+      body: "BEGIN:VCALENDAR",
+    });
+  });
 });

@@ -19,6 +19,10 @@ const EXPIRED = 'הקישור למודל כבר לא עובד. צור קישור
 const NOT_EXPORT = 'זה לא קישור ייצוא של לוח השנה במודל. העתק את הקישור מ״ייצוא לוח שנה״ ← ״קבל כתובת לוח שנה״.';
 const UNAVAILABLE = 'המודל לא זמין כרגע. ננסה שוב אוטומטית.';
 
+const Y_EXPIRED = 'הקישור לידיעון כבר לא עובד. העתק שוב את קישור היומן מתחנת המידע והדבק אותו כאן.';
+const Y_NOT_EXPORT = 'זה לא קישור היומן האישי מתחנת המידע. העתק את הקישור לסנכרון היומן מתחנת המידע.';
+const Y_UNAVAILABLE = 'תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.';
+
 const RATE_LIMITED = 'רוענן ממש עכשיו. אפשר לרענן שוב בעוד כמה דקות.';
 
 const MESSAGES: Record<string, string> = {
@@ -45,8 +49,28 @@ const MESSAGES: Record<string, string> = {
   host_busy: 'המודל עמוס כרגע. ננסה שוב אוטומטית.',
 };
 
-export function sourceErrorMessage(code: string): string {
-  return Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : 'הסנכרון נכשל. ננסה שוב אוטומטית.';
+const YEDION_MESSAGES: Record<string, string> = {
+  ...MESSAGES,
+  auth_or_moved: Y_EXPIRED,
+  bad_content_type: Y_EXPIRED,
+  decrypt: Y_EXPIRED,
+  no_secret: Y_EXPIRED,
+  invalid_url: Y_EXPIRED,
+  http_4xx: Y_EXPIRED,
+  not_https: Y_NOT_EXPORT,
+  host_not_allowed: Y_NOT_EXPORT,
+  path_not_allowed: Y_NOT_EXPORT,
+  missing_params: Y_NOT_EXPORT,
+  invalid: Y_NOT_EXPORT,
+  network: Y_UNAVAILABLE,
+  timeout: Y_UNAVAILABLE,
+  http_5xx: Y_UNAVAILABLE,
+  host_busy: 'תחנת המידע עמוסה כרגע. ננסה שוב אוטומטית.',
+};
+
+export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'moodle'): string {
+  const table = kind === 'yedion' ? YEDION_MESSAGES : MESSAGES;
+  return Object.hasOwn(table, code) ? table[code] : 'הסנכרון נכשל. ננסה שוב אוטומטית.';
 }
 
 /** Skips that mean no sync happened for a reason the student should hear about. */
