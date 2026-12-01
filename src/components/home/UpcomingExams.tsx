@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Tag } from '@/components/ui/Tag';
 import { formatDue } from '@/domain/format-due';
 import { jerusalemDay } from '@/domain/jerusalem-day';
@@ -68,6 +69,8 @@ export function upcomingExams(exams: UpcomingExam[], now: number = Date.now()): 
 }
 
 export function UpcomingExams({ exams, courses, loadFailed, source, now, skipId }: UpcomingExamsProps) {
+  // Generated: the home renders the exam card twice (phone and desktop order), one hidden.
+  const titleId = useId();
   if (loadFailed) {
     return (
       <p role="alert" className="text-danger">
@@ -82,8 +85,8 @@ export function UpcomingExams({ exams, courses, loadFailed, source, now, skipId 
   const names = new Map(courses.map((c) => [c.id, c.name]));
 
   return (
-    <section aria-labelledby="upcoming-exams-title" className="flex flex-col gap-1">
-      <h3 id="upcoming-exams-title" className="text-sm font-semibold">
+    <section aria-labelledby={titleId} className="flex flex-col gap-1">
+      <h3 id={titleId} className="text-sm font-semibold">
         מבחנים קרובים
       </h3>
       {source ? (
@@ -95,30 +98,32 @@ export function UpcomingExams({ exams, courses, loadFailed, source, now, skipId 
         </p>
       ) : null}
       {all.length === 0 ? <p className="text-sm text-text-muted">אין מבחנים ב־60 הימים הקרובים.</p> : null}
-      <ul className="divide-y divide-separator text-sm">
-        {list.map((e) => (
-          <li key={e.id} className="flex flex-col gap-0.5 py-2">
-            <span className="font-medium">
-              <bdi>{names.get(e.course_id) ?? ''}</bdi> · {examLabel(e)}
-              {e.registered === false ? (
-                <>
-                  {' '}
-                  <Tag>לא רשום</Tag>
-                </>
-              ) : null}
-              {e.missing_since !== null ? (
-                <>
-                  {' '}
-                  <Tag>{MISSING_TAG}</Tag>
-                </>
-              ) : null}
-            </span>
-            <span className="text-text-muted tabular-nums">
-              {formatDue(e.starts_at)} · {e.location ? <bdi>{e.location}</bdi> : 'מיקום טרם נקבע'}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {list.length > 0 ? (
+        <ul className="divide-y divide-separator text-sm">
+          {list.map((e) => (
+            <li key={e.id} className="flex flex-col gap-0.5 py-2">
+              <span className="font-medium">
+                <bdi>{names.get(e.course_id) ?? ''}</bdi> · {examLabel(e)}
+                {e.registered === false ? (
+                  <>
+                    {' '}
+                    <Tag>לא רשום</Tag>
+                  </>
+                ) : null}
+                {e.missing_since !== null ? (
+                  <>
+                    {' '}
+                    <Tag>{MISSING_TAG}</Tag>
+                  </>
+                ) : null}
+              </span>
+              <span className="text-text-muted tabular-nums">
+                {formatDue(e.starts_at)} · {e.location ? <bdi>{e.location}</bdi> : 'מיקום טרם נקבע'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

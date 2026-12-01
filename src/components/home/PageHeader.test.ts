@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Onboarding } from './Onboarding';
+import { PreConnectionBanner } from './PreConnectionBanner';
 import { PageHeader, currentTermLabel } from './PageHeader';
 
 describe('PageHeader', () => {
@@ -44,5 +45,13 @@ describe('Onboarding', () => {
     expect(html).toMatch(/<h2[^>]*>נתחיל לבנות את הסמסטר<\/h2>/);
     expect(html).toMatch(/<ol[^>]*>.*חבר את המודל.*חבר את הידיעון.*<\/ol>/);
     expect(html.match(/href="\/settings\/sources"/g)).toHaveLength(2);
+  });
+});
+
+describe('PreConnectionBanner', () => {
+  it('says the pre-connection sentence and offers "לרשימה"', () => {
+    const html = renderToStaticMarkup(createElement(PreConnectionBanner, { count: 3 }));
+    expect(html).toContain('לפני שחיברת: 3 מטלות שמועדן עבר. סמן מה כבר הגשת.');
+    expect(html).toMatch(/<button type="button"[^>]*>לרשימה<\/button>/);
   });
 });

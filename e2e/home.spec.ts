@@ -34,6 +34,11 @@ const group = (page: Page, name: string) => card(page).getByRole('region', { nam
 const box = (page: Page, title: string) => page.getByRole('checkbox', { name: `סימון השלמה: ${title}` });
 const doneButton = (page: Page) => card(page).getByRole('button', { name: /^הושלמו \(\d+\)$/ });
 
+/** Every CSS transition (entry stagger, popover) has finished, so axe sees settled colors. */
+async function settled(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+}
+
 /** Every save has returned (a reload would otherwise cancel one still in flight). */
 async function saved(page: Page) {
   await expect(page.locator('[data-tasks-card][data-pending]')).toHaveCount(0);
@@ -119,6 +124,28 @@ test('Space on the box checks it at once, and the check is saved', async ({ page
   await expect(box(page, items.overdue)).toHaveAttribute('aria-checked', 'true');
 });
 
+test('Space on a done item unchecks it and focus stays in the list, never on <body>', async ({ page }) => {
+  await signIn(page, student);
+  await expandDone(page);
+  const target = box(page, items.done);
+  await target.focus();
+  await page.keyboard.press('Space');
+  await expect(box(page, items.done)).toHaveAttribute('aria-checked', 'false');
+  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+  // The next done box (or "הושלמו (N)") took the moved row's place.
+  await expect(page.locator(':focus')).toHaveAttribute('role', /checkbox/);
+  await expect(card(page).locator(':focus')).toHaveCount(1);
+  await saved(page);
+});
+
+test('the line under the header opens the "לפני שחיברת" list', async ({ page }) => {
+  await signIn(page, student);
+  const banner = page.getByText(/^לפני שחיברת: .* סמן מה כבר הגשת\.$/).first();
+  await expect(banner).toBeVisible();
+  await page.getByRole('button', { name: 'לרשימה' }).click();
+  await expect(page.getByRole('heading', { level: 3, name: /^לפני שחיברת:/ })).toBeFocused();
+});
+
 test('a fast double click leaves one consistent row: the last click wins', async ({ page }) => {
   await signIn(page, student);
   const target = box(page, items.preConnection);
@@ -146,6 +173,25 @@ test('a failed save puts the item back and says so', async ({ page }) => {
   await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'false');
 });
 
+test('leaving the page during the fade still saves the check', async ({ page }) => {
+  // Page timers are frozen, so the 200ms fade never ends on its own: only the unmount can save.
+  await page.clock.install();
+  await signIn(page, student);
+  await expect(box(page, items.preConnection)).toBeVisible();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  const action = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  await box(page, items.preConnection).click();
+  // A client navigation unmounts the card mid-fade.
+  // (The sidebar's plain links reload the page; the app router's push really unmounts the card.)
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (h: string) => void } } }).next.router.push('/settings/sources'));
+  await expect(page).toHaveURL('/settings/sources');
+  await action;
+  await page.clock.resume();
+  await page.goto('/');
+  await expandDone(page);
+  await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'true');
+});
+
 test('a student with no source and no items sees the first steps', async ({ page }) => {
   await signIn(page, newcomer);
   const start = page.getByRole('region', { name: 'נתחיל לבנות את הסמסטר' });
@@ -163,15 +209,24 @@ for (const width of [1280, 375]) {
     test(`the home has no axe violations at ${width}px, with "הושלמו" and a status menu open`, async ({ page }) => {
       await signIn(page, student);
       await expect(card(page)).toBeVisible();
-      await expect(page.getByRole('region', { name: 'המבחן הקרוב' })).toBeVisible();
-      // Past the 0-90ms entry stagger and its 200ms fade.
-      await page.waitForTimeout(400);
+      const exam = page.getByRole('region', { name: 'המבחן הקרוב' });
+      await expect(exam).toBeVisible();
+      // Reading order follows the layout: a phone shows the exam first, a desktop the tasks.
+      const examFirst = await page.evaluate(() => {
+        const regions = [...document.querySelectorAll('section[aria-labelledby]')].filter(
+          (s) => (s as HTMLElement).offsetParent !== null,
+        );
+        const names = regions.map((s) => document.getElementById(s.getAttribute('aria-labelledby')!)?.textContent);
+        return names.indexOf('המבחן הקרוב') < names.indexOf('מה על הפרק');
+      });
+      expect(examFirst).toBe(width < 1024);
+      await settled(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
       await expandDone(page);
       await card(page).getByRole('button', { name: `אפשרויות עבור ${items.tagged}` }).click();
       await expect(page.getByRole('dialog', { name: `אפשרויות עבור ${items.tagged}` })).toBeVisible();
-      await page.waitForTimeout(250);
+      await settled(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
   });

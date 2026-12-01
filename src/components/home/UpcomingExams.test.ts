@@ -176,3 +176,20 @@ describe('UpcomingExams', () => {
     expect(html).toContain('לא הצלחנו לטעון את המבחנים.');
   });
 });
+
+describe('UpcomingExams list', () => {
+  it('renders no empty list when every exam is skipped or none are upcoming', () => {
+    const one = renderToStaticMarkup(
+      createElement(UpcomingExams, {
+        exams: [exam()],
+        courses,
+        loadFailed: false,
+        source: { lastSuccessAt: '2026-12-01T11:00:00Z', lastErrorCode: null },
+        now: NOW,
+        skipId: 'e1',
+      }),
+    );
+    expect(one).not.toContain('<ul');
+    expect(one).not.toContain('אין מבחנים ב־60 הימים הקרובים.');
+  });
+});

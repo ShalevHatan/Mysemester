@@ -103,8 +103,8 @@ describe('TasksCard', () => {
 
   it('gives each open row a status menu that says the status in text', () => {
     const html = render({ items: [week, item({ id: 'x', title: 'בעבודה 1', status: 'in_progress' })] });
-    expect(html).toMatch(/aria-haspopup="dialog" aria-label="לא התחלתי, אפשרויות עבור השבוע 1"[^>]*>לא התחלתי<\/button>/);
-    expect(html).toMatch(/aria-haspopup="dialog" aria-label="בעבודה, אפשרויות עבור בעבודה 1"[^>]*>בעבודה<\/button>/);
+    expect(html).toMatch(/aria-haspopup="dialog" aria-label="לא התחלתי, אפשרויות עבור השבוע 1"[^>]*>לא התחלתי<svg aria-hidden="true"/);
+    expect(html).toMatch(/aria-haspopup="dialog" aria-label="בעבודה, אפשרויות עבור בעבודה 1"[^>]*>בעבודה<svg aria-hidden="true"/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>לא התחלתי</);
     expect(html).toMatch(/aria-pressed="false"[^>]*>בעבודה</);
   });
@@ -156,6 +156,10 @@ describe('TasksCard', () => {
     it('counts them in the sentence', () => {
       const html = render({ items: [pre, item({ ...pre, id: 'p2', title: 'לפני 2' })] });
       expect(html).toContain('לפני שחיברת: 2 מטלות שמועדן עבר. סמן מה כבר הגשת.');
+    });
+
+    it('gives the list heading a fixed, focusable id for the banner under the page header', () => {
+      expect(render({ items: [pre] })).toMatch(/<h3 id="pre-connection-title" tabindex="-1"/);
     });
 
     it('says nothing about them when there are none', () => {

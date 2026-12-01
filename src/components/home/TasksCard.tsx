@@ -32,6 +32,7 @@ const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
 /** --dur-ui: the row fades out, then moves to "הושלמו". */
 const LEAVE_MS = 200;
 const OPEN_BOXES = '[data-open-tasks] [role="checkbox"]';
+const DONE_BOXES = '[data-done-list] [role="checkbox"]';
 
 type Change = { id: string; status: TaskStatus };
 const applyChange = (items: HomeItem[], { id, status }: Change) =>
@@ -55,39 +56,66 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
   // Pending while any save runs: the card says so in data-pending (and tests wait on it).
   const [saving, startTransition] = useTransition();
   const queue = useRef<ReturnType<typeof createStatusQueue>>(null);
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const focusAfter = useRef<number | null>(null);
+  // Checks still fading out (not sent yet), with the item they will mark done.
+  const fading = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; item: HomeItem }>());
+  const focusAfter = useRef<{ scope: string; index: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const doneButtonRef = useRef<HTMLButtonElement>(null);
   const doneListId = useId();
 
+  const getQueue = () => (queue.current ??= createStatusQueue(setAssignmentStatus));
+
   useEffect(() => {
-    const pending = timers.current;
-    return () => pending.forEach(clearTimeout);
+    const pending = fading.current;
+    // A check still fading out is sent at once when the card goes away: on unmount (or when a
+    // navigation hides the page) and, best effort, when the document itself is unloaded.
+    const flush = () => {
+      for (const [id, { timer }] of pending) {
+        clearTimeout(timer);
+        void getQueue().set(id, 'done');
+      }
+      pending.clear();
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
   }, []);
 
-  // After a keyboard check moved a row away, focus the box that took its place.
+  // A toggled row that had focus moves to another list: focus the box that took its place
+  // (or "הושלמו (N)", or the card title), never <body>.
   useEffect(() => {
-    const index = focusAfter.current;
+    const target = focusAfter.current;
     const root = cardRef.current;
-    if (index === null || !root) return;
+    if (target === null || !root) return;
     focusAfter.current = null;
-    const boxes = root.querySelectorAll<HTMLElement>(OPEN_BOXES);
-    const next = boxes[Math.min(index, boxes.length - 1)] ?? doneButtonRef.current ?? root.querySelector<HTMLElement>('h2');
+    const boxes = root.querySelectorAll<HTMLElement>(target.scope);
+    const next = boxes[Math.min(target.index, boxes.length - 1)] ?? doneButtonRef.current ?? root.querySelector<HTMLElement>('h2');
     next?.focus();
   }, [optimistic]);
+
+  /** If the row's box has focus (keyboard, mouse or screen reader), remember where it was. */
+  const keepFocus = (id: string) => {
+    const row = cardRef.current?.querySelector<HTMLElement>(`[data-task-id="${id}"]`);
+    const box = row?.querySelector<HTMLElement>('[role="checkbox"]');
+    if (!row || !box || document.activeElement !== box) return;
+    const scope = row.closest('[data-done-list]') ? DONE_BOXES : OPEN_BOXES;
+    const index = [...(cardRef.current?.querySelectorAll<HTMLElement>(scope) ?? [])].indexOf(box);
+    focusAfter.current = { scope, index: Math.max(index, 0) };
+  };
 
   const change = (id: string, status: TaskStatus) => {
     startTransition(async () => {
       addChange({ id, status });
-      queue.current ??= createStatusQueue(setAssignmentStatus);
-      const ok = await queue.current.set(id, status);
+      const ok = await getQueue().set(id, status);
       if (!ok) toast.error(SAVE_FAILED, { id: 'status-save-failed' });
     });
   };
 
   const markDone = (item: HomeItem) => {
     const previous: TaskStatus = item.status === 'in_progress' ? 'in_progress' : 'not_started';
+    keepFocus(item.id);
     change(item.id, 'done');
     toast('סומנה כהושלמה', {
       id: `done-${item.id}`,
@@ -104,36 +132,34 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
     });
 
   const onToggle = (item: HomeItem, checked: boolean, viaKeyboard: boolean) => {
-    const timer = timers.current.get(item.id);
+    const pending = fading.current.get(item.id);
     if (!checked) {
-      if (timer) {
+      if (pending) {
         // Unchecked again while fading out: nothing was sent, so nothing to undo.
-        clearTimeout(timer);
-        timers.current.delete(item.id);
+        clearTimeout(pending.timer);
+        fading.current.delete(item.id);
         setLeavingFor(item.id, false);
         return;
       }
       toast.dismiss(`done-${item.id}`);
+      keepFocus(item.id);
       change(item.id, 'not_started');
       return;
     }
     if (viaKeyboard) {
-      // No motion from the keyboard: the row moves at once and focus stays in the list.
-      const boxes = [...(cardRef.current?.querySelectorAll<HTMLElement>(OPEN_BOXES) ?? [])];
-      const index = boxes.indexOf(document.activeElement as HTMLElement);
-      focusAfter.current = index >= 0 ? index : null;
+      // No motion from the keyboard: the row moves at once.
       markDone(item);
       return;
     }
     setLeavingFor(item.id, true);
-    timers.current.set(
-      item.id,
-      setTimeout(() => {
-        timers.current.delete(item.id);
+    fading.current.set(item.id, {
+      item,
+      timer: setTimeout(() => {
+        fading.current.delete(item.id);
         markDone(item);
         setLeavingFor(item.id, false);
       }, LEAVE_MS),
-    );
+    });
   };
 
   if (loadFailed) {
@@ -206,7 +232,7 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
               {`הושלמו (${g.done.length})`}
             </Button>
             {showDone ? (
-              <ul id={doneListId} className="divide-y divide-separator">
+              <ul id={doneListId} data-done-list="" className="divide-y divide-separator">
                 {g.done.map((item) => row(item, false))}
               </ul>
             ) : null}

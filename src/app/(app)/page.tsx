@@ -1,21 +1,22 @@
 import { connection } from 'next/server';
-import { Suspense, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { NearestExamCard } from '@/components/home/NearestExamCard';
 import { Onboarding } from '@/components/home/Onboarding';
+import { PreConnectionBanner } from '@/components/home/PreConnectionBanner';
 import { currentTermLabel, PageHeader } from '@/components/home/PageHeader';
 import { TasksCard } from '@/components/home/TasksCard';
 import { examWindow } from '@/components/home/UpcomingExams';
+import { homeGroups } from '@/domain/assignment-status';
 import { jerusalemDay, weekStart } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
-/** One of the page's main areas, entering with its stagger delay (first render only). */
-function Area({ delay, className = '', children }: { delay: number; className?: string; children: ReactNode }) {
-  return (
-    <div className={`home-enter ${className}`} style={{ '--enter-delay': `${delay}ms` } as CSSProperties}>
-      {children}
-    </div>
-  );
+/**
+ * One of the page's main areas, entering with its stagger delay (first render only). The delay
+ * is a class (e.g. `[--enter-delay:40ms]`) so it can change with the breakpoint.
+ */
+function Area({ delay, className = '', children }: { delay: string; className?: string; children: ReactNode }) {
+  return <div className={`home-enter ${delay} ${className}`}>{children}</div>;
 }
 
 /** Everything the home shows, read through the student's RLS client at request time. */
@@ -57,7 +58,13 @@ async function loadHome() {
       .gte('starts_at', range.from)
       .lte('starts_at', range.to)
       .order('starts_at', { ascending: true }),
-    supabase.from('terms').select('label, starts_on, ends_on').lte('starts_on', today).gte('ends_on', today),
+    // Latest first, so overlapping terms resolve to the newest one, every time.
+    supabase
+      .from('terms')
+      .select('label, starts_on, ends_on')
+      .lte('starts_on', today)
+      .gte('ends_on', today)
+      .order('starts_on', { ascending: false }),
   ]);
   return { now, moodle, yedion, courses, items, exams, terms };
 }
@@ -72,8 +79,8 @@ async function Home() {
   if (!itemsFailed && !yedion.error && !moodle.data && !yedion.data && (items.data ?? []).length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <Area delay={0}>{header}</Area>
-        <Area delay={40}>
+        <Area delay="[--enter-delay:0ms]">{header}</Area>
+        <Area delay="[--enter-delay:40ms]">
           <Onboarding />
         </Area>
       </div>
@@ -83,11 +90,30 @@ async function Home() {
   const source = (row: { last_success_at: string | null; last_error_code: string | null } | null) =>
     row ? { lastSuccessAt: row.last_success_at, lastErrorCode: row.last_error_code } : null;
 
+  const examCard = (
+    <NearestExamCard
+      exams={exams.data ?? []}
+      courses={courses.data ?? []}
+      source={source(yedion.data)}
+      loadFailed={Boolean(exams.error || yedion.error)}
+      now={now}
+    />
+  );
+  const preCount = itemsFailed ? 0 : homeGroups(items.data ?? [], now).preConnection.length;
+
+  // Phones read the exam card first, desktops the tasks first (inline start). The DOM follows the
+  // visual order at each size: the exam card is rendered in both places, one of them display:none.
   return (
     <div className="flex flex-col gap-6">
-      <Area delay={0}>{header}</Area>
+      <Area delay="[--enter-delay:0ms]" className="flex flex-col gap-3">
+        {header}
+        {preCount > 0 ? <PreConnectionBanner count={preCount} /> : null}
+      </Area>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Area delay={40}>
+        <Area delay="[--enter-delay:40ms]" className="lg:hidden">
+          {examCard}
+        </Area>
+        <Area delay="[--enter-delay:70ms] lg:[--enter-delay:40ms]">
           <TasksCard
             items={items.data ?? []}
             courses={courses.data ?? []}
@@ -96,14 +122,8 @@ async function Home() {
             now={now}
           />
         </Area>
-        <Area delay={70}>
-          <NearestExamCard
-            exams={exams.data ?? []}
-            courses={courses.data ?? []}
-            source={source(yedion.data)}
-            loadFailed={Boolean(exams.error || yedion.error)}
-            now={now}
-          />
+        <Area delay="[--enter-delay:70ms]" className="hidden lg:block">
+          {examCard}
         </Area>
       </div>
     </div>

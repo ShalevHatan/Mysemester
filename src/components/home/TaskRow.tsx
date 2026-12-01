@@ -36,7 +36,7 @@ export function TaskRow({ item, course, checked, overdue, leaving = false, onTog
   const moodleUrl = safeMoodleUrl(course?.moodle_url ?? null);
 
   return (
-    <li data-task-row="" data-leaving={leaving ? '' : undefined} className="task-row flex items-start gap-1 py-1.5">
+    <li data-task-row="" data-task-id={item.id} data-leaving={leaving ? '' : undefined} className="task-row flex items-start gap-1 py-1.5">
       <Checkbox checked={checked} label={`סימון השלמה: ${item.title}`} hideLabel onCheckedChange={onToggle} className="shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col py-2.5">
         <p className={`font-medium ${checked ? 'text-text-muted line-through decoration-1' : ''}`}>
@@ -76,10 +76,18 @@ export function TaskRow({ item, course, checked, overdue, leaving = false, onTog
       </div>
       {status ? (
         <Popover
-          trigger={STATUS_LABEL[status]}
+          trigger={
+            <>
+              {STATUS_LABEL[status]}
+              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none">
+                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </>
+          }
           triggerLabel={`${STATUS_LABEL[status]}, אפשרויות עבור ${item.title}`}
           triggerVariant="ghost"
-          triggerClassName="shrink-0 px-3 text-sm"
+          // A hairline and a chevron: it reads as a menu, not a link.
+          triggerClassName="shrink-0 gap-1 border border-separator px-3 text-sm"
           label={`אפשרויות עבור ${item.title}`}
         >
           {(close) => (
