@@ -171,6 +171,9 @@ isOneToOne: false
                            },
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
+                           },
+"trigger_sync":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {

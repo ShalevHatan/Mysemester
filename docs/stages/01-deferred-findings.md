@@ -15,6 +15,21 @@
 - F9: בדיקות E2E לביטול ב־callback ולתפריט הנייד.
 - F10: תיעוד, כולל קובץ זה.
 
+## תוקן בשלב 2
+
+הפריטים שנדחו בשלב 1 וטופלו בשלב 2. הרשימה המקורית למטה נשארת כמו שהייתה, כדי לשמור על ההיסטוריה.
+
+- **עקיפת ה־proxy עם `next-action` ב־GET** (קומיט `8c559ed`): המעקף חל רק על `POST` שמכיל את הכותרת, וטסט E2E מוודא שבקשת GET עם הכותרת מופנית ל־`/login`.
+- **טענת ה־400 בטסט ה־E2E** של בקשת Server Action ללא סשן: הטסט `e2e/shell.spec.ts` בודק עכשיו `toBe(400)` מפורש: ה־proxy לא מפנה את הבקשה, והשגיאה היא של Next.
+- **`retry()` ב־`src/app/error.tsx`:** הוחלף ה־`reset()` הישן ב־`retry()` של Next 16.
+- **לוגר עם רשימת היתר** (`src/server/log.ts`): נכתבים רק `sourceId`, ‏`userId`, ‏`runId`, ‏`code`, ‏`status`, ‏`durationMs` ומספרים. מחרוזות שנראות כמו כתובת מוחלפות ב־`[redacted-url]`. נשאר: כשלי אימות בכניסה (שלב 1) עדיין לא מדווחים דרכו.
+- **כלל lint ללקוח ה־admin:** `SUPABASE_SECRET_KEY` נקרא רק ב־`src/server/supabase/admin.ts`, והקובץ הזה מיובא רק מ־`src/sync/**` ומ־`src/app/api/cron/**`.
+- **`PUBLIC_PATHS` ונתיבי cron:** `/api/cron/sync` נוסף לנתיבים הציבוריים ב־`src/server/supabase/proxy.ts` ומוגן ב־Bearer. `/sw.js`, ‏`/manifest.webmanifest` ו־`/robots.txt` עדיין לא (שלב ה־PWA).
+
+### ממצאי שלב 2 שנדחו
+
+הרשימה הנגזרת מה־ledger של שלב 2 תתווסף כאן על ידי הבקר. נקודות פתוחות ידועות כבר מתועדות ב־[`02-moodle-sync.md`](02-moodle-sync.md) תחת ״מה עדיין פתוח״: גודל החלון של `recentupcoming`, הגדרת ה־Vault ו־`maxDuration` לפני ה־deploy, ובדיקה ידנית מול Moodle אמיתי.
+
 ## נדחה לשלבים הבאים (עם סיבה)
 
 - משימה 1: `publicEnv` עצלני. משתנה חסר כבר מפיל את `next build` דרך ה־prerender של `/login`. בדיקות ה־env: להוסיף מקרים של שדה `invalid` כש־`siteUrl` יעבור נרמול. אין `engines` או `.nvmrc`. להוסיף `"engines": {"node": ">=22"}` לפני ה־deploy הראשון ל־Vercel (ה־CI מקבע 22). `"type": "module"` התקבל.
@@ -31,7 +46,7 @@
 - **לעולם לא להריץ `supabase config push` עם `config.jsonc` הזה.** זה היה מפעיל הרשמה במייל, `site_url` של `localhost` ו־`skip_nonce_check`.
 - **Vercel:** ‏`NEXT_PUBLIC_SITE_URL` נפרד לכל סביבה (אחרת סבב ה־OAuth של preview נוחת בייצור וה־PKCE נכשל). לנרמל סלאש מסיים. להגדיר `engines`. הקשחת עוגיות (`secure: true` בייצור, ולשקול `httpOnly` כל עוד אין לקוח Supabase בדפדפן), ולתעד ב־ADR-0003.
 - כותרות אבטחה (`frame-ancestors`, `Referrer-Policy`) והלוגר עם רשימת ההיתר.
-- שלבים מאוחרים: ‏`PUBLIC_PATHS` וה־matcher שולחים כרגע את `/api/cron/*`, ‏`/sw.js`, ‏`/manifest.webmanifest` ו־`/robots.txt` אל `/login`. לשנות כשיגיעו שלבי ה־cron וה־PWA.
+- שלבים מאוחרים (עודכן בשלב 2: `/api/cron/sync` כבר ציבורי): ‏`PUBLIC_PATHS` וה־matcher שולחים כרגע את ‏`/sw.js`, ‏`/manifest.webmanifest` ו־`/robots.txt` אל `/login`. לשנות כשיגיעו שלבי ה־cron וה־PWA.
 
 ## לא אומת (נדחה על ידי הסוקר)
 
