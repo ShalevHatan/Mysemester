@@ -17,6 +17,7 @@ const ev = (over: Partial<IcalEvent>): IcalEvent => ({
   start: '2026-11-29T21:59:00.000Z',
   end: null,
   lastModified: null,
+  location: '',
   ...over,
 })
 

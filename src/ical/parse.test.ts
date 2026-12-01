@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { NotACalendarError, parseICal, parseICalDetailed, UnsupportedDateError } from '@/ical/parse'
 
@@ -38,6 +39,7 @@ describe('parseICal', () => {
       start: '2026-11-29T21:59:00.000Z',
       end: '2026-11-29T22:59:00.000Z',
       lastModified: '2026-11-25T18:00:28.000Z',
+      location: '',
     })
   })
 
@@ -71,10 +73,50 @@ describe('parseICal', () => {
     expect(e.categories).toEqual(['a', 'b'])
   })
 
-  it('throws UnsupportedDateError for TZID', () => {
+  it('throws UnsupportedDateError for a non-Jerusalem TZID', () => {
     expect(() =>
-      parseICal(wrap('UID:1\r\nDTSTART;TZID=Asia/Jerusalem:20261129T215900')),
+      parseICal(wrap('UID:1\r\nDTSTART;TZID=Europe/London:20261129T215900')),
     ).toThrow(UnsupportedDateError)
+  })
+
+  const jer = (v: string) =>
+    parseICal(wrap(`UID:1\r\nDTSTART;TZID=Asia/Jerusalem:${v}`))[0].start
+
+  it('parses Asia/Jerusalem TZID in winter (+02)', () => {
+    expect(jer('20261204T080000')).toBe('2026-12-04T06:00:00.000Z')
+  })
+
+  it('parses Asia/Jerusalem TZID in summer (+03)', () => {
+    expect(jer('20270601T080000')).toBe('2027-06-01T05:00:00.000Z')
+  })
+
+  it('shifts a nonexistent local time forward on DST start', () => {
+    expect(jer('20270326T023000')).toBe('2027-03-26T00:30:00.000Z')
+  })
+
+  it('takes the first occurrence of an ambiguous local time on DST end', () => {
+    expect(jer('20271031T013000')).toBe('2027-10-30T22:30:00.000Z')
+  })
+
+  it('parses DTEND with Jerusalem TZID', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nDTSTART:20261204T060000Z\r\nDTEND;TZID=Asia/Jerusalem:20261204T100000'),
+    )
+    expect(e.end).toBe('2026-12-04T08:00:00.000Z')
+  })
+
+  it('parses LOCATION, empty when absent', () => {
+    const [a] = parseICal(wrap('UID:1\r\nDTSTART:20261204T060000Z\r\nLOCATION:702 L L בראודה'))
+    expect(a.location).toBe('702 L L בראודה')
+    const [b] = parseICal(wrap('UID:2\r\nDTSTART:20261204T060000Z'))
+    expect(b.location).toBe('')
+  })
+
+  it('parses the Yedion fixture fully', () => {
+    const text = readFileSync('fixtures/yedion/2026-12-01.ics', 'utf8')
+    const r = parseICalDetailed(text)
+    expect(r.events).toHaveLength(215)
+    expect(r.dropped).toBe(0)
   })
 
   it('throws UnsupportedDateError for VALUE=DATE', () => {
