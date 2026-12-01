@@ -59,6 +59,7 @@ test('a synced student sees the Yedion card with session and exam counts', async
   for (const secret of ['Google_Token', 'Google_InnerID', 'seedyedion', 'fireflyweb']) {
     expect(content).not.toContain(secret);
   }
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   // Disconnect asks first, with the Yedion copy; cancel keeps the source.
@@ -85,6 +86,7 @@ test('a course waiting for a match is merged into its Moodle twin', async ({ pag
   await expect(page.getByRole('status').filter({ hasText: 'הקורסים חוברו' })).toHaveCount(1);
   await expect(row).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'קורסים לאישור התאמה' })).toBeFocused();
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -112,5 +114,6 @@ test('home lists upcoming exams with an unset location and the not-registered ta
   await expect(midterm2).toContainText('לא רשום');
   // Moed A exams are over 60 days after the fixture's export day.
   await expect(exams.getByText('מועד א׳')).toHaveCount(0);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

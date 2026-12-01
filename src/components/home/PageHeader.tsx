@@ -50,7 +50,7 @@ function WeekSummary({ counts }: { counts: WeekCounts }) {
 
 /**
  * The semester, "הקורסים שלי", and this week in one line (omitted while loading), with the
- * (not yet available) planning link on the inline end.
+ * planning link and the page's action on the inline end.
  */
 export function PageHeader({
   termLabel,
@@ -74,9 +74,8 @@ export function PageHeader({
         {counts ? <WeekSummary counts={counts} /> : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {/* Weekly planning arrives in a later stage: a link that says so and goes nowhere. */}
-        <a role="link" aria-disabled="true" className="py-2 text-sm font-medium text-text-muted">
-          לתכנון השבוע (בקרוב)
+        <a href="/calendar" className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4">
+          לתכנון השבוע
         </a>
         {action}
       </div>

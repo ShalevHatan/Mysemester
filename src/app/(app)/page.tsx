@@ -7,6 +7,10 @@ import { NewItemButton } from '@/components/home/ManualItemDialog';
 import { PreConnectionBanner } from '@/components/home/PreConnectionBanner';
 import { currentTermLabel, PageHeader, TASKS_ANCHOR } from '@/components/home/PageHeader';
 import { TasksCard } from '@/components/home/TasksCard';
+import { WeekPlanCard } from '@/components/home/WeekPlanCard';
+import { weekDays } from '@/domain/calendar';
+import { calendarWeek } from '@/domain/calendar-view';
+import { loadCalendarInput } from '@/server/calendar/load-week';
 import { examWindow } from '@/components/home/UpcomingExams';
 import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { courseState, nextDue } from '@/domain/course-state';
@@ -48,7 +52,8 @@ async function loadHome() {
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
-  const [moodle, yedion, courses, items, exams, terms, sheets] = await Promise.all([
+  const days = weekDays(today);
+  const [moodle, yedion, courses, items, exams, terms, sheets, plan] = await Promise.all([
     firstSource('moodle'),
     firstSource('yedion'),
     supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
@@ -78,12 +83,15 @@ async function loadHome() {
       .select('id, course_id, label, done_at, available_from, sort, created_at')
       .order('sort', { ascending: true })
       .order('created_at', { ascending: true }),
+    // This week's plan, for "על מה אני עובד השבוע".
+    loadCalendarInput(supabase, days[0], days[6]),
   ]);
-  return { now, moodle, yedion, courses, items, exams, terms, sheets };
+  const week = plan.failed ? null : calendarWeek(plan.input, days, today);
+  return { now, today, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed: plan.failed };
 }
 
 async function Home() {
-  const { now, moodle, yedion, courses, items, exams, terms, sheets } = await loadHome();
+  const { now, today: todayDay, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed } = await loadHome();
 
   const itemsFailed = Boolean(moodle.error || courses.error || items.error);
   const groups = itemsFailed ? null : homeGroups(items.data ?? [], now);
@@ -158,6 +166,9 @@ async function Home() {
             loadFailed={itemsFailed}
             now={now}
           />
+          <div className="mt-4">
+            <WeekPlanCard week={week} today={todayDay} loadFailed={planFailed} />
+          </div>
         </Area>
         <Area id={NEAREST_EXAM_ID} delay="[--enter-delay:70ms]" className="flex scroll-mt-4 flex-col gap-3 lg:sticky lg:top-4">
           <NearestExamCard {...examProps} source={source(yedion.data)} />

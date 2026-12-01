@@ -1,0 +1,176 @@
+import { allocationSlot, dailyPlannedLoad, expandBlocks, hhmm, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
+import { toLocalFields } from './manual-item';
+
+export type CalendarEventKind = 'session' | 'exam' | 'block' | 'study' | 'due';
+
+export type CalendarEvent = LocalSlot & {
+  id: string;
+  kind: CalendarEventKind;
+  title: string;
+  /** Kind and source in words ("הרצאה · ידיעון", "זמן למידה", "חסימה אישית"). */
+  meta: string;
+  color: string | null;
+  /** Busy blocks: the series and the occurrence (for "הזז" / "בטל מופע"). */
+  blockId?: string;
+  originalDate?: string;
+  repeats?: boolean;
+  moved?: boolean;
+  /** Study time: the allocation. */
+  allocationId?: string;
+};
+
+export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null };
+
+export type CalendarInput = {
+  courses: { id: string; name: string; color: string }[];
+  sessions: { id: string; course_id: string; starts_at: string; ends_at: string; session_type: string; room: string | null; cancelled: boolean }[];
+  exams: { id: string; course_id: string; kind: string; moed: number | null; starts_at: string; ends_at: string | null; location: string | null }[];
+  blocks: BlockRow[];
+  exceptions: ExceptionRow[];
+  allocations: {
+    id: string;
+    day: string;
+    duration_minutes: number;
+    start_time: string | null;
+    course_id: string | null;
+    assignment_id: string | null;
+    practice_sheet_id: string | null;
+  }[];
+  assignments: { id: string; course_id: string; title: string; kind: string; due_at: string; status: string; removed_at: string | null }[];
+  sheets: { id: string; course_id: string; label: string; done_at: string | null }[];
+};
+
+export type CalendarWeek = {
+  days: string[];
+  events: CalendarEvent[];
+  untimed: UntimedStudy[];
+  /** Minutes of study planned per day (timed and untimed), see dailyPlannedLoad. */
+  totals: Record<string, number>;
+};
+
+const SESSION_TYPE: Record<string, string> = { lecture: 'הרצאה', tutorial: 'תרגול', unknown: 'שיעור' };
+const EXAM_KIND: Record<string, string> = { midterm: 'בוחן אמצע', moed_a: 'מועד א׳', moed_b: 'מועד ב׳', other: 'מבחן' };
+
+const local = (iso: string) => toLocalFields(iso);
+
+/** The label of an allocation's target, and whether that target is done. */
+export function allocationTarget(a: CalendarInput['allocations'][number], input: CalendarInput) {
+  const course = (id: string | null | undefined) => input.courses.find((c) => c.id === id);
+  if (a.assignment_id) {
+    const item = input.assignments.find((x) => x.id === a.assignment_id);
+    return { title: item?.title ?? 'מטלה', color: course(item?.course_id)?.color ?? null, done: item ? item.status === 'done' || item.status === 'not_relevant' : false };
+  }
+  if (a.practice_sheet_id) {
+    const sheet = input.sheets.find((x) => x.id === a.practice_sheet_id);
+    const c = course(sheet?.course_id);
+    return { title: sheet ? `${sheet.label} · ${c?.name ?? ''}`.trim() : 'דף תרגול', color: c?.color ?? null, done: sheet ? sheet.done_at !== null : false };
+  }
+  const c = course(a.course_id);
+  return { title: c?.name ?? 'קורס', color: c?.color ?? null, done: false };
+}
+
+/**
+ * Everything on the week's calendar, in Jerusalem local time: class sessions and exams from the
+ * Yedion, busy blocks (with their exceptions), study time, and due markers (a point, not a block).
+ */
+export function calendarWeek(input: CalendarInput, days: string[], today: string): CalendarWeek {
+  const from = days[0];
+  const to = days[days.length - 1];
+  const inRange = (d: string) => d >= from && d <= to;
+  const courseOf = (id: string) => input.courses.find((c) => c.id === id);
+  const events: CalendarEvent[] = [];
+
+  for (const s of input.sessions) {
+    if (s.cancelled) continue;
+    const a = local(s.starts_at);
+    const b = local(s.ends_at);
+    if (!inRange(a.date)) continue;
+    const c = courseOf(s.course_id);
+    events.push({
+      id: `s:${s.id}`,
+      kind: 'session',
+      date: a.date,
+      start: a.time,
+      end: b.date === a.date ? b.time : '24:00',
+      title: c?.name ?? 'שיעור',
+      meta: [SESSION_TYPE[s.session_type] ?? 'שיעור', s.room, 'ידיעון'].filter(Boolean).join(' · '),
+      color: c?.color ?? null,
+    });
+  }
+
+  for (const e of input.exams) {
+    const a = local(e.starts_at);
+    if (!inRange(a.date)) continue;
+    const end = e.ends_at ? local(e.ends_at) : null;
+    const c = courseOf(e.course_id);
+    events.push({
+      id: `e:${e.id}`,
+      kind: 'exam',
+      date: a.date,
+      start: a.time,
+      end: end && end.date === a.date && end.time > a.time ? end.time : a.time,
+      title: `${EXAM_KIND[e.kind] ?? 'מבחן'}: ${c?.name ?? ''}`.trim(),
+      meta: ['מבחן', e.location, 'ידיעון'].filter(Boolean).join(' · '),
+      color: c?.color ?? null,
+    });
+  }
+
+  for (const o of expandBlocks(input.blocks, input.exceptions, from, to)) {
+    events.push({
+      id: `b:${o.blockId}:${o.originalDate}`,
+      kind: 'block',
+      date: o.date,
+      start: o.start,
+      end: o.end,
+      title: o.title,
+      meta: o.repeats ? (o.moved ? 'חסימה אישית · מופע שהוזז' : 'חסימה אישית · שבועית') : 'חסימה אישית',
+      color: null,
+      blockId: o.blockId,
+      originalDate: o.originalDate,
+      repeats: o.repeats,
+      moved: o.moved,
+    });
+  }
+
+  const untimed: UntimedStudy[] = [];
+  const loads: { day: string; duration_minutes: number; done: boolean }[] = [];
+  for (const a of input.allocations) {
+    if (!inRange(a.day)) continue;
+    const t = allocationTarget(a, input);
+    loads.push({ day: a.day, duration_minutes: a.duration_minutes, done: t.done });
+    const slot = allocationSlot(a);
+    if (!slot) {
+      untimed.push({ id: a.id, day: a.day, title: t.title, minutes: a.duration_minutes, color: t.color });
+      continue;
+    }
+    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title: t.title, meta: 'זמן למידה', color: t.color, allocationId: a.id });
+  }
+
+  for (const item of input.assignments) {
+    if (item.removed_at || item.kind === 'quiz_open') continue;
+    const a = local(item.due_at);
+    if (!inRange(a.date)) continue;
+    const c = courseOf(item.course_id);
+    events.push({
+      id: `d:${item.id}`,
+      kind: 'due',
+      date: a.date,
+      start: a.time,
+      end: a.time,
+      title: item.title,
+      meta: `${item.kind === 'quiz_close' ? 'בוחן' : 'הגשה'}${c ? ` · ${c.name}` : ''}`,
+      color: c?.color ?? null,
+    });
+  }
+
+  events.sort((x, y) => (x.date === y.date ? x.start.localeCompare(y.start) : x.date.localeCompare(y.date)));
+  const totals = Object.fromEntries(days.map((d) => [d, dailyPlannedLoad(loads, d, today)]));
+  return { days, events, untimed, totals };
+}
+
+/** Timed, busy events of a day for the overlap check (due markers are points and never conflict). */
+export function busyEvents(week: CalendarWeek): CalendarEvent[] {
+  return week.events.filter((e) => e.kind !== 'due' && e.start < e.end);
+}
+
+export { hhmm };

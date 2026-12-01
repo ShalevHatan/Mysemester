@@ -60,7 +60,7 @@ async function expandDone(page: Page) {
 test('the home shows the title, the three groups with their tags, and keeps quiz openings out', async ({ page }) => {
   await signIn(page, student);
   await expect(page.getByRole('heading', { level: 1, name: 'הקורסים שלי' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'לתכנון השבוע (בקרוב)' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('banner').or(page.locator('header')).getByRole('link', { name: 'לתכנון השבוע' }).first()).toHaveAttribute('href', '/calendar');
   // The week in one line under the title, each count leading to its group in the tasks card.
   const overdueCount = page.getByRole('link', { name: '2 באיחור', exact: true });
   await expect(overdueCount).toHaveAttribute('href', '#tasks-overdue');

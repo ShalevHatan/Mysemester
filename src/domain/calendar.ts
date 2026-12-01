@@ -1,0 +1,151 @@
+import { zonedLocalToUtc } from '@/ical/zoned-time';
+import { daysBetween, weekStart } from './jerusalem-day';
+
+/** A wall-clock time slot on a Jerusalem day. `end` may be "24:00" (until midnight). */
+export type LocalSlot = { date: string; start: string; end: string };
+
+export type BlockRow = {
+  id: string;
+  title: string;
+  start_date: string;
+  start_time: string;
+  end_time: string;
+  repeats_weekly: boolean;
+  repeat_until: string | null;
+};
+
+export type ExceptionRow = {
+  block_id: string;
+  original_date: string;
+  cancelled: boolean;
+  new_date: string | null;
+  new_start_time: string | null;
+  new_end_time: string | null;
+};
+
+export type Occurrence = LocalSlot & {
+  blockId: string;
+  title: string;
+  /** The series date this occurrence belongs to (the exception key). */
+  originalDate: string;
+  /** Moved by an exception. */
+  moved: boolean;
+  repeats: boolean;
+};
+
+const DAY_MS = 86_400_000;
+
+/** "16:00:00" or "16:00" -> "16:00". */
+export function hhmm(time: string): string {
+  return time.slice(0, 5);
+}
+
+/** "16:30" -> 990. "24:00" -> 1440. */
+export function toMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
+export function fromMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d) + n * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Sunday..Saturday of the week that contains `day`. */
+export function weekDays(day: string): string[] {
+  const sunday = weekStart(day);
+  return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
+}
+
+/** The UTC instant of a Jerusalem wall-clock time. */
+export function slotInstant(date: string, time: string): Date {
+  const [y, mo, d] = date.split('-').map(Number);
+  const minutes = toMinutes(time);
+  return zonedLocalToUtc({ y, mo, d, h: Math.floor(minutes / 60), mi: minutes % 60, s: 0 }, 'Asia/Jerusalem');
+}
+
+/** How far before the range an occurrence can start and still be moved into it. */
+const MOVE_REACH_DAYS = 31;
+
+/**
+ * Occurrences of busy blocks between `from` and `to` (inclusive, Jerusalem days), in local
+ * time: a weekly block repeats on its weekday until `repeat_until`; an exception cancels one
+ * occurrence or moves it to a new slot (which may fall into the range from outside it).
+ */
+export function expandBlocks(blocks: BlockRow[], exceptions: ExceptionRow[], from: string, to: string): Occurrence[] {
+  const byKey = new Map(exceptions.map((e) => [`${e.block_id}:${e.original_date}`, e]));
+  const out: Occurrence[] = [];
+
+  for (const b of blocks) {
+    const scanFrom = addDays(from, -MOVE_REACH_DAYS);
+    const scanTo = addDays(to, MOVE_REACH_DAYS);
+    const last = b.repeats_weekly ? (b.repeat_until && b.repeat_until < scanTo ? b.repeat_until : scanTo) : b.start_date;
+    // First series date on or after scanFrom.
+    let date = b.start_date;
+    if (b.repeats_weekly && date < scanFrom) date = addDays(date, Math.ceil(daysBetween(date, scanFrom) / 7) * 7);
+
+    for (; date <= last; date = addDays(date, 7)) {
+      const ex = byKey.get(`${b.id}:${date}`);
+      if (ex?.cancelled) {
+        if (!b.repeats_weekly) break;
+        continue;
+      }
+      const moved = Boolean(ex && ex.new_date && ex.new_start_time && ex.new_end_time);
+      const slot: LocalSlot = moved
+        ? { date: ex!.new_date!, start: hhmm(ex!.new_start_time!), end: hhmm(ex!.new_end_time!) }
+        : { date, start: hhmm(b.start_time), end: hhmm(b.end_time) };
+      if (slot.date >= from && slot.date <= to) {
+        out.push({ ...slot, blockId: b.id, title: b.title, originalDate: date, moved, repeats: b.repeats_weekly });
+      }
+      if (!b.repeats_weekly) break;
+    }
+  }
+  return out.sort((a, b) => (a.date === b.date ? a.start.localeCompare(b.start) : a.date.localeCompare(b.date)));
+}
+
+/** Events on the candidate's day whose [start, end) ranges intersect it. Touching is not overlapping. */
+export function findOverlaps<E extends LocalSlot & { id?: string }>(candidate: LocalSlot & { id?: string }, events: E[]): E[] {
+  const s = toMinutes(candidate.start);
+  const e = toMinutes(candidate.end);
+  return events.filter(
+    (ev) =>
+      ev.date === candidate.date &&
+      (candidate.id === undefined || ev.id !== candidate.id) &&
+      toMinutes(ev.start) < e &&
+      s < toMinutes(ev.end),
+  );
+}
+
+/** A timed allocation's local slot, or null when it has no start time yet. */
+export function allocationSlot(a: { day: string; start_time: string | null; duration_minutes: number }): LocalSlot | null {
+  if (!a.start_time) return null;
+  const start = toMinutes(hhmm(a.start_time));
+  return { date: a.day, start: hhmm(a.start_time), end: fromMinutes(Math.min(start + a.duration_minutes, 1440)) };
+}
+
+/**
+ * Minutes planned for `day` (timed or not). Past days show the plan as it was; today and
+ * later leave out time planned for a target that is already done.
+ */
+export function dailyPlannedLoad(
+  allocations: { day: string; duration_minutes: number; done: boolean }[],
+  day: string,
+  today: string,
+): number {
+  return allocations
+    .filter((a) => a.day === day && (day < today || !a.done))
+    .reduce((sum, a) => sum + a.duration_minutes, 0);
+}
+
+/** "90" -> "שעה וחצי"-style text is not needed; hours with one decimal: 90 -> "1.5 ש׳". */
+export function formatHours(minutes: number): string {
+  if (minutes === 0) return '0 ש׳';
+  const h = Math.round((minutes / 60) * 10) / 10;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)} ש׳`;
+}

@@ -69,15 +69,18 @@ test('sources and home have no axe violations', async ({ page }) => {
   await signIn(page, userB);
   await page.goto('/settings/sources');
   await expect(page.getByLabel('קישור לוח השנה מהמודל')).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.getByRole('button', { name: 'יציאה' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, userA);
   await expect(page).toHaveTitle('הסמסטר שלי');
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto('/settings/sources');
   await expect(page.getByText('מחובר · moodle27.braude.ac.il')).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -93,6 +96,7 @@ test('a failed first connection says so; disconnect asks first and moves focus',
   await page.getByRole('button', { name: 'נתק' }).click();
   const confirm = page.getByRole('group', { name: 'לנתק את המודל? המטלות שכבר סונכרנו יישארו.' });
   await expect(confirm).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await confirm.getByRole('button', { name: 'ביטול' }).click();
   await expect(confirm).toHaveCount(0);

@@ -34,10 +34,10 @@ describe('PageHeader', () => {
     expect(loading).not.toContain('#tasks');
   });
 
-  it('shows the weekly planning link as not yet available', () => {
+  it('links to weekly planning in the calendar', () => {
     const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
-    expect(html).toMatch(/<a[^>]*aria-disabled="true"[^>]*>לתכנון השבוע \(בקרוב\)<\/a>/);
-    expect(html).not.toMatch(/<a[^>]*href=[^>]*>לתכנון השבוע/);
+    expect(html).toMatch(/<a href="\/calendar"[^>]*>לתכנון השבוע<\/a>/);
+    expect(html).not.toContain('בקרוב');
   });
 });
 

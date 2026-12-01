@@ -265,6 +265,44 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"study_allocations": {
+                  Row: {
+                    "assignment_id": string | null,"client_request_id": string | null,"course_id": string | null,"created_at": string,"day": string,"duration_minutes": number,"id": string,"practice_sheet_id": string | null,"start_time": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day": string,"duration_minutes": number,"id"?: string,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day"?: string,"duration_minutes"?: number,"id"?: string,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "study_allocations_user_id_assignment_id_fkey"
+      columns: ["user_id","assignment_id"]
+isOneToOne: false
+      referencedRelation: "assignments"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "study_allocations_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "study_allocations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "study_allocations_user_id_practice_sheet_id_fkey"
+      columns: ["user_id","practice_sheet_id"]
+isOneToOne: false
+      referencedRelation: "practice_sheets"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"sync_runs": {
                   Row: {
                     "counts": NonNullable<Json>,"created_at": string,"error_code": string | null,"finished_at": string | null,"id": string,"outcome": string,"source_id": string,"started_at": string,"updated_at": string,"user_id": string
@@ -305,6 +343,52 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "terms_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"unavailable_blocks": {
+                  Row: {
+                    "client_request_id": string | null,"created_at": string,"end_time": string,"id": string,"repeat_until": string | null,"repeats_weekly": boolean,"start_date": string,"start_time": string,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_request_id"?: string | null,"created_at"?: string,"end_time": string,"id"?: string,"repeat_until"?: string | null,"repeats_weekly"?: boolean,"start_date": string,"start_time": string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "client_request_id"?: string | null,"created_at"?: string,"end_time"?: string,"id"?: string,"repeat_until"?: string | null,"repeats_weekly"?: boolean,"start_date"?: string,"start_time"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unavailable_blocks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"unavailable_exceptions": {
+                  Row: {
+                    "block_id": string,"cancelled": boolean,"created_at": string,"id": string,"new_date": string | null,"new_end_time": string | null,"new_start_time": string | null,"original_date": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_id": string,"cancelled"?: boolean,"created_at"?: string,"id"?: string,"new_date"?: string | null,"new_end_time"?: string | null,"new_start_time"?: string | null,"original_date": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "block_id"?: string,"cancelled"?: boolean,"created_at"?: string,"id"?: string,"new_date"?: string | null,"new_end_time"?: string | null,"new_start_time"?: string | null,"original_date"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unavailable_exceptions_user_id_block_id_fkey"
+      columns: ["user_id","block_id"]
+isOneToOne: false
+      referencedRelation: "unavailable_blocks"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "unavailable_exceptions_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
