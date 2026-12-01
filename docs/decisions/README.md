@@ -6,3 +6,4 @@
 |---|---|---|
 | [0001](0001-architecture.md) | ארכיטקטורה: הכול ב־Next.js, ו־Supabase מחזיק את הנתונים ואת התזמון | התקבל |
 | [0002](0002-local-supabase.md) | סביבה מקומית: Supabase ב־Docker | התקבל |
+| [0003](0003-auth.md) | כניסה: Google דרך Supabase, עם סשן בעוגיות | התקבל |
