@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from 'react';
 import { addSheet, deleteSheet, toggleSheet } from '@/app/(app)/practice-actions';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -9,6 +9,16 @@ import { Popover } from '@/components/ui/Popover';
 import { Tag, type TagTone } from '@/components/ui/Tag';
 import { toast } from '@/components/ui/Toaster';
 import type { CourseState } from '@/domain/course-state';
+import {
+  NO_FILTER,
+  STATE_FILTERS,
+  filterCounts,
+  isFiltered,
+  matches,
+  parseFilter,
+  writeFilter,
+  type CoursesFilter,
+} from './courses-filter';
 
 export type CourseRow = {
   id: string;
@@ -21,37 +31,56 @@ export type CourseRow = {
   examThisMonth: boolean;
 };
 
-const FILTERS = [
-  { key: 'all', label: 'הכול' },
-  { key: 'attention', label: 'דורש תשומת לב' },
-  { key: 'behind', label: 'מאחור בתרגולים' },
-  { key: 'ontrack', label: 'בקצב' },
-  { key: 'exam-month', label: 'מבחן בחודש הקרוב' },
-] as const;
-type FilterKey = (typeof FILTERS)[number]['key'];
+type Sheet = CourseRow['sheets'][number];
 
-const STATE_BY_FILTER: Partial<Record<FilterKey, CourseState>> = {
-  attention: 'דורש תשומת לב',
-  behind: 'מאחור בתרגולים',
-  ontrack: 'בקצב',
-};
 const STATE_TONE: Record<CourseState, TagTone> = {
   'דורש תשומת לב': 'danger',
   'מאחור בתרגולים': 'warning',
   בקצב: 'neutral',
 };
 const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
+const DELETE_FAILED = 'לא הצלחנו למחוק את הדף. הוא חזר לרשימה.';
+const HEADING_ID = 'courses-heading';
 
-function matches(row: CourseRow, filter: FilterKey): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'exam-month') return row.examThisMonth;
-  return row.state === STATE_BY_FILTER[filter];
+function chipClasses(on: boolean, empty: boolean) {
+  const base = 'pressable inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm';
+  if (on) return `${base} border-accent bg-accent-bg font-semibold text-accent`;
+  // Nothing to show: still read out with its count, but quiet and inert.
+  if (empty) return `${base} cursor-not-allowed border-separator bg-transparent text-text-muted`;
+  return `${base} border-checkbox-border bg-white`;
 }
 
-function PracticePopover({ row }: { row: CourseRow }) {
+function FilterChip({
+  label,
+  count,
+  on,
+  onPress,
+}: {
+  label: string;
+  count: number;
+  on: boolean;
+  onPress: () => void;
+}) {
+  // The chip that is on stays pressable even at 0, so it can always be turned off.
+  const inert = count === 0 && !on;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-disabled={inert || undefined}
+      onClick={inert ? undefined : onPress}
+      className={chipClasses(on, inert)}
+    >
+      {label} <span className="tabular-nums">{count}</span>
+    </button>
+  );
+}
+
+function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: Sheet) => void }) {
   const [label, setLabel] = useState('');
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
   const done = row.sheets.filter((s) => s.done).length;
   const total = row.sheets.length;
 
@@ -75,25 +104,44 @@ function PracticePopover({ row }: { row: CourseRow }) {
     });
   };
 
+  const remove = (sheet: Sheet, event: MouseEvent<HTMLButtonElement>) => {
+    // Focus moves to a neighbouring sheet (or the name field) before this row leaves.
+    const item = event.currentTarget.closest('li');
+    const neighbour = (item?.nextElementSibling ?? item?.previousElementSibling)?.querySelector<HTMLElement>(
+      '[role="checkbox"]',
+    );
+    (neighbour ?? inputRef.current)?.focus();
+    onDelete(sheet);
+  };
+
   return (
     <Popover
       label={`דפי תרגול · ${row.name}`}
       triggerVariant="ghost"
-      triggerLabel={`${done}/${total}, סגרת ${done} מתוך ${total} דפים ב${row.name}`}
-      triggerClassName="gap-3"
-      trigger={
-        <>
-          <span aria-hidden="true" className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-fill-strong">
-            <span
-              className="block h-full rounded-full"
-              style={{ width: total ? `${(done / total) * 100}%` : '0%', backgroundColor: row.color }}
-            />
-          </span>
-          <span className="tabular-nums">
-            {done}/{total}
-          </span>
-        </>
-      }
+      {...(total === 0
+        ? {
+            // No sheets yet: an invitation to add one, not an empty 0/0 bar.
+            triggerLabel: `הוסף דף תרגול ב${row.name}`,
+            triggerClassName: 'text-sm',
+            trigger: 'הוסף דף תרגול',
+          }
+        : {
+            triggerLabel: `${done}/${total}, סגרת ${done} מתוך ${total} דפים ב${row.name}`,
+            triggerClassName: 'gap-3',
+            trigger: (
+              <>
+                <span aria-hidden="true" className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-fill-strong">
+                  <span
+                    className="block h-full rounded-full"
+                    style={{ width: `${(done / total) * 100}%`, backgroundColor: row.color }}
+                  />
+                </span>
+                <span className="tabular-nums">
+                  {done}/{total}
+                </span>
+              </>
+            ),
+          })}
     >
       <div className="flex w-72 flex-col gap-3" aria-busy={pending}>
         <h3 className="text-base font-semibold">
@@ -110,11 +158,7 @@ function PracticePopover({ row }: { row: CourseRow }) {
                   onCheckedChange={(checked) => run(() => toggleSheet(sheet.id, checked))}
                 />
                 <bdi className={`flex-1 ${sheet.done ? 'text-text-muted line-through' : ''}`}>{sheet.label}</bdi>
-                <Button
-                  variant="ghost"
-                  aria-label={`מחק ${sheet.label}`}
-                  onClick={() => run(() => deleteSheet(sheet.id))}
-                >
+                <Button variant="ghost" aria-label={`מחק ${sheet.label}`} onClick={(e) => remove(sheet, e)}>
                   מחק
                 </Button>
               </li>
@@ -127,6 +171,7 @@ function PracticePopover({ row }: { row: CourseRow }) {
           <label className="flex flex-1 flex-col gap-1 text-sm">
             שם הדף
             <input
+              ref={inputRef}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="דף 5"
@@ -143,50 +188,130 @@ function PracticePopover({ row }: { row: CourseRow }) {
   );
 }
 
-/** "כל הקורסים": status filter chips with counts, and one row per course. */
-export function CoursesTable({ rows }: { rows: CourseRow[] }) {
-  const params = useSearchParams();
-  const initial = params.get('filter');
-  const [filter, setFilter] = useState<FilterKey>(
-    FILTERS.some((f) => f.key === initial) ? (initial as FilterKey) : 'all',
-  );
+/**
+ * Deleting a sheet hides it at once and offers "בטל" for as long as the toast stays up.
+ * The delete is sent only when the toast closes (or the table unmounts), so undo restores
+ * the very same sheet: its id, its order and whether it was closed.
+ */
+function useUndoableSheetDelete() {
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const waiting = useRef(new Set<string>());
+  const mounted = useRef(true);
 
-  const choose = (key: FilterKey) => {
-    setFilter(key);
-    const url = new URL(window.location.href);
-    if (key === 'all') url.searchParams.delete('filter');
-    else url.searchParams.set('filter', key);
-    window.history.replaceState(null, '', url);
+  const setHiddenFor = (id: string, on: boolean) =>
+    setHidden((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const commit = (id: string) => {
+    if (!waiting.current.delete(id)) return;
+    void deleteSheet(id).then(({ error }) => {
+      if (!error || !mounted.current) return;
+      setHiddenFor(id, false);
+      toast.error(DELETE_FAILED, { id: 'sheet-delete-failed' });
+    });
   };
+
+  const undo = (id: string) => {
+    if (!waiting.current.delete(id)) return;
+    setHiddenFor(id, false);
+  };
+
+  const remove = (sheet: Sheet) => {
+    waiting.current.add(sheet.id);
+    setHiddenFor(sheet.id, true);
+    toast('דף התרגול נמחק', {
+      id: `sheet-deleted-${sheet.id}`,
+      description: sheet.label,
+      action: { label: 'בטל', onClick: () => undo(sheet.id) },
+      onAutoClose: () => commit(sheet.id),
+      onDismiss: () => commit(sheet.id),
+    });
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    const pending = waiting.current;
+    return () => {
+      mounted.current = false;
+      // Leaving the page keeps the delete: send what is still waiting, and close its toast.
+      for (const id of [...pending]) {
+        commit(id);
+        toast.dismiss(`sheet-deleted-${id}`);
+      }
+    };
+    // commit only touches refs and stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return { hidden, remove };
+}
+
+/** "כל הקורסים": course-state chips, an exam-this-month toggle, and one row per course. */
+export function CoursesTable({ rows }: { rows: CourseRow[] }) {
+  // The URL is the source of truth: a client navigation to `/?filter=…#courses` re-filters the table.
+  const params = useSearchParams();
+  const query = params.toString();
+  const filter = parseFilter(params);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { hidden, remove } = useUndoableSheetDelete();
+
+  // Arriving at #courses with a filter (the exam card's link) lands focus on the table's heading.
+  useEffect(() => {
+    if (window.location.hash !== '#courses' || !isFiltered(parseFilter(new URLSearchParams(query)))) return;
+    headingRef.current?.focus();
+  }, [query]);
+
+  const choose = (next: CoursesFilter) => {
+    const search = writeFilter(new URLSearchParams(window.location.search), next).toString();
+    // Native replaceState is synced into useSearchParams without refetching the page.
+    // The hash is dropped so a chip press never re-triggers the arrival focus above.
+    window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}`);
+  };
+
+  const counts = filterCounts(rows, filter);
   const shown = rows.filter((r) => matches(r, filter));
 
   return (
-    <section id="courses" aria-labelledby="courses-heading" className="material flex min-w-0 flex-col gap-4 p-5 scroll-mt-4 max-lg:p-4">
-      <h2 id="courses-heading" className="text-lg font-semibold">
+    <section id="courses" aria-labelledby={HEADING_ID} className="material flex min-w-0 flex-col gap-4 p-5 scroll-mt-4 max-lg:p-4">
+      <h2 id={HEADING_ID} ref={headingRef} tabIndex={-1} className="scroll-mt-4 self-start text-lg font-semibold">
         כל הקורסים <span className="text-text-muted tabular-nums">{rows.length}</span>
       </h2>
-      <div role="group" aria-label="סינון לפי מצב" className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => {
-          const count = rows.filter((r) => matches(r, f.key)).length;
-          const on = filter === f.key;
-          return (
-            <button
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div role="group" aria-label="סינון לפי מצב" className="flex flex-wrap gap-2">
+          {STATE_FILTERS.map((f) => (
+            <FilterChip
               key={f.key}
-              type="button"
-              aria-pressed={on}
-              onClick={() => choose(f.key)}
-              className={`pressable inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm ${
-                on ? 'border-accent bg-accent-bg font-semibold text-accent' : 'border-checkbox-border bg-white'
-              }`}
-            >
-              {f.label} <span className="tabular-nums">{count}</span>
-            </button>
-          );
-        })}
+              label={f.label}
+              count={counts.state[f.key]}
+              on={filter.state === f.key}
+              onPress={() => choose({ ...filter, state: f.key })}
+            />
+          ))}
+        </div>
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="h-6 w-px bg-separator max-sm:hidden" />
+          <FilterChip
+            label="מבחן בחודש הקרוב"
+            count={counts.examMonth}
+            on={filter.examMonth}
+            onPress={() => choose({ ...filter, examMonth: !filter.examMonth })}
+          />
+        </div>
       </div>
 
       {shown.length === 0 ? (
-        <p className="text-text-muted">אין קורסים במצב הזה.</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-text-muted">אין קורסים שמתאימים לסינון.</p>
+          {isFiltered(filter) ? (
+            <Button variant="ghost" className="text-sm" onClick={() => choose(NO_FILTER)}>
+              הצג הכול
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <table className="w-full border-collapse text-start max-lg:block">
           <thead className="max-lg:sr-only">
@@ -235,7 +360,10 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                   )}
                 </td>
                 <td className="py-3 max-lg:block max-lg:p-0">
-                  <PracticePopover row={row} />
+                  <PracticePopover
+                    row={hidden.size ? { ...row, sheets: row.sheets.filter((s) => !hidden.has(s.id)) } : row}
+                    onDelete={remove}
+                  />
                 </td>
               </tr>
             ))}
