@@ -130,6 +130,15 @@ describe('UpcomingExams', () => {
       expect(html).not.toContain('המידע עשוי להיות מיושן');
     });
 
+    it('uses the Yedion threshold: fresh at 8 hours, stale after 12', () => {
+      expect(withSource({ lastSuccessAt: '2026-12-01T04:00:00Z', lastErrorCode: null })).not.toContain(
+        'המידע עשוי להיות מיושן',
+      );
+      expect(withSource({ lastSuccessAt: '2026-11-30T23:00:00Z', lastErrorCode: null })).toContain(
+        'המידע עשוי להיות מיושן',
+      );
+    });
+
     it('says the data may be out of date when stale or failing', () => {
       expect(withSource({ lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorCode: null })).toContain(
         'המידע עשוי להיות מיושן',

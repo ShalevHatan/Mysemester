@@ -74,7 +74,7 @@ async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promis
     status: source.status,
     lastSuccessAt: source.last_success_at,
     lastErrorCode: source.last_error_code,
-    stale: isStale(source.last_success_at, source.last_error_code),
+    stale: isStale(source.last_success_at, source.last_error_code, Date.now(), kind),
     emptyExport: isEmptyExport(lastSuccess?.counts),
     totals,
   };

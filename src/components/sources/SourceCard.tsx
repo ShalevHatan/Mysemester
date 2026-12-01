@@ -14,7 +14,7 @@ export type SourceView = {
   status: string;
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
-  /** Decided on the server: the last attempt failed, or the last success is over 6 hours old. */
+  /** Decided on the server: the last attempt failed, or the last success is older than twice the kind's cadence (6h Moodle, 12h Yedion). */
   stale: boolean;
   /** The latest successful sync read an export with no items (sync_runs.counts.seen = 0). */
   emptyExport: boolean;
