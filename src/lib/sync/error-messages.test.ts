@@ -44,10 +44,18 @@ describe('sourceErrorMessage for yedion', () => {
     expect(sourceErrorMessage('timeout', 'yedion')).toBe('תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.');
     expect(sourceErrorMessage('host_busy', 'yedion')).toBe('תחנת המידע עמוסה כרגע. ננסה שוב אוטומטית.');
   });
+  it('maps empty_export for each kind', () => {
+    expect(sourceErrorMessage('empty_export', 'yedion')).toBe(
+      'היומן מהידיעון הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור בתחנת המידע.',
+    );
+    expect(sourceErrorMessage('empty_export', 'moodle')).toBe(
+      'היומן מהמודל הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור במודל.',
+    );
+  });
   it('never mentions Moodle for any known code', () => {
     const codes = ['auth_or_moved', 'bad_content_type', 'decrypt', 'no_secret', 'invalid_url', 'http_4xx',
       'not_https', 'host_not_allowed', 'path_not_allowed', 'missing_params', 'invalid', 'network', 'timeout',
-      'http_5xx', 'rate_limited', 'cooldown', 'host_busy', 'parse'];
+      'http_5xx', 'rate_limited', 'cooldown', 'host_busy', 'parse', 'empty_export'];
     for (const c of codes) expect(sourceErrorMessage(c, 'yedion')).not.toContain('מודל');
   });
   it('shares codes that do not mention Moodle', () => {

@@ -84,7 +84,26 @@ async function applyMoodle(db: Db, sourceId: string, body: string): Promise<Json
   return applied.data;
 }
 
-/** Map a Yedion calendar and apply it in one transaction. Throws SyncError('parse' | 'apply'). */
+/** `seen` of the source's latest successful run, or 0 when it never succeeded. Throws SyncError('db'). */
+async function lastSuccessSeen(db: Db, sourceId: string): Promise<number> {
+  const last = await db
+    .from('sync_runs')
+    .select('counts')
+    .eq('source_id', sourceId)
+    .eq('outcome', 'success')
+    .order('finished_at', { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+  if (last.error) throw new SyncError('db');
+  const counts = last.data?.counts;
+  if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return 0;
+  return typeof counts.seen === 'number' ? counts.seen : 0;
+}
+
+/**
+ * Map a Yedion calendar and apply it in one transaction.
+ * Throws SyncError('parse' | 'empty_export' | 'db' | 'apply').
+ */
 async function applyYedion(db: Db, sourceId: string, body: string): Promise<Json> {
   let mapped: ReturnType<typeof mapYedionCalendar>;
   try {
@@ -92,6 +111,12 @@ async function applyYedion(db: Db, sourceId: string, body: string): Promise<Json
   } catch {
     throw new SyncError('parse');
   }
+  // Zero-event guard: an export with nothing in it, after one that had events, is far
+  // more likely a Yedion fault than an empty semester. Applying it would delete every
+  // future session and flag every future exam, so nothing is written. A source that
+  // never succeeded (or whose last success was empty too) applies it as usual.
+  const seen = mapped.sessions.length + mapped.exams.length + mapped.markers.length;
+  if (seen === 0 && (await lastSuccessSeen(db, sourceId)) > 0) throw new SyncError('empty_export');
   // Colors are chosen here, never in SQL; the database uses one only when it creates a course.
   const courses = new Map<string, { nameKey: string; name: string; color: string }>();
   for (const { course } of [...mapped.sessions, ...mapped.exams]) {

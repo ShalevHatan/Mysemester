@@ -11,6 +11,7 @@ import { createTestUser, deleteTestUser, type TestUser } from './helpers/users';
 
 const YEDION = readFileSync('fixtures/yedion/2026-12-01.ics', 'utf8');
 const MOODLE = readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8');
+const EMPTY_CALENDAR = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nEND:VCALENDAR\r\n';
 const INNER_ID = '424242';
 const TOKEN = 'yedTOKENsecret0000';
 const YEDION_URL = `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=${INNER_ID}&Google_Token=${TOKEN}`;
@@ -188,6 +189,48 @@ describe('Yedion sync against local Supabase', () => {
     for (const t of ['class_sessions', 'exams', 'calendar_markers', 'terms', 'courses', 'course_aliases'] as const) {
       expect(await count(t, user.id)).toBe(0);
     }
+  });
+
+  it('an empty export after one with events is error/empty_export and changes nothing', async () => {
+    const id = await connect(user, 'yedion');
+    expect((await runSourceSync(id, { fetchImpl: respond(YEDION) })).outcome).toBe('success');
+    const snapshot = async () => ({
+      sessions: (await admin.from('class_sessions').select('id, starts_at').eq('user_id', user.id).order('id')).data,
+      exams: (await admin.from('exams').select('id, missing_since').eq('user_id', user.id).order('id')).data,
+      markers: await count('calendar_markers', user.id),
+    });
+    const before = await snapshot();
+    const src0 = await admin.from('calendar_sources').select('last_success_at').eq('id', id).single();
+
+    const r = await runSourceSync(id, { fetchImpl: respond(EMPTY_CALENDAR) });
+    expect(r).toEqual({ outcome: 'error', code: 'empty_export' });
+    expect(await snapshot()).toEqual(before);
+    expect(before.sessions).toHaveLength(195);
+    expect(before.exams?.every((e) => e.missing_since === null)).toBe(true);
+
+    const src = await admin
+      .from('calendar_sources')
+      .select('last_error_code, last_success_at')
+      .eq('id', id)
+      .single();
+    expect(src.data).toEqual({ last_error_code: 'empty_export', last_success_at: src0.data?.last_success_at });
+    const last = await admin
+      .from('sync_runs')
+      .select('outcome, error_code')
+      .eq('source_id', id)
+      .order('finished_at', { ascending: false })
+      .limit(1)
+      .single();
+    expect(last.data).toEqual({ outcome: 'error', error_code: 'empty_export' });
+  });
+
+  it('a first-ever empty export still applies (no earlier success to compare with)', async () => {
+    const id = await connect(user, 'yedion');
+    const r = await runSourceSync(id, { fetchImpl: respond(EMPTY_CALENDAR) });
+    expect(r.outcome).toBe('success');
+    expect(r.counts).toMatchObject({ seen: 0 });
+    // And an empty export after an empty success applies too: nothing was there to lose.
+    expect((await runSourceSync(id, { fetchImpl: respond(EMPTY_CALENDAR) })).outcome).toBe('success');
   });
 
   it('a Moodle link stored on a Yedion source is refused before any fetch', async () => {

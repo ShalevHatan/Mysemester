@@ -13,6 +13,7 @@ export type SourceErrorCode =
   | 'rate_limited'
   | 'cooldown'
   | 'host_busy'
+  | 'empty_export'
   | (string & {});
 
 const EXPIRED = 'הקישור למודל כבר לא עובד. צור קישור חדש במודל והדבק אותו כאן.';
@@ -47,6 +48,8 @@ const MESSAGES: Record<string, string> = {
   // claim_source_sync refusals (outcome skipped_locked).
   cooldown: RATE_LIMITED,
   host_busy: 'המודל עמוס כרגע. ננסה שוב אוטומטית.',
+  // The export arrived empty after one that had events: nothing was applied.
+  empty_export: 'היומן מהמודל הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור במודל.',
 };
 
 const YEDION_MESSAGES: Record<string, string> = {
@@ -66,6 +69,7 @@ const YEDION_MESSAGES: Record<string, string> = {
   timeout: Y_UNAVAILABLE,
   http_5xx: Y_UNAVAILABLE,
   host_busy: 'תחנת המידע עמוסה כרגע. ננסה שוב אוטומטית.',
+  empty_export: 'היומן מהידיעון הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור בתחנת המידע.',
 };
 
 export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'moodle'): string {
