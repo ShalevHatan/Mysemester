@@ -2,7 +2,7 @@
 
 import { PRE_CONNECTION_TITLE_ID, preConnectionText } from './PreConnectionList';
 
-/** A line under the page header that opens the "לפני שחיברת" list: scrolls to it and moves focus there. */
+/** A note beside the tasks (under the exam card) that opens the "לפני שחיברת" list: scrolls to it and moves focus there. */
 export function PreConnectionBanner({ count }: { count: number }) {
   const open = () => {
     const heading = document.getElementById(PRE_CONNECTION_TITLE_ID);
@@ -13,7 +13,7 @@ export function PreConnectionBanner({ count }: { count: number }) {
   };
 
   return (
-    <p className="flex flex-wrap items-center gap-x-3 rounded-xl bg-white px-4 py-1 text-sm">
+    <p className="material flex flex-wrap items-center gap-x-3 px-4 py-1 text-sm">
       <span className="py-2">{preConnectionText(count)}</span>
       <button
         type="button"

@@ -7,6 +7,10 @@ import { examLabel, MISSING_TAG, UpcomingExams, upcomingExams, type UpcomingExam
 
 /** Within this many days the courses table filter "מבחן בחודש הקרוב" holds the exam's course. */
 const EXAM_MONTH_DAYS = 30;
+/** The countdown is large only this close to the exam; further out it is card-title size. */
+export const EXAM_SOON_DAYS = 7;
+/** The element holding the card on the home page: the phone's one-line summary links here. */
+export const NEAREST_EXAM_ID = 'nearest-exam';
 
 export type NearestExamCardProps = {
   exams: UpcomingExam[];
@@ -24,7 +28,37 @@ export function daysText(days: number): string {
   return `${days} ימים`;
 }
 
-/** The nearest exam in large type, then the other upcoming exams as a compact list. */
+/** "היום", "מחר" or "בעוד N ימים", for use inside a sentence. */
+function inDaysText(days: number): string {
+  return days >= 2 ? `בעוד ${days} ימים` : daysText(days);
+}
+
+type ExamLineProps = Pick<NearestExamCardProps, 'exams' | 'courses' | 'loadFailed' | 'now'>;
+
+/** Phones: "מבחן קרוב: <course> בעוד N ימים" in one line, linking to the card below the tasks. */
+export function NearestExamLine({ exams, courses, loadFailed, now }: ExamLineProps) {
+  if (loadFailed) return null;
+  const nearest = nearestExam(upcomingExams(exams, now), now);
+  if (!nearest) return null;
+  const name = courses.find((c) => c.id === nearest.exam.course_id)?.name ?? '';
+  const soon = nearest.days <= EXAM_SOON_DAYS;
+  return (
+    <a
+      href={`#${NEAREST_EXAM_ID}`}
+      className="material pressable flex min-h-11 items-center px-4 py-2.5 text-sm tabular-nums"
+    >
+      <span>
+        <span className="text-text-muted">מבחן קרוב:</span> <bdi className="font-semibold">{name}</bdi>{' '}
+        <span className={`whitespace-nowrap ${soon ? 'font-semibold' : ''}`}>{inDaysText(nearest.days)}</span>
+      </span>
+    </a>
+  );
+}
+
+/**
+ * The nearest exam (its countdown large only within EXAM_SOON_DAYS), then the other upcoming
+ * exams as a compact list.
+ */
 export function NearestExamCard({ exams, courses, loadFailed, source, now }: NearestExamCardProps) {
   if (loadFailed) {
     return (
@@ -47,15 +81,19 @@ export function NearestExamCard({ exams, courses, loadFailed, source, now }: Nea
     <Card title="המבחן הקרוב">
       {nearest ? (
         <div className="flex flex-col gap-3">
-          <p className="flex items-baseline gap-2 tabular-nums">
-            {nearest.days >= 2 ? (
-              <>
-                <span className="text-hero">{nearest.days}</span> <span className="text-card">ימים</span>
-              </>
-            ) : (
-              <span className="text-hero">{daysText(nearest.days)}</span>
-            )}
-          </p>
+          {nearest.days <= EXAM_SOON_DAYS ? (
+            <p className="flex items-baseline gap-2 tabular-nums">
+              {nearest.days >= 2 ? (
+                <>
+                  <span className="text-hero">{nearest.days}</span> <span className="text-card">ימים</span>
+                </>
+              ) : (
+                <span className="text-hero">{daysText(nearest.days)}</span>
+              )}
+            </p>
+          ) : (
+            <p className="text-card tabular-nums">{inDaysText(nearest.days)}</p>
+          )}
           <div className="flex flex-col gap-0.5">
             <p className="font-semibold">
               <bdi>{names.get(nearest.exam.course_id) ?? ''}</bdi>
