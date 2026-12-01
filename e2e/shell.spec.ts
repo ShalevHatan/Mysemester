@@ -40,6 +40,20 @@ test('a student signs in and sees their email isolated in bdi', async ({ page })
   await expect(page.locator('bdi', { hasText: userA.email })).toBeVisible();
 });
 
+test('an unknown route shows the Hebrew not-found page', async ({ page }) => {
+  await signIn(page, userA);
+  await page.goto('/courses');
+  await expect(page.getByRole('heading', { name: 'הדף לא נמצא' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'חזרה ללוח הבקרה' })).toHaveAttribute('href', '/');
+});
+
+test('a cancelled Google sign-in returns to /login with a Hebrew message', async ({ page }) => {
+  await page.goto('/auth/callback?error=access_denied');
+  await expect(page).toHaveURL('/login?error=access_denied');
+  // Next's route announcer is also role=alert, so match the message itself.
+  await expect(page.getByRole('alert').filter({ hasText: 'ההתחברות בוטלה. אפשר לנסות שוב.' })).toHaveCount(1);
+});
+
 test('switching accounts shows only the second account', async ({ page }) => {
   await signIn(page, userA);
   await page.getByRole('button', { name: 'יציאה' }).click();
@@ -63,6 +77,7 @@ test.describe('mobile', () => {
     await signIn(page, userA);
     const toggle = page.getByRole('button', { name: 'תפריט' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeHidden();
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeVisible();
