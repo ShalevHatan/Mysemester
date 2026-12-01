@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test');
@@ -40,6 +40,13 @@ select isnt_empty(
 select is_empty(
   $$select * from public.claim_source_sync('50000000-0000-0000-0000-0000000000ff')$$,
   'an unknown source returns no row');
+
+-- The user turned sync off: never claim, even with no lock at all.
+update public.calendar_sources set status = 'disabled', locked_until = null
+  where id = '50000000-0000-0000-0000-00000000000a';
+select is_empty(
+  $$select * from public.claim_source_sync('50000000-0000-0000-0000-00000000000a')$$,
+  'a disabled source is never claimed, even with a null lock');
 
 reset role;
 set local role authenticated;

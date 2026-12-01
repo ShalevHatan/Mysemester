@@ -135,7 +135,7 @@ grant execute on function public.apply_moodle_sync(uuid, jsonb, int) to service_
 
 -- Atomic per-source sync lock on the database clock. Returns the owner and the
 -- failure counter when the lock is taken, and no row when another run holds it
--- (or the source does not exist). A user may write their own row's sync fields,
+-- (or the source does not exist, or the user disabled it). A user may write their own row's sync fields,
 -- so a lock more than 5 minutes ahead cannot be ours (we take 2) and is stale.
 create function public.claim_source_sync(p_source_id uuid)
 returns table (user_id uuid, consecutive_failures int)
@@ -143,6 +143,7 @@ returns table (user_id uuid, consecutive_failures int)
   update public.calendar_sources s
   set locked_until = now() + interval '2 minutes'
   where s.id = p_source_id
+    and s.status <> 'disabled'
     and (s.locked_until is null
       or s.locked_until < now()
       or s.locked_until > now() + interval '5 minutes')

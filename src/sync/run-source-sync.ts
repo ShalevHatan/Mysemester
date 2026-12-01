@@ -44,7 +44,8 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
   const startedAt = now();
   const db = createAdminClient();
 
-  // 1. Atomic lock on the database clock.
+  // 1. Atomic lock on the database clock. A disabled source is never claimed and
+  //    takes the not-claimed path below (skipped_locked).
   const claim = await db.rpc('claim_source_sync', { p_source_id: sourceId });
   if (claim.error) {
     logEvent('sync.run', { sourceId, status: 'error', code: 'lock' });
@@ -147,17 +148,22 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
           last_success_at: finishedAt.toISOString(),
           last_error_code: null,
           consecutive_failures: 0,
-          status: 'active',
           locked_until: null,
         }
       : {
           last_attempt_at: finishedAt.toISOString(),
           last_error_code: result.code ?? 'internal',
           consecutive_failures: failures,
-          ...(failures >= MAX_FAILURES ? { status: 'error' } : {}),
           locked_until: null,
         };
   await db.from('calendar_sources').update(sourceUpdate).eq('id', sourceId);
+  // Status moves only between 'active' and 'error'. 'disabled' is the user's choice
+  // (possibly made while this run was in flight) and is never overridden.
+  if (result.outcome === 'success') {
+    await db.from('calendar_sources').update({ status: 'active' }).eq('id', sourceId).eq('status', 'error');
+  } else if (failures >= MAX_FAILURES) {
+    await db.from('calendar_sources').update({ status: 'error' }).eq('id', sourceId).eq('status', 'active');
+  }
 
   // 7. Record the run and log it.
   const run = await db

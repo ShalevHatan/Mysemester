@@ -165,6 +165,25 @@ describe('runSourceSync against local Supabase', () => {
     });
   });
 
+  it('a disabled source is skipped, stays disabled, and nothing is written', async () => {
+    const id = await seedSource(user);
+    await admin.from('calendar_sources').update({ status: 'disabled' }).eq('id', id);
+    const fetchSpy = vi.fn(okFetch);
+    expect(await runSourceSync(id, { fetchImpl: fetchSpy as unknown as typeof fetch })).toEqual({
+      outcome: 'skipped_locked',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect((await source(id)).status).toBe('disabled');
+    expect(await count('assignments', user.id)).toBe(0);
+  });
+
+  it('an error source that now succeeds becomes active', async () => {
+    const id = await seedSource(user);
+    await admin.from('calendar_sources').update({ status: 'error', consecutive_failures: 7 }).eq('id', id);
+    expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
+    expect(await source(id)).toMatchObject({ status: 'active', consecutive_failures: 0 });
+  });
+
   it('a secret sealed for another row does not decrypt (AAD binding)', async () => {
     const id = await seedSource(user, `${user.id}:00000000-0000-0000-0000-000000000000`);
     const fetchSpy = vi.fn(okFetch);
