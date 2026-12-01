@@ -385,7 +385,9 @@
         // DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
         "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
         // If enabled, the nonce check will be skipped. Required for local sign in with Google auth.
-        "skip_nonce_check": true
+        "skip_nonce_check": true,
+        // Google rejects 127.0.0.1 redirect URIs; localhost reaches the same local API.
+        "redirect_uri": "http://localhost:54321/auth/v1/callback"
       }
     },
 
