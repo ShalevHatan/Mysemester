@@ -141,7 +141,7 @@ grant execute on function public.apply_moodle_sync(uuid, jsonb, int) to service_
 --   locked    another run holds this source
 --   cooldown  the last attempt is newer than p_min_interval (user-started syncs pass
 --             2 minutes; cron passes 0, which skips the check)
---   host_busy p_host_cap sources on the same Moodle host are already syncing
+--   host_busy p_host_cap moodle sources on the same host are already syncing
 --   disabled  the user turned sync off; never claimed
 -- and no row when the source does not exist. A lock more than 5 minutes ahead
 -- cannot be ours (we take 2), so it is stale both here and in the host count.
@@ -189,9 +189,12 @@ begin
     return;
   end if;
 
+  -- The cap protects the Moodle host, so only moodle sources count. Rows of other
+  -- kinds on the same host (any owner can create them) never take a slot.
   select count(*) into v_busy
   from public.calendar_sources s
   where s.url_host = v_host
+    and s.kind = 'moodle'
     and s.id <> p_source_id
     and s.locked_until > now()
     and s.locked_until <= now() + interval '5 minutes';

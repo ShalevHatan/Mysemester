@@ -1,5 +1,5 @@
 begin;
-select plan(57);
+select plan(64);
 
 -- fixtures (as superuser): two users, each with a course, source, secret, run, assignment
 insert into auth.users (id, email) values
@@ -75,14 +75,36 @@ select isnt_empty($$delete from public.courses where id = 'c0000000-0000-0000-00
 -- calendar_sources
 select results_eq('select count(*)::int from public.calendar_sources', $$values (2)$$, 'A selects only own sources');
 select is_empty($$select 1 from public.calendar_sources where user_id = '00000000-0000-0000-0000-00000000000b'$$, 'A cannot select B''s sources');
+-- INSERT is limited to (user_id, kind, url_host); everything else takes its default.
 select lives_ok(
-  $$insert into public.calendar_sources (id, user_id, kind, url_host) values ('50000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-00000000000a', 'yedion', 'other.example.test')$$,
-  'A inserts own source');
+  $$insert into public.calendar_sources (user_id, kind, url_host) values ('00000000-0000-0000-0000-00000000000a', 'yedion', 'other.example.test')$$,
+  'A inserts own source (user_id, kind, url_host only)');
+select results_eq(
+  $$select status, consecutive_failures, locked_until is null, last_attempt_at is null, connected_at is not null
+    from public.calendar_sources where url_host = 'other.example.test'$$,
+  $$values ('active'::text, 0, true, true, true)$$,
+  'a plain insert gets the column defaults');
+select throws_ok(
+  $$insert into public.calendar_sources (user_id, kind, url_host, locked_until) values ('00000000-0000-0000-0000-00000000000a', 'moodle', 'lock.example.test', now() + interval '5 minutes')$$,
+  '42501', null, 'A cannot insert a source with locked_until');
+select throws_ok(
+  $$insert into public.calendar_sources (user_id, kind, url_host, last_attempt_at) values ('00000000-0000-0000-0000-00000000000a', 'moodle', 'lock.example.test', now())$$,
+  '42501', null, 'A cannot insert a source with last_attempt_at');
+select throws_ok(
+  $$insert into public.calendar_sources (user_id, kind, url_host, consecutive_failures) values ('00000000-0000-0000-0000-00000000000a', 'moodle', 'lock.example.test', 0)$$,
+  '42501', null, 'A cannot insert a source with consecutive_failures');
+select throws_ok(
+  $$insert into public.calendar_sources (user_id, kind, url_host, status) values ('00000000-0000-0000-0000-00000000000a', 'moodle', 'lock.example.test', 'disabled')$$,
+  '42501', null, 'A cannot insert a source with status');
+select throws_ok(
+  $$insert into public.calendar_sources (id, user_id, kind, url_host) values ('50000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000a', 'moodle', 'lock.example.test')$$,
+  '42501', null, 'A cannot choose the id of a new source');
+select is_empty($$select 1 from public.calendar_sources where url_host = 'lock.example.test'$$, 'none of the refused inserts left a row');
 select throws_ok(
   $$insert into public.calendar_sources (user_id, kind, url_host) values ('00000000-0000-0000-0000-00000000000b', 'yedion', 'evil.example.test')$$,
   '42501', null, 'A cannot insert a source for B');
 select is_empty($$update public.calendar_sources set status = 'disabled' where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot update B''s sources');
-select isnt_empty($$update public.calendar_sources set status = 'disabled' where id = '50000000-0000-0000-0000-0000000000a3' returning 1$$, 'A updates own source');
+select isnt_empty($$update public.calendar_sources set status = 'disabled' where url_host = 'other.example.test' returning 1$$, 'A updates own source');
 -- Only status is user-writable; the sync bookkeeping belongs to the server.
 select throws_ok($$update public.calendar_sources set last_attempt_at = now() where id = '50000000-0000-0000-0000-00000000000a'$$,
   '42501', null, 'A cannot write last_attempt_at on an own source');
@@ -95,7 +117,7 @@ select throws_ok($$update public.calendar_sources set last_error_code = null whe
 select isnt_empty($$update public.calendar_sources set status = 'active' where id = '50000000-0000-0000-0000-00000000000a' returning 1$$,
   'A can still write status on an own source');
 select is_empty($$delete from public.calendar_sources where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot delete B''s sources');
-select isnt_empty($$delete from public.calendar_sources where id = '50000000-0000-0000-0000-0000000000a3' returning 1$$, 'A deletes own source');
+select isnt_empty($$delete from public.calendar_sources where url_host = 'other.example.test' returning 1$$, 'A deletes own source');
 
 -- calendar_source_secrets: no select policy AND no select privilege
 select throws_ok($$select 1 from public.calendar_source_secrets$$, '42501', null, 'A cannot select any secret, not even their own');

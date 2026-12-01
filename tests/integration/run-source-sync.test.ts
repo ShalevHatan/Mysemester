@@ -133,13 +133,18 @@ describe('runSourceSync against local Supabase', () => {
   it('a third sync against a host already running two is skipped as host_busy', async () => {
     const id = await seedSource(user);
     const other = await createTestUser('sync-host');
+    const third = await createTestUser('sync-host-2');
     try {
-      // Two other syncs are running on the same host: one of this user's (another kind),
-      // one of another user's. The cap counts sources by host, whoever owns them.
+      // Two other users' Moodle syncs are running on the same host. The cap counts
+      // moodle sources by host, whoever owns them; other kinds never count.
       const inAMinute = new Date(Date.now() + 60_000).toISOString();
+      const notMoodle = await admin
+        .from('calendar_sources')
+        .insert({ user_id: user.id, kind: 'yedion', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute });
+      expect(notMoodle.error).toBeNull();
       const busy = await admin.from('calendar_sources').insert([
-        { user_id: user.id, kind: 'yedion', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute },
         { user_id: other.id, kind: 'moodle', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute },
+        { user_id: third.id, kind: 'moodle', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute },
       ]);
       expect(busy.error).toBeNull();
       const fetchSpy = vi.fn(okFetch);
@@ -150,6 +155,7 @@ describe('runSourceSync against local Supabase', () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       await deleteTestUser(other.id);
+      await deleteTestUser(third.id);
     }
   });
 

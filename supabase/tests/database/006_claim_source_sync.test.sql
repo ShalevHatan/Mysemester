@@ -1,16 +1,19 @@
 begin;
-select plan(19);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
   ('00000000-0000-0000-0000-00000000000b', 'b@example.test'),
   ('00000000-0000-0000-0000-00000000000c', 'c@example.test'),
-  ('00000000-0000-0000-0000-00000000000d', 'd@example.test');
+  ('00000000-0000-0000-0000-00000000000d', 'd@example.test'),
+  ('00000000-0000-0000-0000-00000000000e', 'e@example.test'),
+  ('00000000-0000-0000-0000-00000000000f', 'f@example.test');
 insert into public.calendar_sources (id, user_id, kind, url_host, consecutive_failures) values
   ('50000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'moodle', 'moodle27.braude.ac.il', 2),
   ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'moodle', 'host.example.test', 0),
   ('50000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000c', 'moodle', 'host.example.test', 0),
-  ('50000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000d', 'moodle', 'host.example.test', 0);
+  ('50000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000d', 'moodle', 'host.example.test', 0),
+  ('50000000-0000-0000-0000-00000000000f', '00000000-0000-0000-0000-00000000000f', 'moodle', 'attack.example.test', 0);
 
 set local role service_role;
 
@@ -92,6 +95,37 @@ update public.calendar_sources set status = 'disabled', locked_until = null, las
 select is(
   (select result from public.claim_source_sync('50000000-0000-0000-0000-00000000000a')),
   'disabled', 'a disabled source is never claimed, even with a null lock');
+
+-- Regression (N1): one user must not be able to fill another user's host slots.
+-- Attacker E inserts a moodle and a yedion source on F's host with the only
+-- columns a user may insert; F's claim (and cron's) still goes through.
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000e","role":"authenticated"}';
+select lives_ok(
+  $$insert into public.calendar_sources (user_id, kind, url_host) values ('00000000-0000-0000-0000-00000000000e', 'moodle', 'attack.example.test')$$,
+  'E inserts a moodle source on the shared host (allowed columns only)');
+select lives_ok(
+  $$insert into public.calendar_sources (user_id, kind, url_host) values ('00000000-0000-0000-0000-00000000000e', 'yedion', 'attack.example.test')$$,
+  'E inserts a yedion source on the shared host (allowed columns only)');
+reset role;
+set local role service_role;
+select is(
+  (select result from public.claim_source_sync('50000000-0000-0000-0000-00000000000f')),
+  'claimed', 'E''s rows do not make F''s claim host_busy');
+-- Only moodle sources count toward the Moodle host cap: two locked non-moodle
+-- rows on the host (E's and C's) leave both slots free.
+reset role;
+insert into public.calendar_sources (user_id, kind, url_host) values
+  ('00000000-0000-0000-0000-00000000000c', 'yedion', 'attack.example.test');
+update public.calendar_sources set locked_until = now() + interval '4 minutes'
+  where url_host = 'attack.example.test' and kind = 'yedion';
+update public.calendar_sources set locked_until = null
+  where id = '50000000-0000-0000-0000-00000000000f';
+set local role service_role;
+select is(
+  (select result from public.claim_source_sync('50000000-0000-0000-0000-00000000000f')),
+  'claimed', 'locked non-moodle sources do not count toward the host cap');
 
 reset role;
 set local role authenticated;

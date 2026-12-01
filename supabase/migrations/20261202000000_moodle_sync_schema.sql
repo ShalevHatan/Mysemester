@@ -158,6 +158,11 @@ create policy calendar_sources_delete_own on public.calendar_sources for delete 
 -- the cooldown or hold the lock. A user may change status (e.g. turn sync off).
 revoke update on public.calendar_sources from authenticated;
 grant update (status) on public.calendar_sources to authenticated;
+-- Same for INSERT: a user names only the owner, kind and host. Every other
+-- column (id, status, connected_at, the sync bookkeeping) takes its default, so
+-- a new row cannot arrive already locked, attempted or disabled.
+revoke insert on public.calendar_sources from authenticated;
+grant insert (user_id, kind, url_host) on public.calendar_sources to authenticated;
 
 create policy assignments_select_own on public.assignments for select to authenticated
   using (user_id = (select auth.uid()));
