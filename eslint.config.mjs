@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent worktrees and tooling live under .claude/ and have their own builds.
+    ".claude/**",
   ]),
   {
     // The secret key is read in exactly one file: the admin client.
