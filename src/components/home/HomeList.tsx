@@ -53,7 +53,7 @@ export function HomeList({ courses, items, source, loadFailed, now }: HomeListPr
       {source ? (
         <p className="text-sm text-text-muted">
           {source.lastSuccessAt ? `עודכן לאחרונה: ${formatDue(source.lastSuccessAt)}` : 'עדיין לא סונכרן'}
-          {isStale(source.lastSuccessAt, source.lastErrorCode, now) ? (
+          {isStale(source.lastSuccessAt, source.lastErrorCode, now, 'moodle') ? (
             <span className="font-medium text-foreground"> · המידע עשוי להיות מיושן</span>
           ) : null}
         </p>
@@ -77,7 +77,10 @@ export function HomeList({ courses, items, source, loadFailed, now }: HomeListPr
                 <span>
                   <bdi>{item.title}</bdi>
                   {item.missing_since ? (
-                    <span className="ms-2 text-sm font-medium">לא הופיע בייצוא האחרון</span>
+                    <>
+                      {' '}
+                      <span className="ms-1 text-sm font-medium">לא הופיע בייצוא האחרון</span>
+                    </>
                   ) : null}
                 </span>
                 <span className="text-text-muted">{formatDue(item.due_at)}</span>

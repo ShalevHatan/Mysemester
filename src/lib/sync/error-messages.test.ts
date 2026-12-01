@@ -31,6 +31,38 @@ describe('sourceErrorMessage', () => {
   });
 });
 
+describe('sourceErrorMessage for yedion', () => {
+  it('maps auth_or_moved to the Yedion message', () => {
+    expect(sourceErrorMessage('auth_or_moved', 'yedion')).toBe(
+      'הקישור לידיעון כבר לא עובד. העתק שוב את קישור היומן מתחנת המידע והדבק אותו כאן.',
+    );
+  });
+  it('maps the other Yedion variants', () => {
+    expect(sourceErrorMessage('invalid', 'yedion')).toBe(
+      'זה לא קישור היומן האישי מתחנת המידע. העתק את הקישור לסנכרון היומן מתחנת המידע.',
+    );
+    expect(sourceErrorMessage('timeout', 'yedion')).toBe('תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.');
+    expect(sourceErrorMessage('host_busy', 'yedion')).toBe('תחנת המידע עמוסה כרגע. ננסה שוב אוטומטית.');
+  });
+  it('maps empty_export for each kind', () => {
+    expect(sourceErrorMessage('empty_export', 'yedion')).toBe(
+      'היומן מהידיעון הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור בתחנת המידע.',
+    );
+    expect(sourceErrorMessage('empty_export', 'moodle')).toBe(
+      'היומן מהמודל הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור במודל.',
+    );
+  });
+  it('never mentions Moodle for any known code', () => {
+    const codes = ['auth_or_moved', 'bad_content_type', 'decrypt', 'no_secret', 'invalid_url', 'http_4xx',
+      'not_https', 'host_not_allowed', 'path_not_allowed', 'missing_params', 'invalid', 'network', 'timeout',
+      'http_5xx', 'rate_limited', 'cooldown', 'host_busy', 'parse', 'empty_export'];
+    for (const c of codes) expect(sourceErrorMessage(c, 'yedion')).not.toContain('מודל');
+  });
+  it('shares codes that do not mention Moodle', () => {
+    expect(sourceErrorMessage('cooldown', 'yedion')).toBe(sourceErrorMessage('cooldown', 'moodle'));
+  });
+});
+
 describe('refreshMessage', () => {
   it('reports success when every source synced', () => {
     expect(refreshMessage([{ sourceId: 's', outcome: 'success' }])).toEqual({ text: 'הסנכרון הושלם.', isError: false });
@@ -55,5 +87,13 @@ describe('refreshMessage', () => {
   });
   it('says there is nothing to refresh', () => {
     expect(refreshMessage([])).toEqual({ text: 'אין מקורות לרענון.', isError: false });
+  });
+  it('words a Yedion failure for the Yedion', () => {
+    expect(
+      refreshMessage([
+        { sourceId: 'm', outcome: 'success', kind: 'moodle' },
+        { sourceId: 'y', outcome: 'error', code: 'timeout', kind: 'yedion' },
+      ]),
+    ).toEqual({ text: 'תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.', isError: true });
   });
 });

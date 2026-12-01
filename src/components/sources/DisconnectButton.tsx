@@ -2,13 +2,31 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { disconnectSource } from '@/app/(app)/settings/sources/actions';
-import { CARD_HEADING_ID, PAGE_HEADING_ID } from './heading-ids';
+import { CARD_HEADING_ID, PAGE_HEADING_ID, YEDION_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
 
 const button = 'pressable min-h-11 rounded-md border border-neutral-900 px-6 font-medium disabled:opacity-60';
 
+const COPY = {
+  moodle: {
+    question: 'לנתק את המודל? המטלות שכבר סונכרנו יישארו.',
+    done: 'המודל נותק.',
+    failed: 'לא הצלחנו לנתק את המודל. נסה שוב.',
+    headingId: CARD_HEADING_ID,
+  },
+  yedion: {
+    // Sessions cascade-delete with the source; exams and courses stay.
+    question: 'לנתק את הידיעון? השיעורים יוסרו, המבחנים והקורסים יישארו.',
+    done: 'הידיעון נותק.',
+    failed: 'לא הצלחנו לנתק את הידיעון. נסה שוב.',
+    headingId: YEDION_HEADING_ID,
+  },
+} as const;
+
 /** "נתק" asks first; the source goes only after the confirmation. */
-export function DisconnectButton({ sourceId }: { sourceId: string }) {
+export function DisconnectButton({ sourceId, kind = 'moodle' }: { sourceId: string; kind?: 'moodle' | 'yedion' }) {
+  const copy = COPY[kind];
+  const questionId = `disconnect-question-${kind}`;
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
   const announce = useAnnounce();
@@ -28,8 +46,9 @@ export function DisconnectButton({ sourceId }: { sourceId: string }) {
       const { error } = await disconnectSource(sourceId);
       announce(
         error
-          ? { text: 'לא הצלחנו לנתק את המודל. נסה שוב.', isError: true, focusId: CARD_HEADING_ID }
-          : { text: 'המודל נותק.', isError: false, focusId: PAGE_HEADING_ID },
+          ? { text: copy.failed, isError: true, focusId: copy.headingId }
+          : // The Moodle heading goes with its card; the Yedion section heading stays.
+            { text: copy.done, isError: false, focusId: kind === 'yedion' ? copy.headingId : PAGE_HEADING_ID },
       );
       if (error) setConfirming(false);
     });
@@ -44,8 +63,8 @@ export function DisconnectButton({ sourceId }: { sourceId: string }) {
   }
 
   return (
-    <div role="group" aria-labelledby="disconnect-question" className="flex flex-col gap-2">
-      <p id="disconnect-question">לנתק את המודל? המטלות שכבר סונכרנו יישארו.</p>
+    <div role="group" aria-labelledby={questionId} className="flex flex-col gap-2">
+      <p id={questionId}>{copy.question}</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={onConfirm} disabled={pending} aria-busy={pending} className={button}>
           נתק

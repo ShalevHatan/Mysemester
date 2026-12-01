@@ -136,11 +136,12 @@ describe('runSourceSync against local Supabase', () => {
     const third = await createTestUser('sync-host-2');
     try {
       // Two other users' Moodle syncs are running on the same host. The cap counts
-      // moodle sources by host, whoever owns them; other kinds never count.
+      // sources of the claimed kind by host, whoever owns them; a running Yedion
+      // sync never counts against Moodle.
       const inAMinute = new Date(Date.now() + 60_000).toISOString();
       const notMoodle = await admin
         .from('calendar_sources')
-        .insert({ user_id: user.id, kind: 'yedion', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute });
+        .insert({ user_id: user.id, kind: 'yedion', url_host: 'info.braude.ac.il', locked_until: inAMinute });
       expect(notMoodle.error).toBeNull();
       const busy = await admin.from('calendar_sources').insert([
         { user_id: other.id, kind: 'moodle', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute },
@@ -193,7 +194,8 @@ describe('runSourceSync against local Supabase', () => {
 
   it('an unparseable calendar is error/parse and writes nothing', async () => {
     const id = await seedSource(user);
-    const tz = FIXTURE.replace('DTSTART:20261126T060000Z', 'DTSTART;TZID=Asia/Jerusalem:20261126T080000');
+    // Only Asia/Jerusalem is supported, so any other TZID fails the parse.
+    const tz = FIXTURE.replace('DTSTART:20261126T060000Z', 'DTSTART;TZID=Europe/London:20261126T060000');
     expect(tz).not.toBe(FIXTURE);
     const r = await runSourceSync(id, { fetchImpl: (async () => ics(tz)) as unknown as typeof fetch });
     expect(r).toEqual({ outcome: 'error', code: 'parse' });

@@ -2,20 +2,26 @@
 
 import { useActionState } from 'react';
 import { sourceErrorMessage } from '@/lib/sync/error-messages';
-import { connectMoodleSource, type ConnectState } from '@/app/(app)/settings/sources/actions';
+import { connectSource, type ConnectState } from '@/app/(app)/settings/sources/actions';
 import { PAGE_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
 
 const initial: ConnectState = { error: null };
 
-export function ConnectForm() {
+const COPY = {
+  moodle: { label: 'קישור לוח השנה מהמודל', done: 'המודל חובר והסנכרון הושלם.' },
+  yedion: { label: 'קישור היומן מתחנת המידע', done: 'הידיעון חובר והסנכרון הושלם.' },
+} as const;
+
+export function ConnectForm({ kind = 'moodle' }: { kind?: 'moodle' | 'yedion' }) {
   const announce = useAnnounce();
+  const copy = COPY[kind];
   const [, action, pending] = useActionState(async (prev: ConnectState, formData: FormData) => {
-    const next = await connectMoodleSource(prev, formData);
+    const next = await connectSource(kind, prev, formData);
     // This form may unmount on success (the card replaces it), so the result is
     // reported at page level and focus goes to the page heading, which always exists.
     announce({
-      text: next.error ? sourceErrorMessage(next.error) : 'המודל חובר והסנכרון הושלם.',
+      text: next.error ? sourceErrorMessage(next.error, kind) : copy.done,
       isError: next.error !== null,
       focusId: PAGE_HEADING_ID,
     });
@@ -25,7 +31,7 @@ export function ConnectForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm font-medium">
-        קישור לוח השנה מהמודל
+        {copy.label}
         <input
           type="text"
           name="url"

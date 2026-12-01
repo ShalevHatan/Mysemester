@@ -1,5 +1,5 @@
 import 'server-only';
-import { validateMoodleUrl } from '@/sync/source-url';
+import { validateMoodleUrl, validateYedionUrl } from '@/sync/source-url';
 
 export type FetchIcalCode =
   | 'network'
@@ -13,15 +13,25 @@ export type FetchIcalCode =
 
 export type FetchIcalResult = { ok: true; body: string } | { ok: false; code: FetchIcalCode };
 
-export type FetchIcalOpts = { fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number };
+export const MOODLE_MEDIA_TYPES = ['text/calendar'] as const;
+// Cloud experiment: Yedion answers 200 text/calendar (Content-Disposition: attachment), no redirect.
+export const YEDION_MEDIA_TYPES = ['text/calendar'] as const;
+
+export type FetchIcalOpts = {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  maxBytes?: number;
+  allowedMediaTypes?: readonly string[];
+};
 
 const fail = (code: FetchIcalCode): FetchIcalResult => ({ ok: false, code });
 
 export async function fetchIcal(url: URL, opts: FetchIcalOpts = {}): Promise<FetchIcalResult> {
-  const { fetchImpl = fetch, timeoutMs = 10_000, maxBytes = 1_000_000 } = opts;
+  const { fetchImpl = fetch, timeoutMs = 10_000, maxBytes = 1_000_000, allowedMediaTypes = MOODLE_MEDIA_TYPES } = opts;
 
   // Re-validate right before the request; the caller's earlier check is not trusted.
-  const checked = validateMoodleUrl(url.href);
+  const moodle = validateMoodleUrl(url.href);
+  const checked = moodle.ok ? moodle : validateYedionUrl(url.href);
   if (!checked.ok) return fail('ssrf_reject');
 
   const controller = new AbortController();
@@ -58,7 +68,7 @@ export async function fetchIcal(url: URL, opts: FetchIcalOpts = {}): Promise<Fet
     }
 
     const mediaType = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-    if (mediaType !== 'text/calendar') {
+    if (!allowedMediaTypes.includes(mediaType)) {
       void res.body?.cancel().catch(() => {});
       return fail('bad_content_type');
     }

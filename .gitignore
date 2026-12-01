@@ -48,3 +48,7 @@ supabase/.env
 playwright/.auth/
 test-results/
 playwright-report/
+
+# raw personal exports (never commit)
+private/
+.vitest/

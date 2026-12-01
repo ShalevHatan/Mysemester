@@ -1,3 +1,5 @@
+import { zonedLocalToUtc } from '@/ical/zoned-time'
+
 export type IcalEvent = {
   uid: string
   summary: string
@@ -7,6 +9,7 @@ export type IcalEvent = {
   start: string
   end: string | null
   lastModified: string | null
+  location: string
 }
 
 export class UnsupportedDateError extends Error {
@@ -75,18 +78,22 @@ function splitList(s: string): string[] {
 }
 
 function parseDate(l: Line): string {
-  if (l.params.includes('TZID=')) {
+  const tzid = /(?:^|;)TZID=([^;]*)/.exec(l.params)?.[1]
+  if (tzid !== undefined && tzid !== 'ASIA/JERUSALEM') {
     throw new UnsupportedDateError(`${l.name}: TZID is not supported`)
   }
   if (l.params.includes('VALUE=DATE') && !l.params.includes('VALUE=DATE-TIME')) {
     throw new UnsupportedDateError(`${l.name}: DATE values are not supported`)
   }
-  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(l.value.trim())
-  if (!m) {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(l.value.trim())
+  if (!m || (tzid !== undefined && m[7] === 'Z') || (tzid === undefined && m[7] !== 'Z')) {
     throw new UnsupportedDateError(`${l.name}: unsupported date format`)
   }
   const [, y, mo, d, h, mi, s] = m
-  const date = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s))
+  const date =
+    tzid !== undefined
+      ? zonedLocalToUtc({ y: +y, mo: +mo, d: +d, h: +h, mi: +mi, s: +s }, 'Asia/Jerusalem')
+      : new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s))
   if (Number.isNaN(date.getTime())) {
     throw new UnsupportedDateError(`${l.name}: invalid date`)
   }
@@ -154,6 +161,7 @@ function build(lines: Line[]): IcalEvent | null {
     uid,
     summary: unescapeText(get('SUMMARY')?.value ?? ''),
     description: unescapeText(get('DESCRIPTION')?.value ?? ''),
+    location: unescapeText(get('LOCATION')?.value ?? ''),
     categories: lines
       .filter((l) => l.name === 'CATEGORIES')
       .flatMap((l) => splitList(l.value)),

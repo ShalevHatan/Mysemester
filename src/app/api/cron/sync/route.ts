@@ -16,7 +16,7 @@ function authorized(header: string | null): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Scheduled sync of Moodle sources not tried in the last 3 hours. Answers with numbers only. */
+/** Scheduled sync of Moodle sources not tried in 3 hours and Yedion sources not tried in 6. Answers with numbers only. */
 export async function POST(request: Request): Promise<Response> {
   if (!authorized(request.headers.get('authorization'))) return new Response(null, { status: 401 });
 

@@ -13,11 +13,16 @@ export type SourceErrorCode =
   | 'rate_limited'
   | 'cooldown'
   | 'host_busy'
+  | 'empty_export'
   | (string & {});
 
 const EXPIRED = 'הקישור למודל כבר לא עובד. צור קישור חדש במודל והדבק אותו כאן.';
 const NOT_EXPORT = 'זה לא קישור ייצוא של לוח השנה במודל. העתק את הקישור מ״ייצוא לוח שנה״ ← ״קבל כתובת לוח שנה״.';
 const UNAVAILABLE = 'המודל לא זמין כרגע. ננסה שוב אוטומטית.';
+
+const Y_EXPIRED = 'הקישור לידיעון כבר לא עובד. העתק שוב את קישור היומן מתחנת המידע והדבק אותו כאן.';
+const Y_NOT_EXPORT = 'זה לא קישור היומן האישי מתחנת המידע. העתק את הקישור לסנכרון היומן מתחנת המידע.';
+const Y_UNAVAILABLE = 'תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.';
 
 const RATE_LIMITED = 'רוענן ממש עכשיו. אפשר לרענן שוב בעוד כמה דקות.';
 
@@ -43,16 +48,39 @@ const MESSAGES: Record<string, string> = {
   // claim_source_sync refusals (outcome skipped_locked).
   cooldown: RATE_LIMITED,
   host_busy: 'המודל עמוס כרגע. ננסה שוב אוטומטית.',
+  // The export arrived empty after one that had events: nothing was applied.
+  empty_export: 'היומן מהמודל הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור במודל.',
 };
 
-export function sourceErrorMessage(code: string): string {
-  return Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : 'הסנכרון נכשל. ננסה שוב אוטומטית.';
+const YEDION_MESSAGES: Record<string, string> = {
+  ...MESSAGES,
+  auth_or_moved: Y_EXPIRED,
+  bad_content_type: Y_EXPIRED,
+  decrypt: Y_EXPIRED,
+  no_secret: Y_EXPIRED,
+  invalid_url: Y_EXPIRED,
+  http_4xx: Y_EXPIRED,
+  not_https: Y_NOT_EXPORT,
+  host_not_allowed: Y_NOT_EXPORT,
+  path_not_allowed: Y_NOT_EXPORT,
+  missing_params: Y_NOT_EXPORT,
+  invalid: Y_NOT_EXPORT,
+  network: Y_UNAVAILABLE,
+  timeout: Y_UNAVAILABLE,
+  http_5xx: Y_UNAVAILABLE,
+  host_busy: 'תחנת המידע עמוסה כרגע. ננסה שוב אוטומטית.',
+  empty_export: 'היומן מהידיעון הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור בתחנת המידע.',
+};
+
+export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'moodle'): string {
+  const table = kind === 'yedion' ? YEDION_MESSAGES : MESSAGES;
+  return Object.hasOwn(table, code) ? table[code] : 'הסנכרון נכשל. ננסה שוב אוטומטית.';
 }
 
 /** Skips that mean no sync happened for a reason the student should hear about. */
 export const REPORTED_SKIPS = new Set(['cooldown', 'host_busy']);
 
-export type SyncResultView = { sourceId: string; outcome: string; code?: string };
+export type SyncResultView = { sourceId: string; outcome: string; code?: string; kind?: 'moodle' | 'yedion' };
 
 /** The one line shown after "רענן עכשיו": the first problem, or success, or nothing to refresh. */
 export function refreshMessage(results: SyncResultView[]): { text: string; isError: boolean } {
@@ -60,6 +88,6 @@ export function refreshMessage(results: SyncResultView[]): { text: string; isErr
   const failed = results.find(
     (r) => r.outcome === 'error' || (r.outcome === 'skipped_locked' && REPORTED_SKIPS.has(r.code ?? '')),
   );
-  if (failed) return { text: sourceErrorMessage(failed.code ?? 'internal'), isError: true };
+  if (failed) return { text: sourceErrorMessage(failed.code ?? 'internal', failed.kind), isError: true };
   return { text: 'הסנכרון הושלם.', isError: false };
 }
