@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from 'react';
 import { addSheet, deleteSheet, toggleSheet } from '@/app/(app)/practice-actions';
@@ -330,15 +331,14 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
               >
                 <td className="py-3 pe-3 max-lg:block max-lg:p-0">
                   <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold text-white"
-                      style={{ backgroundColor: row.color }}
-                    >
-                      {row.name.trim().charAt(0)}
-                    </span>
+                    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
                     <div>
-                      <bdi className="block font-semibold">{row.name}</bdi>
+                      <Link
+                        href={`/courses/${row.id}`}
+                        className="block font-semibold underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current"
+                      >
+                        <bdi>{row.name}</bdi>
+                      </Link>
                       {row.code ? <span className="text-sm text-text-muted tabular-nums">{row.code}</span> : null}
                     </div>
                   </div>

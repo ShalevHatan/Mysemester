@@ -7,10 +7,23 @@ import { NAV_ITEMS } from "./nav-items";
 
 const ROW = "flex min-h-11 items-center rounded-[10px] px-3";
 
+/** The current section: "/" only on the home page, any other item for its own path and below. */
+export function isCurrent(href: string, pathname: string | null): boolean {
+  if (pathname === null) return false;
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * The navigation, reading the current path. The path is request data, so the layout renders it
+ * inside <Suspense> with `SidebarView pathname={null}` (no current item) as the fallback.
+ */
 export function Sidebar() {
+  return <SidebarView pathname={usePathname()} />;
+}
+
+export function SidebarView({ pathname }: { pathname: string | null }) {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +60,7 @@ export function Sidebar() {
               {item.available ? (
                 <a
                   href={item.href}
-                  aria-current={item.href === pathname ? "page" : undefined}
+                  aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
                   className={`${ROW} pressable font-medium aria-[current=page]:bg-accent-bg aria-[current=page]:text-accent`}
                 >
                   {item.label}

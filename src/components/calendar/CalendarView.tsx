@@ -116,10 +116,13 @@ export function CalendarView({
   };
   const defaultDay = days.includes(today) ? (selected >= today ? selected : today) : selected;
 
+  /** What a screen reader hears after the visible title and hours. */
+  const eventRest = (e: CalendarEvent) => `, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
+  // A due marker draws no text of its own beyond the title, so it carries a full label.
   const eventLabel = (e: CalendarEvent) =>
     e.kind === 'due'
-      ? `${e.meta}: ${e.title}, ${dayName(e.date)} ${shortDate(e.date)} ${e.start}`
-      : `${KIND_LABEL[e.kind]}: ${e.title}, ${dayName(e.date)} ${shortDate(e.date)} ${e.start}–${e.end}. ${e.meta}`;
+      ? `${e.title}, ${e.meta}, ${dayName(e.date)} ${shortDate(e.date)} ${e.start}`
+      : `${e.title} ${e.start}–${e.end}, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
   const interactive = (e: CalendarEvent) => e.kind === 'study' || e.kind === 'block';
 
   return (
@@ -308,11 +311,12 @@ export function CalendarView({
                             <bdi>{e.title}</bdi>
                           </span>
                         </span>
-                        {height >= 40 ? (
-                          <span className="block truncate text-text-muted">
-                            <Range from={e.start} to={e.end} />
-                          </span>
-                        ) : null}
+                        {/* The name is the visible text plus the rest for screen readers (no aria-label, so they always match). */}
+                        <span className={height >= 40 ? 'block truncate text-text-muted' : 'sr-only'}>
+                          {' '}
+                          <Range from={e.start} to={e.end} />
+                        </span>
+                        <span className="sr-only">{eventRest(e)}</span>
                       </>
                     );
                     const box = `absolute overflow-hidden rounded-md border px-1.5 py-1 text-start text-xs leading-tight ${eventTone[e.kind]}`;
@@ -325,11 +329,11 @@ export function CalendarView({
                     return (
                       <li key={e.id}>
                         {interactive(e) ? (
-                          <button type="button" onClick={() => openEvent(e)} aria-label={eventLabel(e)} className={`pressable ${box} hover:shadow-sm`} style={style}>
+                          <button type="button" onClick={() => openEvent(e)} className={`pressable ${box} hover:shadow-sm`} style={style}>
                             {body}
                           </button>
                         ) : (
-                          <div role="note" aria-label={eventLabel(e)} className={box} style={style}>
+                          <div className={box} style={style}>
                             {body}
                           </div>
                         )}

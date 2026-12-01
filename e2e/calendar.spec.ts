@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { settle } from './settle';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seedCalendar, type SeededCalendar } from '../tests/integration/helpers/calendar';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
@@ -87,7 +88,7 @@ test('scenario 6: an assignment over two days and a sheet on one; moving the she
   await expect(dayTotal(page, wed)).toHaveText('למידה: 1 ש׳');
 
   // The due date is still Thursday 23:59, managed apart from the plan.
-  await expect(grid(page).getByRole('listitem', { name: new RegExp(`^הגשה · .*: ${seed.assignment}, חמישי ${shortDate(seed.days[4])} 23:59$`) })).toHaveCount(1);
+  await expect(grid(page).getByRole('listitem', { name: new RegExp(`^${seed.assignment}, הגשה · .*, חמישי ${shortDate(seed.days[4])} 23:59$`) })).toHaveCount(1);
 });
 
 test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the new hours; the series ends on its date', async ({ page }) => {
@@ -107,17 +108,17 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
   await block.getByLabel('עד תאריך').fill(end);
   await block.getByRole('button', { name: 'שמור' }).click();
   await expect(block).toBeHidden();
-  await expect(grid(page).getByRole('button', { name: /^חסימה: משמרת, ראשון .* 16:00–20:00/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–20:00 ?, חסימה, ראשון/ })).toBeVisible();
 
   // Move this week's occurrence to Thursday 10:00–12:00.
-  await grid(page).getByRole('button', { name: /^חסימה: משמרת, ראשון/ }).click();
+  await grid(page).getByRole('button', { name: /^משמרת 16:00–20:00 ?, חסימה, ראשון/ }).click();
   const occ = page.getByRole('dialog', { name: 'משמרת' });
   await occ.getByLabel('יום').fill(thu);
   await occ.getByLabel('משעה').fill('10:00');
   await occ.getByLabel('עד שעה').fill('12:00');
   await occ.getByRole('button', { name: 'הזז את המופע' }).click();
   await expect(occ).toBeHidden();
-  await expect(grid(page).getByRole('button', { name: /^חסימה: משמרת, חמישי .* 10:00–12:00/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 10:00–12:00 ?, חסימה, חמישי/ })).toBeVisible();
 
   // Planning study at the new hours reports the overlap.
   await page.getByRole('button', { name: '+ זמן למידה' }).click();
@@ -131,9 +132,9 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
 
   // The next weeks keep 16:00, and the series stops after its last date.
   await page.goto(`/calendar?week=${new Date(Date.parse(`${sun}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)}`);
-  await expect(grid(page).getByRole('button', { name: /^חסימה: משמרת, ראשון .* 16:00–20:00/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–20:00 ?, חסימה, ראשון/ })).toBeVisible();
   await page.goto(`/calendar?week=${new Date(Date.parse(`${sun}T00:00:00Z`) + 21 * 86_400_000).toISOString().slice(0, 10)}`);
-  await expect(grid(page).getByRole('button', { name: /^חסימה: משמרת/ })).toHaveCount(0);
+  await expect(grid(page).getByRole('button', { name: /^משמרת \d/ })).toHaveCount(0);
 });
 
 test('scenario 8: 90 minutes at a set time stay 90 after a private block; another student cannot see the block', async ({ page }) => {
@@ -172,7 +173,8 @@ for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page, student);
     await openWeek(page);
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
   });
 }

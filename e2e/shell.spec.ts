@@ -48,7 +48,7 @@ test('a student signs in and sees their email isolated in bdi', async ({ page })
 
 test('an unknown route shows the Hebrew not-found page', async ({ page }) => {
   await signIn(page, userA);
-  await page.goto('/courses');
+  await page.goto('/no-such-page');
   await expect(page.getByRole('heading', { name: 'הדף לא נמצא' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'חזרה ללוח הבקרה' })).toHaveAttribute('href', '/');
 });

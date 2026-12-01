@@ -7,6 +7,9 @@ import { jerusalemDay } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
 import { loadCalendarInput } from '@/server/calendar/load-week';
 import { createSupabaseServerClient } from '@/server/supabase/server';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'יומן' };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

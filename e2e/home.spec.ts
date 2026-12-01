@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
@@ -36,7 +37,7 @@ const doneButton = (page: Page) => card(page).getByRole('button', { name: /^הו
 
 /** Every CSS transition (entry stagger, popover) has finished, so axe sees settled colors. */
 async function settled(page: Page) {
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await settle(page);
 }
 
 /** Every save has returned (a reload would otherwise cancel one still in flight). */

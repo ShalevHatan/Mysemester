@@ -11,7 +11,7 @@ const plex = IBM_Plex_Sans_Hebrew({
 });
 
 export const metadata: Metadata = {
-  title: "הסמסטר שלי",
+  title: { default: "הסמסטר שלי", template: "%s · הסמסטר שלי" },
   description: "מרכז הניהול האישי של הסטודנט לסמסטר",
 };
 
