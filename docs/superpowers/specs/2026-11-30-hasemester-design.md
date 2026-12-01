@@ -51,7 +51,7 @@
   - הקורס מופיע ב־`CATEGORIES` עם פסיקים מוגנים (`\,`).
   - **אין באירועים שדה URL, ואין מזהה פנימי של הקורס במודל.** יש רק את הקוד `2027_1_6_61761`.
 - **שרת Moodle:** הוא נמצא מאחורי AWS CloudFront ועונה לבקשות מבחוץ. עדיין לא בדקנו שהייצוא עם הטוקן עובד מתוך שרת ענן. זה ייבדק בניסוי קצר בתחילת שלב 2.
-- **ידיעון:** עדיין אין קובץ לדוגמה, ואין את מבנה הכתובת (דומיין ונתיב) **[TODO, נדרש לפני שלב 3]**.
+- **ידיעון:** המארח `info.braude.ac.il`, הנתיב `/yedion/fireflyweb.aspx`, והפרמטרים `prgname=PublicHours`, ‏`Google_InnerID` ו־`Google_Token`. גם `Google_InnerID` סודי, והקישור כולו נשמר מוצפן. הקובץ מוגש כ־`text/calendar` גם משרת ענן (נבדק ב־1.12.2026). ה־fixture הנקי: `fixtures/yedion/2026-12-01.ics`. פרטים ב־[ADR-0006](../../decisions/0006-yedion-sync-and-course-matching.md).
 - עברית מלאה מימין לשמאל, ואזור הזמן `Asia/Jerusalem`. סביבת הפיתוח היא Node 26.
 - חוק הגנת הפרטיות (תיקון 13).
 
@@ -76,7 +76,7 @@ Next.js on Vercel ──────────────► Supabase Postgre
    └──────── pg_net ◄── pg_cron (every 15 min)┘
    │
    ├─► moodle27.braude.ac.il  (allowlisted fetch only)
-   ├─► yedion host [TODO]     (allowlisted fetch only)
+   ├─► info.braude.ac.il      (allowlisted fetch only)
    └─► Web Push services (VAPID)
 ```
 
@@ -121,7 +121,7 @@ Next.js on Vercel ──────────────► Supabase Postgre
 | טבלה | עמודות עיקריות ומה השתנה מהאפיון |
 |---|---|
 | `profiles` | כמו באפיון. |
-| `calendar_sources` | ‏`kind` (‏moodle או yedion), ‏`url_host` להצגה, `status`, ‏`last_attempt_at`, ‏`last_success_at`, ‏`last_error_code`, ‏`consecutive_failures`, ‏`locked_until`. אילוץ ייחודי על `(user_id, kind, url_host)` **[שלי]**. הממשק בגרסה 1 מאפשר מקור אחד מכל סוג. האילוץ בנוי כך שאם יתברר שיש אתר Moodle חדש בכל שנה, יהיה אפשר להוסיף מקור נוסף בלי לשנות את הסכמה. רשימת המארחים המותרים היא מערך בקוד, ובו כרגע רק `moodle27.braude.ac.il`. |
+| `calendar_sources` | ‏`kind` (‏moodle או yedion), ‏`url_host` להצגה, `status`, ‏`last_attempt_at`, ‏`last_success_at`, ‏`last_error_code`, ‏`consecutive_failures`, ‏`locked_until`. אילוץ ייחודי על `(user_id, kind, url_host)` **[שלי]**. הממשק בגרסה 1 מאפשר מקור אחד מכל סוג. האילוץ בנוי כך שאם יתברר שיש אתר Moodle חדש בכל שנה, יהיה אפשר להוסיף מקור נוסף בלי לשנות את הסכמה. רשימת המארחים המותרים היא מערך בקוד, ולכל סוג מארח אחד: `moodle27.braude.ac.il` ל־Moodle ו־`info.braude.ac.il` לידיעון, ואילוץ במסד מחייב את הצירוף. |
 | `calendar_source_secrets` **[שלי]** | ‏`source_id`, ‏`ciphertext`, ‏`iv`, ‏`auth_tag`, ‏`key_version`. למשתמש המחובר **אין** הרשאת select, אלא רק insert, update ו־delete על השורות שלו. כך אפילו באג בצד הלקוח לא יכול למשוך את הכתובת המוצפנת. |
 | `sync_runs` **[שלי]** | ‏`source_id`, ‏`started_at`, ‏`finished_at`, ‏`outcome`, ‏`counts` (‏jsonb עם מספרים בלבד), ‏`error_code`. מאפשר לאבחן תקלה בלי לשמור תוכן לימודי. |
 | `terms` **[שלך: לפי הידיעון בלבד]** | ‏`label`, ‏`starts_on` ו־`ends_on`, שנלקחים מסימוני תחילת הסמסטר וסופו בידיעון. קורס משויך לסמסטר שבטווח התאריכים שלו נמצאים רוב המועדים, השיעורים והמבחנים של הקורס **[שלי]**. קורס בלי סמסטר, למשל לפני שהידיעון חובר, מופיע בדוחות תחת ״ללא סמסטר״. בקוד `2027_1_6` לא משתמשים. |
@@ -289,7 +289,7 @@ Next.js on Vercel ──────────────► Supabase Postgre
 
 | נושא | מתי נדרש |
 |---|---|
-| מבנה הכתובת של הידיעון (דומיין, נתיב ופרמטרים) וקובץ לדוגמה | לפני שלב 3 |
+| ~~מבנה הכתובת של הידיעון וקובץ לדוגמה~~ | נסגר בשלב 3: `info.braude.ac.il/yedion/fireflyweb.aspx`, ראו סעיף 2 |
 | האם יש אתר Moodle חדש בכל שנה (למשל `moodle28`) | לבדוק בתחילת השנה האקדמית הבאה. הסכמה כבר מאפשרת להוסיף מארח. |
 | גודל החלון של `recentupcoming` ב־Moodle | בשלב 2, מתוך השוואה בין ייצואים |
 | האם הייצוא עם הטוקן נמשך משרת ענן | הניסוי בתחילת שלב 2 |
