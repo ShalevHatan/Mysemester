@@ -83,10 +83,10 @@ test.describe('mobile', () => {
     await signIn(page, userA);
     const toggle = page.getByRole('button', { name: 'תפריט' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'הקורסים שלי', exact: true })).toBeHidden();
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'הקורסים שלי', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();
@@ -117,7 +117,7 @@ for (const width of [1280, 375]) {
         await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);
         if (width < 768) {
           await page.getByRole('button', { name: 'תפריט' }).click();
-          await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeVisible();
+          await expect(page.getByRole('link', { name: 'הקורסים שלי', exact: true })).toBeVisible();
         }
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       });

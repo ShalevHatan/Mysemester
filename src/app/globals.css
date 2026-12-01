@@ -181,6 +181,33 @@ body {
   transition: none;
 }
 
+/* A checked row fades out in 200ms, then moves to "הושלמו" (a keyboard check skips the fade). */
+.task-row {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+
+.task-row[data-leaving] {
+  opacity: 0;
+}
+
+/*
+ * Home entry: the main areas rise in with a 0/40/70/90ms stagger. @starting-style applies only
+ * when an element is first rendered, so updates and actions never replay it.
+ */
+.home-enter {
+  transition:
+    opacity var(--dur-ui) var(--ease-out),
+    transform var(--dur-ui) var(--ease-out);
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+@starting-style {
+  .home-enter {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 /*
  * Popover (popover API): grows from the trigger (transform-origin is set from the trigger's
  * position), 200ms ease-out in, 150ms out. display/overlay are discrete, kept only for the exit.
@@ -323,7 +350,8 @@ body {
 
   .ui-check,
   .ui-popover,
-  .ui-dialog {
+  .ui-dialog,
+  .home-enter {
     transform: none !important;
   }
 }

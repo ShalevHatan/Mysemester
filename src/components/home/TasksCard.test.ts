@@ -1,0 +1,197 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import type { HomeItem } from '@/domain/assignment-status';
+
+vi.mock('@/app/(app)/actions', () => ({ setAssignmentStatus: vi.fn() }));
+
+const { TasksCard } = await import('./TasksCard');
+type Props = Parameters<typeof TasksCard>[0];
+
+// Tuesday 1.12.2026, 14:00 in Jerusalem.
+const NOW = Date.parse('2026-12-01T12:00:00Z');
+const course = { id: 'c1', name: 'פיזיקה', color: '#123456', moodle_url: null };
+const fresh = { lastSuccessAt: '2026-12-01T11:00:00Z', lastErrorCode: null };
+
+const item = (over: Partial<HomeItem> = {}): HomeItem => ({
+  id: 'i1',
+  course_id: 'c1',
+  title: 'מטלה 1',
+  kind: 'assignment',
+  due_at: '2026-12-03T21:59:00Z',
+  status: 'not_started',
+  pre_connection: false,
+  missing_since: null,
+  source: 'moodle',
+  is_manual_date: false,
+  removed_at: null,
+  ...over,
+});
+
+const overdue = item({ id: 'o1', title: 'באיחור 1', due_at: '2026-11-30T10:00:00Z' });
+const today = item({ id: 't1', title: 'היום 1', due_at: '2026-12-01T21:59:00Z' });
+const week = item({ id: 'w1', title: 'השבוע 1', due_at: '2026-12-04T21:59:00Z' });
+const done = item({ id: 'd1', title: 'הושלמה 1', status: 'done' });
+const pre = item({ id: 'p1', title: 'לפני 1', due_at: '2026-11-20T10:00:00Z', pre_connection: true });
+
+const render = (p: Partial<Props> = {}) =>
+  renderToStaticMarkup(
+    createElement(TasksCard, {
+      items: [overdue, today, week, done],
+      courses: [course],
+      source: fresh,
+      loadFailed: false,
+      now: NOW,
+      ...p,
+    }),
+  );
+
+describe('TasksCard', () => {
+  it('is a card titled "מה על הפרק"', () => {
+    expect(render()).toMatch(/<h2[^>]*>מה על הפרק<\/h2>/);
+  });
+
+  it('shows the three groups in order, each with its items', () => {
+    const html = render();
+    const order = ['>באיחור</h3>', 'באיחור 1', '>היום</h3>', 'היום 1', '>השבוע</h3>', 'השבוע 1'].map((s) =>
+      html.indexOf(s),
+    );
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('hides an empty group', () => {
+    const html = render({ items: [week] });
+    expect(html).not.toContain('>באיחור</h3>');
+    expect(html).not.toContain('>היום</h3>');
+    expect(html).toContain('>השבוע</h3>');
+  });
+
+  it('says there is nothing open this week when all groups are empty', () => {
+    const html = render({ items: [] });
+    expect(html).toContain('אין מטלות פתוחות השבוע.');
+    expect(html).toContain('עודכן לאחרונה:');
+  });
+
+  it('tags an overdue item in text, never by color alone', () => {
+    const html = render({ items: [overdue] });
+    expect(html).toMatch(/באיחור 1<\/bdi> <span[^>]*>באיחור<\/span>/);
+  });
+
+  it('does not tag items due today or later as overdue', () => {
+    const html = render({ items: [today, week] });
+    expect(html).not.toMatch(/<span[^>]*>באיחור<\/span>/);
+  });
+
+  it('tags a manual date and an item missing from the last export, separated by spaces', () => {
+    const html = render({ items: [item({ is_manual_date: true, missing_since: '2026-12-01T10:00:00Z' })] });
+    expect(html).toMatch(/מטלה 1<\/bdi> <span[^>]*>מועד ידני<\/span> <span[^>]*>לא הופיע בייצוא האחרון<\/span>/);
+    expect(render({ items: [item()] })).not.toContain('מועד ידני');
+    expect(render({ items: [item()] })).not.toContain('לא הופיע בייצוא האחרון');
+  });
+
+  it('shows the course and the due date of each row', () => {
+    const html = render({ items: [week] });
+    expect(html).toContain('<bdi>פיזיקה</bdi>');
+    expect(html).toContain('שישי 4.12, 23:59');
+  });
+
+  it('gives each row a checkbox named after the item, unchecked while open', () => {
+    const html = render({ items: [week] });
+    expect(html).toMatch(/role="checkbox" aria-checked="false"[^>]*>.*סימון השלמה: השבוע 1/);
+  });
+
+  it('gives each open row a status menu that says the status in text', () => {
+    const html = render({ items: [week, item({ id: 'x', title: 'בעבודה 1', status: 'in_progress' })] });
+    expect(html).toMatch(/aria-haspopup="dialog" aria-label="לא התחלתי, אפשרויות עבור השבוע 1"[^>]*>לא התחלתי<\/button>/);
+    expect(html).toMatch(/aria-haspopup="dialog" aria-label="בעבודה, אפשרויות עבור בעבודה 1"[^>]*>בעבודה<\/button>/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>לא התחלתי</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>בעבודה</);
+  });
+
+  it('offers the Moodle course link only when the course has one, with a sign-in note', () => {
+    expect(render({ items: [week] })).not.toContain('פתח את הקורס ב־Moodle');
+    const html = render({
+      items: [week],
+      courses: [{ ...course, moodle_url: 'https://moodle27.braude.ac.il/course/view.php?id=5' }],
+    });
+    expect(html).toContain('href="https://moodle27.braude.ac.il/course/view.php?id=5"');
+    expect(html).toContain('פתח את הקורס ב־Moodle');
+    expect(html).toContain('ייתכן שתתבקש להתחבר למודל');
+  });
+
+  it('never renders a non-https course link', () => {
+    const html = render({ items: [week], courses: [{ ...course, moodle_url: 'javascript:alert(1)' }] });
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('פתח את הקורס ב־Moodle');
+  });
+
+  it('collapses done items behind "הושלמו (N)"', () => {
+    const html = render();
+    expect(html).toMatch(/aria-expanded="false"[^>]*>הושלמו \(1\)<\/button>/);
+    expect(html).not.toContain('הושלמה 1');
+  });
+
+  it('has no done button when nothing is done', () => {
+    expect(render({ items: [week] })).not.toContain('הושלמו (');
+  });
+
+  it('never shows quiz openings or removed items', () => {
+    const html = render({
+      items: [item({ id: 'q', title: 'נפתח בוחן', kind: 'quiz_open' }), item({ id: 'r', title: 'הוסרה', removed_at: '2026-12-01T00:00:00Z' })],
+    });
+    expect(html).not.toContain('נפתח בוחן');
+    expect(html).not.toContain('הוסרה');
+  });
+
+  describe('before connecting', () => {
+    it('lists pre-connection items separately, never as overdue', () => {
+      const html = render({ items: [pre] });
+      expect(html).toContain('לפני שחיברת: מטלה אחת שמועדה עבר. סמן מה כבר הגשת.');
+      expect(html).toContain('לפני 1');
+      expect(html).not.toContain('>באיחור</h3>');
+      expect(html).not.toMatch(/<span[^>]*>באיחור<\/span>/);
+    });
+
+    it('counts them in the sentence', () => {
+      const html = render({ items: [pre, item({ ...pre, id: 'p2', title: 'לפני 2' })] });
+      expect(html).toContain('לפני שחיברת: 2 מטלות שמועדן עבר. סמן מה כבר הגשת.');
+    });
+
+    it('says nothing about them when there are none', () => {
+      expect(render()).not.toContain('לפני שחיברת');
+    });
+  });
+
+  describe('freshness and failures (from the stage 2 list)', () => {
+    it('shows the last update and no stale note when fresh', () => {
+      const html = render();
+      expect(html).toContain('עודכן לאחרונה: שלישי 1.12, 13:00');
+      expect(html).not.toContain('המידע עשוי להיות מיושן');
+    });
+
+    it('says it was never synced, and may be out of date', () => {
+      const html = render({ source: { lastSuccessAt: null, lastErrorCode: null } });
+      expect(html).toContain('עדיין לא סונכרן');
+      expect(html).toContain('המידע עשוי להיות מיושן');
+    });
+
+    it('warns that data may be out of date after a failed attempt', () => {
+      expect(render({ source: { ...fresh, lastErrorCode: 'network' } })).toContain('המידע עשוי להיות מיושן');
+    });
+
+    it('keeps showing items to a disconnected student, with a link to reconnect', () => {
+      const html = render({ source: null });
+      expect(html).toContain('באיחור 1');
+      expect(html).toContain('המודל לא מחובר.');
+      expect(html).toContain('href="/settings/sources"');
+    });
+
+    it('shows a load failure as an alert, never as "nothing open"', () => {
+      const html = render({ loadFailed: true, items: [] });
+      expect(html).toContain('role="alert"');
+      expect(html).toContain('לא הצלחנו לטעון את המטלות. נסה לרענן את הדף.');
+      expect(html).not.toContain('אין מטלות פתוחות השבוע.');
+    });
+  });
+});

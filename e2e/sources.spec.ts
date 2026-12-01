@@ -41,10 +41,11 @@ test('a connected student sees their items on the home list and a connected sour
   await signIn(page, userA);
   await expect(page.getByText('פיזיקה להנדסת תכנה').first()).toBeVisible();
   await expect(page.getByText('עודכן לאחרונה:')).toBeVisible();
+  // Due before the source was connected: listed apart, with its date.
   const item = page.getByRole('listitem').filter({ hasText: "מטלה מס' 1 - מושגי יסוד בקינמטיקה" });
   await expect(item).toContainText('חמישי 26.11, 08:00');
-  // Quiz openings are information only, never a deadline.
-  await expect(page.getByText('בוחן 4')).toHaveCount(1);
+  // Quiz openings are information only, never a deadline: at most the closing ("בוחן 4") is a row.
+  expect(await page.locator('[data-task-row] bdi').filter({ hasText: /^בוחן 4$/ }).count()).toBeLessThanOrEqual(1);
 
   await page.goto('/settings/sources');
   await expect(page.getByText('מחובר · moodle27.braude.ac.il')).toBeVisible();

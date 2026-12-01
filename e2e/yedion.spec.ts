@@ -101,7 +101,8 @@ test('a course kept separate leaves the list', async ({ page }) => {
 
 test('home lists upcoming exams with an unset location and the not-registered tag', async ({ page }) => {
   await signIn(page, userC);
-  const exams = page.getByRole('region', { name: 'מבחנים קרובים' });
+  // The nearest exam is the card's headline; the rest are its compact list.
+  const exams = page.getByRole('region', { name: 'המבחן הקרוב' });
   await expect(exams).toBeVisible();
   // The Yedion's own freshness, separate from Moodle's line on the list below.
   await expect(exams.getByText('עודכן לאחרונה:')).toBeVisible();

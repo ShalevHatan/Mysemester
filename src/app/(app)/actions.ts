@@ -1,0 +1,29 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { requireUser } from '@/server/auth/require-user';
+import { logEvent } from '@/server/log';
+import { createSupabaseServerClient } from '@/server/supabase/server';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STATUSES = ['not_started', 'in_progress', 'done'] as const;
+export type AssignmentStatus = (typeof STATUSES)[number];
+
+/**
+ * Sets an assignment's status (the only column the student may update; RLS keeps it to their
+ * own rows). done_at follows from a trigger and is never written here.
+ */
+export async function setAssignmentStatus(id: string, status: AssignmentStatus): Promise<{ error: boolean }> {
+  const claims = await requireUser();
+  if (typeof id !== 'string' || !UUID.test(id)) return { error: true };
+  if (!(STATUSES as readonly unknown[]).includes(status)) return { error: true };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from('assignments').update({ status }).eq('id', id).select('id');
+  if (error || !data || data.length === 0) {
+    logEvent('home.status', { userId: claims.sub, status: 'error', code: error ? 'db' : 'not_found' });
+    return { error: true };
+  }
+  revalidatePath('/');
+  return { error: false };
+}

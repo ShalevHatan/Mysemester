@@ -1,15 +1,36 @@
 import { connection } from 'next/server';
-import { Suspense } from 'react';
-import { HomeList } from '@/components/home/HomeList';
-import { examWindow, UpcomingExams } from '@/components/home/UpcomingExams';
+import { Suspense, type CSSProperties, type ReactNode } from 'react';
+import { NearestExamCard } from '@/components/home/NearestExamCard';
+import { Onboarding } from '@/components/home/Onboarding';
+import { currentTermLabel, PageHeader } from '@/components/home/PageHeader';
+import { TasksCard } from '@/components/home/TasksCard';
+import { examWindow } from '@/components/home/UpcomingExams';
+import { jerusalemDay, weekStart } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
-async function Items() {
+/** One of the page's main areas, entering with its stagger delay (first render only). */
+function Area({ delay, className = '', children }: { delay: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={`home-enter ${className}`} style={{ '--enter-delay': `${delay}ms` } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
+/** Everything the home shows, read through the student's RLS client at request time. */
+async function loadHome() {
   await connection();
   await requireUser();
+  const now = Date.now();
   const supabase = await createSupabaseServerClient();
-  const range = examWindow();
+  const range = examWindow(now);
+  const today = jerusalemDay(new Date(now));
+  // Done items stay listed under "הושלמו" from the start of this week (by due date or by when
+  // they were marked), so the count is about this week and not the whole semester. Sunday 00:00
+  // UTC less 3 hours is at or before Sunday 00:00 in Jerusalem in both summer and winter time.
+  const sinceWeek = new Date(Date.parse(`${weekStart(today)}T00:00:00Z`) - 3 * 60 * 60 * 1000).toISOString();
+
   const firstSource = (kind: 'moodle' | 'yedion') =>
     supabase
       .from('calendar_sources')
@@ -18,61 +39,90 @@ async function Items() {
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
-  const [source, yedion, courses, items, exams] = await Promise.all([
+  const [moodle, yedion, courses, items, exams, terms] = await Promise.all([
     firstSource('moodle'),
     firstSource('yedion'),
-    supabase.from('courses').select('id, name, color').order('name'),
+    supabase.from('courses').select('id, name, color, moodle_url').order('name'),
     supabase
       .from('assignments')
-      .select('id, course_id, title, due_at, missing_since')
+      .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at')
       .is('removed_at', null)
       .neq('kind', 'quiz_open')
-      .in('status', ['not_started', 'in_progress'])
+      .or(`status.in.(not_started,in_progress),due_at.gte."${sinceWeek}",done_at.gte."${sinceWeek}"`)
       .order('due_at', { ascending: true }),
-    // A day of slack on each side; UpcomingExams applies the exact window (today in Jerusalem).
+    // A day of slack on each side; the exam card applies the exact window (today in Jerusalem).
     supabase
       .from('exams')
       .select('id, course_id, kind, moed, starts_at, location, registered, missing_since')
       .gte('starts_at', range.from)
       .lte('starts_at', range.to)
       .order('starts_at', { ascending: true }),
+    supabase.from('terms').select('label, starts_on, ends_on').lte('starts_on', today).gte('ends_on', today),
   ]);
+  return { now, moodle, yedion, courses, items, exams, terms };
+}
+
+async function Home() {
+  const { now, moodle, yedion, courses, items, exams, terms } = await loadHome();
+
+  const itemsFailed = Boolean(moodle.error || courses.error || items.error);
+  const header = <PageHeader termLabel={currentTermLabel(terms.data ?? [], now)} />;
+
+  // No source and nothing synced: the first steps instead of empty cards.
+  if (!itemsFailed && !yedion.error && !moodle.data && !yedion.data && (items.data ?? []).length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Area delay={0}>{header}</Area>
+        <Area delay={40}>
+          <Onboarding />
+        </Area>
+      </div>
+    );
+  }
+
+  const source = (row: { last_success_at: string | null; last_error_code: string | null } | null) =>
+    row ? { lastSuccessAt: row.last_success_at, lastErrorCode: row.last_error_code } : null;
 
   return (
-    <div className="flex flex-col gap-8">
-      <UpcomingExams
-        exams={exams.data ?? []}
-        courses={courses.data ?? []}
-        loadFailed={Boolean(exams.error || yedion.error)}
-        source={
-          yedion.data
-            ? { lastSuccessAt: yedion.data.last_success_at, lastErrorCode: yedion.data.last_error_code }
-            : null
-        }
-      />
-      <HomeList
-      loadFailed={Boolean(source.error || courses.error || items.error)}
-      source={
-        source.data
-          ? { lastSuccessAt: source.data.last_success_at, lastErrorCode: source.data.last_error_code }
-          : null
-      }
-      courses={courses.data ?? []}
-      items={items.data ?? []}
-      />
+    <div className="flex flex-col gap-6">
+      <Area delay={0}>{header}</Area>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Area delay={40}>
+          <TasksCard
+            items={items.data ?? []}
+            courses={courses.data ?? []}
+            source={source(moodle.data)}
+            loadFailed={itemsFailed}
+            now={now}
+          />
+        </Area>
+        <Area delay={70}>
+          <NearestExamCard
+            exams={exams.data ?? []}
+            courses={courses.data ?? []}
+            source={source(yedion.data)}
+            loadFailed={Boolean(exams.error || yedion.error)}
+            now={now}
+          />
+        </Area>
+      </div>
     </div>
   );
 }
 
 export default function HomePage() {
   return (
-    <>
-      <h1 className="text-2xl font-semibold">השבוע שלי</h1>
-      <div className="mt-6">
-        <Suspense fallback={<p role="status" className="text-text-muted">טוען…</p>}>
-          <Items />
-        </Suspense>
-      </div>
-    </>
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-6">
+          <PageHeader termLabel={null} />
+          <p role="status" className="text-text-muted">
+            טוען…
+          </p>
+        </div>
+      }
+    >
+      <Home />
+    </Suspense>
   );
 }

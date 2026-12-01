@@ -12,6 +12,8 @@ export type PopoverProps = {
   trigger: ReactNode;
   triggerVariant?: ButtonVariant;
   triggerClassName?: string;
+  /** The trigger's accessible name when its content is not enough; it must start with the visible text. */
+  triggerLabel?: string;
   /** The popover's accessible name. */
   label: string;
   /** Children, or a render function that receives `close` (e.g. after choosing an option). */
@@ -24,7 +26,15 @@ export type PopoverProps = {
  * It grows from the press point (or the trigger's center for the keyboard, with no motion).
  * Esc or a click outside closes it, and focus returns to the trigger.
  */
-export function Popover({ trigger, triggerVariant = 'secondary', triggerClassName = '', label, children, className = '' }: PopoverProps) {
+export function Popover({
+  trigger,
+  triggerVariant = 'secondary',
+  triggerClassName = '',
+  triggerLabel,
+  label,
+  children,
+  className = '',
+}: PopoverProps) {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -108,6 +118,7 @@ export function Popover({ trigger, triggerVariant = 'secondary', triggerClassNam
         ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
+        aria-label={triggerLabel}
         aria-expanded={open}
         aria-controls={id}
         onPointerDown={onPointerDown}
