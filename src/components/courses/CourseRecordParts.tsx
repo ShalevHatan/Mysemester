@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { setAssignmentStatus } from '@/app/(app)/actions';
 import { setCourseMoodleUrl } from '@/app/(app)/courses/actions';
-import { addSheet, deleteSheet, toggleSheet } from '@/app/(app)/practice-actions';
+import { addSheet, deleteSheet, setSheetTarget, toggleSheet } from '@/app/(app)/practice-actions';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { toast } from '@/components/ui/Toaster';
@@ -189,7 +189,13 @@ export function CourseLink({ courseId, url }: { courseId: string; url: string | 
 }
 
 /** The "תרגולים" tab: sheets with a close box, add, and delete (with "בטל"). */
-export function SheetsPanel({ courseId, sheets }: { courseId: string; sheets: { id: string; label: string; done: boolean }[] }) {
+export function SheetsPanel({
+  courseId,
+  sheets,
+}: {
+  courseId: string;
+  sheets: { id: string; label: string; done: boolean; targetDate?: string | null }[];
+}) {
   const router = useRouter();
   const [label, setLabel] = useState('');
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -249,9 +255,10 @@ export function SheetsPanel({ courseId, sheets }: { courseId: string; sheets: { 
       {visible.length > 0 ? (
         <ul className="flex flex-col divide-y divide-separator">
           {visible.map((s) => (
-            <li key={s.id} className="flex items-center gap-2">
+            <li key={s.id} className="flex flex-wrap items-center gap-2">
               <Checkbox checked={s.done} label={`סגור: ${s.label}`} hideLabel onCheckedChange={(c) => toggle(s.id, c)} />
               <bdi className={`flex-1 ${s.done ? 'text-text-muted line-through' : ''}`}>{s.label}</bdi>
+              {!s.done ? <TargetField label={s.label} value={s.targetDate ?? null} onSave={(day) => setSheetTarget(s.id, day)} /> : null}
               <Button variant="ghost" aria-label={`מחק ${s.label}`} onClick={() => remove(s)}>
                 מחק
               </Button>
@@ -276,5 +283,43 @@ export function SheetsPanel({ courseId, sheets }: { courseId: string; sheets: { 
         </Button>
       </form>
     </div>
+  );
+}
+
+/**
+ * "יעד אישי": an optional day to finish by, separate from the due date. A passed target on an
+ * open item makes a reminder ("יעד אישי שעבר"). Saved when the field changes.
+ */
+export function TargetField({ label, value, onSave }: { label: string; value: string | null; onSave: (day: string | null) => Promise<{ error: boolean }> }) {
+  const router = useRouter();
+  const [day, setDay] = useState(value ?? '');
+  const [pending, start] = useTransition();
+  const id = useId();
+  const save = (next: string) => {
+    setDay(next);
+    start(async () => {
+      const r = await onSave(next || null);
+      if (r.error) {
+        toast.error('לא הצלחנו לשמור את היעד. נסה שוב.');
+        setDay(value ?? '');
+        return;
+      }
+      router.refresh();
+    });
+  };
+  return (
+    <span className="inline-flex items-center gap-2 text-sm">
+      <label htmlFor={id} className="text-text-muted">
+        יעד אישי<span className="sr-only"> ל{label}</span>
+      </label>
+      <input
+        id={id}
+        type="date"
+        value={day}
+        onChange={(e) => save(e.target.value)}
+        aria-busy={pending}
+        className="min-h-11 rounded-md border border-checkbox-border bg-white px-2 tabular-nums"
+      />
+    </span>
   );
 }

@@ -53,3 +53,12 @@ export async function deleteSheet(id: string): Promise<Result> {
   const { error } = await supabase.from('practice_sheets').delete().eq('id', id);
   return done(claims.sub, 'delete', error);
 }
+
+/** Sets or clears a sheet's personal target day (YYYY-MM-DD, Jerusalem). */
+export async function setSheetTarget(id: string, day: string | null): Promise<Result> {
+  const claims = await requireUser();
+  if (!isUuid(id) || (day !== null && !(typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))) return { error: true };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from('practice_sheets').update({ target_date: day }).eq('id', id).select('id');
+  return done(claims.sub, 'target', error ?? (data?.length ? null : 'not_found'));
+}

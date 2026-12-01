@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"practice_sheets": {
                   Row: {
-                    "available_from": string,"client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"id": string,"label": string,"sort": number,"updated_at": string,"user_id": string
+                    "available_from": string,"client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"id": string,"label": string,"sort": number,"target_date": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_from"?: string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label": string,"sort"?: number,"updated_at"?: string,"user_id"?: string
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label": string,"sort"?: number,"target_date"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "available_from"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label"?: string,"sort"?: number,"updated_at"?: string,"user_id"?: string
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label"?: string,"sort"?: number,"target_date"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -316,6 +316,92 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"push_deliveries": {
+                  Row: {
+                    "delivery_key": string,"id": string,"sent_at": string,"subscription_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivery_key": string,"id"?: string,"sent_at"?: string,"subscription_id": string,"user_id": string
+                  }
+                  Update: {
+                    "delivery_key"?: string,"id"?: string,"sent_at"?: string,"subscription_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_deliveries_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_deliveries_user_id_subscription_id_fkey"
+      columns: ["user_id","subscription_id"]
+isOneToOne: false
+      referencedRelation: "push_subscriptions"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"expired_at": string | null,"id": string,"last_success_at": string | null,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"expired_at"?: string | null,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"expired_at"?: string | null,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminder_settings": {
+                  Row: {
+                    "enabled": boolean,"id": string,"reminder_type": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"id"?: string,"reminder_type": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "enabled"?: boolean,"id"?: string,"reminder_type"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_settings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminder_states": {
+                  Row: {
+                    "created_at": string,"id": string,"reminder_key": string,"snooze_count": number,"snoozed_until": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"reminder_key": string,"snooze_count"?: number,"snoozed_until"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"reminder_key"?: string,"snooze_count"?: number,"snoozed_until"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_states_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"study_allocations": {
                   Row: {
@@ -487,6 +573,9 @@ isOneToOne: false
                            },
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
+                           },
+"trigger_reminders":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "trigger_sync":
 { Args: Record<PropertyKey, never>; Returns: boolean

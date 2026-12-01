@@ -15,3 +15,4 @@
 | [0009](0009-calendar-local-time-and-overlaps.md) | יומן, זמינות ושיבוץ: זמן מקומי, חריגים וחפיפות בשרת | התקבל |
 | [0010](0010-board-without-a-dnd-library.md) | לוח מטלות בלי ספריית גרירה, ו"חדש" לפי seen_at | התקבל |
 | [0011](0011-activity-log-by-triggers.md) | ציר פעילות שנכתב בטריגרים, והערות לקורס | התקבל |
+| [0012](0012-reminders-and-web-push.md) | תזכורות מחושבות, Web Push עם VAPID, ודוחות להדפסה | התקבל |

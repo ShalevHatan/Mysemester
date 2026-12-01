@@ -4,7 +4,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
 
-export const PUBLIC_PATHS = ['/login', '/auth/callback', '/api/cron/sync'];
+// The service worker and the manifest are fetched by the browser itself, signed in or not.
+export const PUBLIC_PATHS = ['/login', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/sw.js', '/manifest.webmanifest'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

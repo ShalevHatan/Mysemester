@@ -103,6 +103,24 @@ for (const [name, make] of Object.entries(generated)) {
   added.push(name);
 }
 
+// Web Push (VAPID) keys come as a pair: generated together, kept once present (replacing them
+// would orphan every device subscription). The subject is a contact the push services may use.
+if (!present.has("NEXT_PUBLIC_VAPID_PUBLIC_KEY") || !present.has("VAPID_PRIVATE_KEY")) {
+  const { default: webpush } = await import("web-push");
+  const keys = webpush.generateVAPIDKeys();
+  const drop = new Set(["NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]);
+  for (let i = out.length - 1; i >= 0; i--) {
+    const m = LINE.exec(out[i]);
+    if (m && drop.has(m[1])) out.splice(i, 1);
+  }
+  out.push(`NEXT_PUBLIC_VAPID_PUBLIC_KEY=${keys.publicKey}`, `VAPID_PRIVATE_KEY=${keys.privateKey}`);
+  added.push("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY");
+}
+if (!present.has("VAPID_SUBJECT")) {
+  out.push("VAPID_SUBJECT=mailto:admin@example.invalid");
+  added.push("VAPID_SUBJECT");
+}
+
 // Write to a private temp file, then rename, so the secrets are never world-readable.
 const tmp = `${FILE}.${process.pid}.tmp`;
 writeFileSync(tmp, out.join("\n") + "\n", { mode: 0o600 });

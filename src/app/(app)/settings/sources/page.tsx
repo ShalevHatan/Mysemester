@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ConnectForm } from '@/components/sources/ConnectForm';
 import { CourseMatchList, type MatchOption, type PendingCourse } from '@/components/sources/CourseMatchList';
 import { SourceCard, SOURCE_HEADING_ID, SOURCE_TITLE, type SourceView } from '@/components/sources/SourceCard';
+import { SettingsNav } from '@/components/settings/SettingsNav';
 import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
 import { SourcesAnnouncement, SourcesAnnouncer } from '@/components/sources/SourcesAnnouncer';
 import { isEmptyExport } from '@/lib/sync/empty-export';
@@ -13,7 +14,7 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 // Applies to the Server Actions used on this page: connect and refresh run a sync.
 export const maxDuration = 300;
 
-export const metadata = { title: 'מקורות · הסמסטר שלי' };
+export const metadata = { title: 'מקורות' };
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
@@ -152,6 +153,7 @@ export default function SourcesPage() {
         <h1 id={PAGE_HEADING_ID} tabIndex={-1} className="text-2xl font-semibold">
           מקורות
         </h1>
+        <SettingsNav current="sources" />
         <SourcesAnnouncement />
         <Suspense fallback={<p role="status" className="text-text-muted">טוען…</p>}>
           <Sources />

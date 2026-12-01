@@ -63,7 +63,7 @@ export function Sidebar() {
 
   return (
     // The heavier sidebar material: a strip on phones, a floating inset panel from md up.
-    <div className="material-heavy border-x-0 border-t-0 p-2 md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-2xl md:border md:p-3">
+    <div className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-2xl md:border md:p-3">
       <button
         ref={toggleRef}
         type="button"

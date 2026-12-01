@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { CourseLink, MarkNextDone, SheetsPanel, Tabs } from '@/components/courses/CourseRecordParts';
+import { setItemTarget } from '@/app/(app)/actions';
+import { CourseLink, MarkNextDone, SheetsPanel, Tabs, TargetField } from '@/components/courses/CourseRecordParts';
 import { ActivityList, NotesPanel, WriteNoteButton } from '@/components/courses/NotesActivity';
 import { itemMoodleUrl } from '@/components/home/TaskRow';
 import { Tag, type TagTone } from '@/components/ui/Tag';
@@ -81,7 +82,16 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
             {i.is_manual_date ? ' · מועד ידני' : ' · לפי Moodle'}
           </span>
         </span>
-        <Tag tone={status === 'עבר המועד, לא סומנה' ? 'danger' : status === 'בעבודה' ? 'accent' : 'neutral'}>{status}</Tag>
+        <span className="flex flex-wrap items-center gap-2">
+          {!isDone(i) ? (
+            <TargetField
+              label={i.title}
+              value={(i as { target_date?: string | null }).target_date ?? null}
+              onSave={setItemTarget.bind(null, i.id)}
+            />
+          ) : null}
+          <Tag tone={status === 'עבר המועד, לא סומנה' ? 'danger' : status === 'בעבודה' ? 'accent' : 'neutral'}>{status}</Tag>
+        </span>
       </li>
     );
   };
@@ -150,6 +160,9 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
           <CourseLink courseId={course.id} url={course.moodle_url} />
           <MarkNextDone item={nextItem ? { id: nextItem.id, title: nextItem.title, status: nextItem.status } : null} />
           <WriteNoteButton />
+          <Link href={`/reports/${course.id}`} className="inline-flex min-h-11 items-center px-2 font-medium text-accent underline underline-offset-4">
+            הפק דוח קורס
+          </Link>
         </div>
       </header>
 
@@ -183,7 +196,12 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
           {
             key: 'sheets',
             label: 'תרגולים',
-            panel: <SheetsPanel courseId={course.id} sheets={input.sheets.map((s) => ({ id: s.id, label: s.label, done: s.done_at !== null }))} />,
+            panel: (
+              <SheetsPanel
+                courseId={course.id}
+                sheets={input.sheets.map((s) => ({ id: s.id, label: s.label, done: s.done_at !== null, targetDate: (s as { target_date?: string | null }).target_date ?? null }))}
+              />
+            ),
           },
           { key: 'notes', label: 'הערות', panel: <NotesPanel courseId={course.id} notes={notes.data ?? []} /> },
         ]}

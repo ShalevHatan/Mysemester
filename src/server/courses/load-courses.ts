@@ -17,14 +17,14 @@ export async function loadCourseSummaryInput(
     byCourse(
       supabase
         .from('assignments')
-        .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url')
+        .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, target_date')
         .is('removed_at', null)
         .order('due_at', { ascending: true }),
     ),
     byCourse(
       supabase
         .from('practice_sheets')
-        .select('id, course_id, label, done_at, available_from, sort, created_at')
+        .select('id, course_id, label, done_at, available_from, sort, created_at, target_date')
         .order('sort', { ascending: true })
         .order('created_at', { ascending: true }),
     ),

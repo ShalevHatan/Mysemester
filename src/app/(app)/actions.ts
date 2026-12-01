@@ -45,3 +45,19 @@ export async function markSeen(ids: string[]): Promise<{ error: boolean }> {
   }
   return { error: false };
 }
+
+/** Sets or clears an item's personal target day (YYYY-MM-DD, Jerusalem); separate from its due date. */
+export async function setItemTarget(id: string, day: string | null): Promise<{ error: boolean }> {
+  const claims = await requireUser();
+  if (typeof id !== 'string' || !UUID.test(id) || (day !== null && !(typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))) {
+    return { error: true };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from('assignments').update({ target_date: day }).eq('id', id).select('id');
+  if (error || !data?.length) {
+    logEvent('home.target', { userId: claims.sub, status: 'error', code: error ? 'db' : 'not_found' });
+    return { error: true };
+  }
+  revalidatePath('/', 'layout');
+  return { error: false };
+}

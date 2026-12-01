@@ -355,3 +355,24 @@ body {
     transform: none !important;
   }
 }
+
+/* Reports print as a plain Hebrew page: white, no shell, no motion. */
+@media print {
+  html,
+  body,
+  .app-canvas {
+    background: #fff !important;
+  }
+  .material,
+  .material-heavy {
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .home-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
