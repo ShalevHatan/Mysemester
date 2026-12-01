@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { jerusalemDay } from '@/domain/jerusalem-day';
 
 export type TermLike = { label: string; starts_on: string; ends_on: string };
@@ -5,7 +6,7 @@ export type TermLike = { label: string; starts_on: string; ends_on: string };
 /** Open items in each of the tasks card's groups. */
 export type WeekCounts = { overdue: number; today: number; week: number };
 
-/** The tasks card on the home page (page.tsx). Each count links here. */
+/** The tasks card on the home page (page.tsx). Each count links to its group, `#tasks-<group>`. */
 export const TASKS_ANCHOR = 'tasks';
 
 const GROUPS = [
@@ -34,7 +35,7 @@ function WeekSummary({ counts }: { counts: WeekCounts }) {
             </span>
           ) : null}
           <a
-            href={`#${TASKS_ANCHOR}`}
+            href={`#${TASKS_ANCHOR}-${g.key}`}
             className={`inline-flex min-h-11 items-center underline decoration-separator decoration-2 underline-offset-[6px] hover:decoration-current${
               g.key === 'overdue' ? ' text-danger' : ''
             }`}
@@ -51,7 +52,16 @@ function WeekSummary({ counts }: { counts: WeekCounts }) {
  * The semester, "הקורסים שלי", and this week in one line (omitted while loading), with the
  * (not yet available) planning link on the inline end.
  */
-export function PageHeader({ termLabel, counts = null }: { termLabel: string | null; counts?: WeekCounts | null }) {
+export function PageHeader({
+  termLabel,
+  counts = null,
+  action = null,
+}: {
+  termLabel: string | null;
+  counts?: WeekCounts | null;
+  /** The page's primary action ("+ פריט חדש"), on the inline end. */
+  action?: ReactNode;
+}) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div className="flex flex-col gap-1">
@@ -63,10 +73,13 @@ export function PageHeader({ termLabel, counts = null }: { termLabel: string | n
         <h1 className="text-page">הקורסים שלי</h1>
         {counts ? <WeekSummary counts={counts} /> : null}
       </div>
-      {/* Weekly planning arrives in a later stage: a link that says so and goes nowhere. */}
-      <a role="link" aria-disabled="true" className="py-2 text-sm font-medium text-text-muted">
-        לתכנון השבוע (בקרוב)
-      </a>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* Weekly planning arrives in a later stage: a link that says so and goes nowhere. */}
+        <a role="link" aria-disabled="true" className="py-2 text-sm font-medium text-text-muted">
+          לתכנון השבוע (בקרוב)
+        </a>
+        {action}
+      </div>
     </header>
   );
 }

@@ -9,9 +9,11 @@ import { toast } from '@/components/ui/Toaster';
 import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
 import { isStale } from '@/lib/sync/freshness';
+import { ManualItemDialog, type ManualItemValue } from './ManualItemDialog';
+import { TASKS_ANCHOR } from './PageHeader';
 import { PreConnectionList } from './PreConnectionList';
 import { createStatusQueue, type TaskStatus } from './status-queue';
-import { TaskRow, type TaskCourse } from './TaskRow';
+import { itemMoodleUrl, TaskRow, type TaskCourse } from './TaskRow';
 
 export type { TaskCourse } from './TaskRow';
 
@@ -53,6 +55,7 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
   const [optimistic, addChange] = useOptimistic(items, applyChange);
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
   const [showDone, setShowDone] = useState(false);
+  const [editing, setEditing] = useState<ManualItemValue | null>(null);
   // Pending while any save runs: the card says so in data-pending (and tests wait on it).
   const [saving, startTransition] = useTransition();
   const queue = useRef<ReturnType<typeof createStatusQueue>>(null);
@@ -174,6 +177,7 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
 
   const g = homeGroups(optimistic, now);
   const names = new Map(courses.map((c) => [c.id, c]));
+  const hasLinks = [...g.overdue, ...g.today, ...g.week].some((i) => itemMoodleUrl(i, names.get(i.course_id)) !== null);
   const groups = [
     { key: 'overdue', title: 'באיחור', items: g.overdue },
     { key: 'today', title: 'היום', items: g.today },
@@ -190,6 +194,22 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
       overdue={overdue}
       onToggle={(checked, viaKeyboard) => onToggle(item, checked, viaKeyboard)}
       onStatus={(status) => change(item.id, status)}
+      menuExtra={
+        item.source === 'manual'
+          ? (close) => (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setEditing({ id: item.id, kind: item.kind, title: item.title, courseId: item.course_id, dueAt: item.due_at });
+                }}
+                className="pressable flex min-h-11 items-center rounded-lg px-3 text-start"
+              >
+                ערוך
+              </button>
+            )
+          : undefined
+      }
     />
   );
 
@@ -206,11 +226,12 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
         ) : (
           <p className="-mt-2 text-sm">המודל לא מחובר. {connectLink}</p>
         )}
+        {hasLinks ? <p className="-mt-2 text-sm text-text-muted">שם מטלה נפתח ב־Moodle. ייתכן שתתבקש להתחבר למודל.</p> : null}
 
         <div data-open-tasks="" className="flex flex-col gap-4">
           {groups.length === 0 ? <p className="text-text-muted">אין מטלות פתוחות השבוע.</p> : null}
           {groups.map((group) => (
-            <section key={group.key} aria-labelledby={`${doneListId}-${group.key}`} className="flex flex-col">
+            <section key={group.key} id={`${TASKS_ANCHOR}-${group.key}`} aria-labelledby={`${doneListId}-${group.key}`} className="flex scroll-mt-4 flex-col">
               <h3 id={`${doneListId}-${group.key}`} className={`text-sm font-semibold ${group.key === 'overdue' ? 'text-danger' : 'text-text-muted'}`}>
                 {group.title}
               </h3>
@@ -247,6 +268,15 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
           </div>
         ) : null}
       </Card>
+      <ManualItemDialog
+        key={editing?.id ?? 'none'}
+        open={editing !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
+        }}
+        courses={courses.map((c) => ({ id: c.id, name: c.name }))}
+        item={editing}
+      />
     </div>
   );
 }

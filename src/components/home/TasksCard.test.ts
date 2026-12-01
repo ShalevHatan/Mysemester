@@ -101,29 +101,36 @@ describe('TasksCard', () => {
     expect(html).toMatch(/role="checkbox" aria-checked="false"[^>]*>.*סימון השלמה: השבוע 1/);
   });
 
-  it('gives each open row a status menu that says the status in text', () => {
+  it('gives each open row a small menu whose name says the status, and tags only "בעבודה"', () => {
     const html = render({ items: [week, item({ id: 'x', title: 'בעבודה 1', status: 'in_progress' })] });
-    expect(html).toMatch(/aria-haspopup="dialog" aria-label="לא התחלתי, אפשרויות עבור השבוע 1"[^>]*>לא התחלתי<svg aria-hidden="true"/);
-    expect(html).toMatch(/aria-haspopup="dialog" aria-label="בעבודה, אפשרויות עבור בעבודה 1"[^>]*>בעבודה<svg aria-hidden="true"/);
+    expect(html).toContain('aria-label="לא התחלתי, אפשרויות עבור השבוע 1"');
+    expect(html).toContain('aria-label="בעבודה, אפשרויות עבור בעבודה 1"');
+    expect(html).toMatch(/<bdi>בעבודה 1<\/bdi> <span[^>]*>בעבודה<\/span>/);
+    expect(html).not.toMatch(/<bdi>השבוע 1<\/bdi> <span/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>לא התחלתי</);
     expect(html).toMatch(/aria-pressed="false"[^>]*>בעבודה</);
   });
 
-  it('offers the Moodle course link only when the course has one, with a sign-in note', () => {
-    expect(render({ items: [week] })).not.toContain('פתח את הקורס ב־Moodle');
+  it('makes the title the Moodle link: the item\'s own, else its course\'s, with one sign-in note', () => {
+    expect(render({ items: [week] })).not.toContain('<a href="https://moodle27');
+    const own = 'https://moodle27.braude.ac.il/calendar/view.php?view=day&amp;time=1#event_9';
     const html = render({
-      items: [week],
+      items: [{ ...week, moodle_url: 'https://moodle27.braude.ac.il/calendar/view.php?view=day&time=1#event_9' }],
       courses: [{ ...course, moodle_url: 'https://moodle27.braude.ac.il/course/view.php?id=5' }],
     });
-    expect(html).toContain('href="https://moodle27.braude.ac.il/course/view.php?id=5"');
-    expect(html).toContain('פתח את הקורס ב־Moodle');
+    expect(html).toContain(`<a href="${own}" target="_blank" rel="noopener noreferrer"`);
+    expect(html).toContain('(נפתח ב־Moodle בחלון חדש)');
     expect(html).toContain('ייתכן שתתבקש להתחבר למודל');
+    const viaCourse = render({ items: [week], courses: [{ ...course, moodle_url: 'https://moodle27.braude.ac.il/course/view.php?id=5' }] });
+    expect(viaCourse).toContain('<a href="https://moodle27.braude.ac.il/course/view.php?id=5"');
   });
 
-  it('never renders a non-https course link', () => {
-    const html = render({ items: [week], courses: [{ ...course, moodle_url: 'javascript:alert(1)' }] });
-    expect(html).not.toContain('javascript:');
-    expect(html).not.toContain('פתח את הקורס ב־Moodle');
+  it('never renders a link outside Moodle', () => {
+    for (const url of ['javascript:alert(1)', 'https://evil.example/x']) {
+      const html = render({ items: [{ ...week, moodle_url: url }], courses: [{ ...course, moodle_url: url }] });
+      expect(html).not.toContain(url);
+      expect(html).not.toContain('ייתכן שתתבקש להתחבר למודל');
+    }
   });
 
   it('collapses done items behind "הושלמו (N)"', () => {
@@ -148,7 +155,9 @@ describe('TasksCard', () => {
     it('lists pre-connection items separately, never as overdue', () => {
       const html = render({ items: [pre] });
       expect(html).toContain('לפני שחיברת: מטלה אחת שמועדה עבר. סמן מה כבר הגשת.');
-      expect(html).toContain('לפני 1');
+      // Collapsed until opened: a one-time cleanup, not this week's work.
+      expect(html).toMatch(/aria-expanded="false"[^>]*>הצג \(1\)<\/button>/);
+      expect(html).not.toContain('לפני 1');
       expect(html).not.toContain('>באיחור</h3>');
       expect(html).not.toMatch(/<span[^>]*>באיחור<\/span>/);
     });

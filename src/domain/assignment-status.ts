@@ -12,6 +12,8 @@ export type HomeItem = {
   source: string;
   is_manual_date: boolean;
   removed_at?: string | null;
+  /** The item's page in Moodle (sync writes it; null for manual items). */
+  moodle_url?: string | null;
 };
 
 export type DisplayStatus = 'לא התחלתי' | 'בעבודה' | 'סומנה כהושלמה' | 'עבר המועד, לא סומנה';

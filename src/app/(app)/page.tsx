@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { CoursesTable, type CourseRow } from '@/components/home/CoursesTable';
 import { NEAREST_EXAM_ID, NearestExamCard, NearestExamLine } from '@/components/home/NearestExamCard';
 import { Onboarding } from '@/components/home/Onboarding';
+import { NewItemButton } from '@/components/home/ManualItemDialog';
 import { PreConnectionBanner } from '@/components/home/PreConnectionBanner';
 import { currentTermLabel, PageHeader, TASKS_ANCHOR } from '@/components/home/PageHeader';
 import { TasksCard } from '@/components/home/TasksCard';
@@ -90,6 +91,7 @@ async function Home() {
     <PageHeader
       termLabel={currentTermLabel(terms.data ?? [], now)}
       counts={groups ? { overdue: groups.overdue.length, today: groups.today.length, week: groups.week.length } : null}
+      action={courses.error ? null : <NewItemButton courses={(courses.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />}
     />
   );
 

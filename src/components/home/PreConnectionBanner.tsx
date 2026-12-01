@@ -1,15 +1,19 @@
 'use client';
 
-import { PRE_CONNECTION_TITLE_ID, preConnectionText } from './PreConnectionList';
+import { PRE_CONNECTION_OPEN_EVENT, PRE_CONNECTION_TITLE_ID, preConnectionText } from './PreConnectionList';
 
-/** A note beside the tasks (under the exam card) that opens the "לפני שחיברת" list: scrolls to it and moves focus there. */
+/** A note beside the tasks (under the exam card) that opens the "לפני שחיברת" list: expands it, scrolls to it and moves focus there. */
 export function PreConnectionBanner({ count }: { count: number }) {
   const open = () => {
-    const heading = document.getElementById(PRE_CONNECTION_TITLE_ID);
-    if (!heading) return;
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    heading.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-    heading.focus({ preventScroll: true });
+    window.dispatchEvent(new Event(PRE_CONNECTION_OPEN_EVENT));
+    // After the list renders open.
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(PRE_CONNECTION_TITLE_ID);
+      if (!heading) return;
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      heading.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      heading.focus({ preventScroll: true });
+    });
   };
 
   return (

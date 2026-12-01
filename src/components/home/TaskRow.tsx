@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Popover } from '@/components/ui/Popover';
 import { Tag } from '@/components/ui/Tag';
@@ -12,9 +13,14 @@ const STATUS_LABEL: Record<'not_started' | 'in_progress', string> = {
   in_progress: 'בעבודה',
 };
 
-/** Only an https link is ever rendered (the URL is stored per course, not checked anywhere else). */
-function safeMoodleUrl(url: string | null): string | null {
-  return url && /^https:\/\/[^\s]+$/i.test(url) ? url : null;
+/** Only an https Moodle link is ever rendered (sync writes them; a student-saved course link is checked again here). */
+export function safeMoodleUrl(url: string | null | undefined): string | null {
+  return url && /^https:\/\/moodle27\.braude\.ac\.il\/[^\s]*$/i.test(url) ? url : null;
+}
+
+/** The item's own link, else its course's: the place in Moodle to go to for this item. */
+export function itemMoodleUrl(item: HomeItem, course: TaskCourse | undefined): string | null {
+  return safeMoodleUrl(item.moodle_url) ?? safeMoodleUrl(course?.moodle_url);
 }
 
 export type TaskRowProps = {
@@ -27,44 +33,61 @@ export type TaskRowProps = {
   leaving?: boolean;
   onToggle: (checked: boolean, viaKeyboard: boolean) => void;
   onStatus: (status: TaskStatus) => void;
+  /** Extra actions at the end of the menu (e.g. "ערוך" for a manual item). */
+  menuExtra?: (close: () => void) => ReactNode;
 };
 
-/** One item: a done checkbox, title and tags, course and due date, and a status menu. */
-export function TaskRow({ item, course, checked, overdue, leaving = false, onToggle, onStatus }: TaskRowProps) {
+const spaced = (node: ReactNode) => (
+  <>
+    {' '}
+    {node}
+  </>
+);
+
+/**
+ * One item: a done checkbox; the title, which opens the item in Moodle; its tags; course and due
+ * date; and a small menu for the status ("בעבודה" also shows as a tag, "לא התחלתי" is the quiet default).
+ */
+export function TaskRow({ item, course, checked, overdue, leaving = false, onToggle, onStatus, menuExtra }: TaskRowProps) {
   const open = item.status === 'not_started' || item.status === 'in_progress';
   const status = open ? (item.status as 'not_started' | 'in_progress') : null;
-  const moodleUrl = safeMoodleUrl(course?.moodle_url ?? null);
+  const url = itemMoodleUrl(item, course);
+  const titleText = <bdi>{item.title}</bdi>;
 
   return (
     <li data-task-row="" data-task-id={item.id} data-leaving={leaving ? '' : undefined} className="task-row flex items-start gap-1 py-1.5">
       <Checkbox checked={checked} label={`סימון השלמה: ${item.title}`} hideLabel onCheckedChange={onToggle} className="shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col py-2.5">
         <p className={`font-medium ${checked ? 'text-text-muted line-through decoration-1' : ''}`}>
-          <bdi>{item.title}</bdi>
-          {overdue ? (
-            <>
-              {' '}
-              <Tag tone="danger">באיחור</Tag>
-            </>
-          ) : null}
-          {item.is_manual_date ? (
-            <>
-              {' '}
-              <Tag>מועד ידני</Tag>
-            </>
-          ) : null}
-          {item.missing_since ? (
-            <>
-              {' '}
-              <Tag>לא הופיע בייצוא האחרון</Tag>
-            </>
-          ) : null}
+          {url ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current"
+            >
+              {titleText}
+              <svg aria-hidden="true" viewBox="0 0 16 16" className="ms-1 inline-block size-3.5 align-[-1px] text-text-muted" fill="none">
+                <path d="M6 3H3.5A.5.5 0 003 3.5v9a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V10M9 3h4v4M13 3L7.5 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="sr-only"> (נפתח ב־Moodle בחלון חדש)</span>
+            </a>
+          ) : (
+            titleText
+          )}
+          {overdue ? spaced(<Tag tone="danger">באיחור</Tag>) : null}
+          {status === 'in_progress' ? spaced(<Tag tone="accent">בעבודה</Tag>) : null}
+          {item.is_manual_date ? spaced(<Tag>מועד ידני</Tag>) : null}
+          {item.missing_since ? spaced(<Tag>לא הופיע בייצוא האחרון</Tag>) : null}
         </p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-muted">
           {course ? (
             <>
-              <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full" style={{ backgroundColor: course.color }} />
-              <bdi>{course.name}</bdi>
+              {/* The dot and the name wrap as one unit, so the dot never sits alone on a line. */}
+              <span className="inline-flex min-w-0 items-center gap-x-1.5">
+                <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full" style={{ backgroundColor: course.color }} />
+                <bdi>{course.name}</bdi>
+              </span>
               <span aria-hidden="true" className="max-sm:hidden">
                 ·
               </span>
@@ -77,17 +100,15 @@ export function TaskRow({ item, course, checked, overdue, leaving = false, onTog
       {status ? (
         <Popover
           trigger={
-            <>
-              {STATUS_LABEL[status]}
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none">
-                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </>
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="currentColor">
+              <circle cx="3" cy="8" r="1.4" />
+              <circle cx="8" cy="8" r="1.4" />
+              <circle cx="13" cy="8" r="1.4" />
+            </svg>
           }
           triggerLabel={`${STATUS_LABEL[status]}, אפשרויות עבור ${item.title}`}
           triggerVariant="ghost"
-          // A hairline and a chevron: it reads as a menu, not a link.
-          triggerClassName="shrink-0 gap-1 border border-separator px-3 text-sm"
+          triggerClassName="shrink-0 min-w-11 px-0 text-text-muted"
           label={`אפשרויות עבור ${item.title}`}
         >
           {(close) => (
@@ -111,19 +132,7 @@ export function TaskRow({ item, course, checked, overdue, leaving = false, onTog
                   </button>
                 ))}
               </div>
-              {moodleUrl ? (
-                <div className="flex flex-col border-t border-separator px-3 pt-2 pb-1">
-                  <a
-                    href={moodleUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-4"
-                  >
-                    פתח את הקורס ב־Moodle
-                  </a>
-                  <p className="text-sm text-text-muted">ייתכן שתתבקש להתחבר למודל</p>
-                </div>
-              ) : null}
+              {menuExtra ? <div className="flex flex-col border-t border-separator pt-1">{menuExtra(close)}</div> : null}
             </div>
           )}
         </Popover>

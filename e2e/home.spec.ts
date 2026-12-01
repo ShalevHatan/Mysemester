@@ -44,6 +44,13 @@ async function saved(page: Page) {
   await expect(page.locator('[data-tasks-card][data-pending]')).toHaveCount(0);
 }
 
+/** "לפני שחיברת" is collapsed until opened. */
+async function openPreConnection(page: Page) {
+  const button = card(page).getByRole('button', { name: /^(הצג \(\d+\)|הסתר את הרשימה)$/ });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
 async function expandDone(page: Page) {
   const button = doneButton(page);
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
@@ -54,12 +61,9 @@ test('the home shows the title, the three groups with their tags, and keeps quiz
   await signIn(page, student);
   await expect(page.getByRole('heading', { level: 1, name: 'הקורסים שלי' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'לתכנון השבוע (בקרוב)' })).toHaveAttribute('aria-disabled', 'true');
-  // The week in one line under the title, each count leading to the tasks card.
+  // The week in one line under the title, each count leading to its group in the tasks card.
   const overdueCount = page.getByRole('link', { name: '2 באיחור', exact: true });
-  await expect(overdueCount).toHaveAttribute('href', '#tasks');
-  await overdueCount.click();
-  await expect(page).toHaveURL(/#tasks$/);
-  await expect(card(page)).toBeInViewport();
+  await expect(overdueCount).toHaveAttribute('href', '#tasks-overdue');
 
   const overdue = group(page, 'באיחור');
   await expect(overdue.getByRole('listitem').filter({ hasText: items.overdue })).toContainText('באיחור');
@@ -81,6 +85,9 @@ test('the home shows the title, the three groups with their tags, and keeps quiz
 test('items due before connecting are listed apart, never as overdue', async ({ page }) => {
   await signIn(page, student);
   const pre = card(page).getByRole('region', { name: /^לפני שחיברת: .* סמן מה כבר הגשת\.$/ });
+  // Collapsed at first: a one-time cleanup, not this week's work.
+  await expect(pre.getByText(items.preConnection, { exact: true })).toHaveCount(0);
+  await openPreConnection(page);
   await expect(pre.getByText(items.preConnection, { exact: true })).toBeVisible();
   await expect(group(page, 'באיחור').getByText(items.preConnection, { exact: true })).toHaveCount(0);
   await expect(pre.getByRole('listitem').filter({ hasText: items.preConnection })).not.toContainText('באיחור');
@@ -150,15 +157,20 @@ test('the note beside the tasks opens the "לפני שחיברת" list', async (
   await expect(banner).toBeVisible();
   await page.getByRole('button', { name: 'לרשימה' }).click();
   await expect(page.getByRole('heading', { level: 3, name: /^לפני שחיברת:/ })).toBeFocused();
+  // The note opens the collapsed list too.
+  await expect(box(page, items.preConnection)).toBeVisible();
 });
 
 test('a fast double click leaves one consistent row: the last click wins', async ({ page }) => {
   await signIn(page, student);
+  await openPreConnection(page);
   const target = box(page, items.preConnection);
   await target.dblclick();
   await expect(target).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('checkbox', { name: `סימון השלמה: ${items.preConnection}` })).toHaveCount(1);
+  await saved(page);
   await page.reload();
+  await openPreConnection(page);
   await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'false');
   await expect(box(page, items.preConnection)).toHaveCount(1);
 });
@@ -169,6 +181,7 @@ test('a failed save puts the item back and says so', async ({ page }) => {
   await page.route('**/*', (route) =>
     route.request().method() === 'POST' && route.request().headers()['next-action'] ? route.abort() : route.continue(),
   );
+  await openPreConnection(page);
   const target = box(page, items.preConnection);
   await target.click();
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'לא הצלחנו לשמור. נסה שוב.' })).toBeVisible();
@@ -176,6 +189,7 @@ test('a failed save puts the item back and says so', async ({ page }) => {
   await saved(page);
   await page.unroute('**/*');
   await page.reload();
+  await openPreConnection(page);
   await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'false');
 });
 
@@ -183,6 +197,7 @@ test('leaving the page during the fade still saves the check', async ({ page }) 
   // Page timers are frozen, so the 200ms fade never ends on its own: only the unmount can save.
   await page.clock.install();
   await signIn(page, student);
+  await openPreConnection(page);
   await expect(box(page, items.preConnection)).toBeVisible();
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   const action = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
@@ -281,6 +296,65 @@ test('a course without sheets offers to add one, and a deleted sheet comes back 
   await action;
   await page.reload();
   await expect(courses(page).getByRole('button', { name: `הוסף דף תרגול ב${course}` })).toBeVisible();
+});
+
+test('each count in the header jumps to its own group', async ({ page }) => {
+  await signIn(page, student);
+  await page.getByRole('link', { name: /^\d+ באיחור$/ }).click();
+  await expect(page).toHaveURL(/#tasks-overdue$/);
+  await expect(group(page, 'באיחור')).toBeInViewport();
+});
+
+test('a manual item: add it, edit it, a double save adds one row, and delete it', async ({ page }) => {
+  await signIn(page, student);
+  const opener = page.getByRole('button', { name: '+ פריט חדש' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'פריט חדש' });
+  await expect(dialog).toBeVisible();
+
+  // Field errors, in place, and focus on the first one.
+  await dialog.getByRole('button', { name: 'שמור' }).click();
+  await expect(dialog.getByText('צריך שם')).toBeVisible();
+  await expect(dialog.getByText('בחר תאריך')).toBeVisible();
+  await expect(dialog.getByLabel('שם')).toBeFocused();
+
+  const title = `ידני ${Date.now()}`;
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + 86_400_000));
+  await dialog.getByLabel('שם').fill(title);
+  await dialog.getByLabel('קורס').selectOption({ index: 1 });
+  await dialog.getByLabel('תאריך').fill(tomorrow);
+  await dialog.getByRole('button', { name: 'שמור' }).dblclick();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'הפריט נוסף' })).toBeVisible();
+  await expect(opener).toBeFocused();
+
+  const row = card(page).getByRole('listitem').filter({ hasText: title });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('מועד ידני');
+  await page.reload();
+  await expect(card(page).getByRole('listitem').filter({ hasText: title })).toHaveCount(1);
+
+  await page.getByRole('button', { name: new RegExp(`^לא התחלתי, אפשרויות עבור ${title}$`) }).click();
+  await page.getByRole('button', { name: 'ערוך' }).click();
+  const edit = page.getByRole('dialog', { name: 'עריכת פריט' });
+  await expect(edit.getByLabel('שם')).toHaveValue(title);
+  await edit.getByLabel('שם').fill(`${title} ב`);
+  await edit.getByRole('button', { name: 'שמור' }).click();
+  await expect(card(page).getByText(`${title} ב`, { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: new RegExp(`^לא התחלתי, אפשרויות עבור ${title} ב$`) }).click();
+  await page.getByRole('button', { name: 'ערוך' }).click();
+  await page.getByRole('dialog', { name: 'עריכת פריט' }).getByRole('button', { name: 'מחק' }).click();
+  await expect(card(page).getByText(`${title} ב`, { exact: true })).toHaveCount(0);
+});
+
+test('the new-item dialog has no axe violations', async ({ page }) => {
+  await signIn(page, student);
+  await page.getByRole('button', { name: '+ פריט חדש' }).click();
+  await expect(page.getByRole('dialog', { name: 'פריט חדש' })).toBeVisible();
+  await settled(page);
+  const results = await new AxeBuilder({ page }).include('dialog').analyze();
+  expect(results.violations).toEqual([]);
 });
 
 test('a student with no source and no items sees the first steps', async ({ page }) => {
