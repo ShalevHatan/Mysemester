@@ -5,6 +5,10 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net;
 
+-- NOTE: pg_net's queue (net.http_request_queue) is owned by supabase_admin and
+-- readable through PUBLIC grants. The migration role (postgres) is not the owner
+-- and cannot revoke them, so this file does not try to.
+
 create function public.trigger_sync() returns boolean
   language plpgsql security definer set search_path = '' as $$
 declare

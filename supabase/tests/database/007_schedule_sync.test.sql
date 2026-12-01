@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 select is(
   (select schedule from cron.job where jobname = 'moodle-sync'),
@@ -32,6 +32,9 @@ select throws_ok('select public.trigger_sync()', '42501', null, 'authenticated c
 reset role;
 set local role anon;
 select throws_ok('select public.trigger_sync()', '42501', null, 'anon cannot execute trigger_sync()');
+reset role;
+set local role service_role;
+select throws_ok('select public.trigger_sync()', '42501', null, 'service_role cannot execute trigger_sync()');
 reset role;
 
 select * from finish();
