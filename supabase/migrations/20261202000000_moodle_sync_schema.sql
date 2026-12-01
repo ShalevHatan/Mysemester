@@ -153,6 +153,12 @@ create policy calendar_sources_update_own on public.calendar_sources for update 
 create policy calendar_sources_delete_own on public.calendar_sources for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- The sync bookkeeping (last_attempt_at, locked_until, consecutive_failures,
+-- last_error_code, ...) is written by the server only, so a user cannot defeat
+-- the cooldown or hold the lock. A user may change status (e.g. turn sync off).
+revoke update on public.calendar_sources from authenticated;
+grant update (status) on public.calendar_sources to authenticated;
+
 create policy assignments_select_own on public.assignments for select to authenticated
   using (user_id = (select auth.uid()));
 create policy assignments_insert_own on public.assignments for insert to authenticated
@@ -197,6 +203,13 @@ begin
     auth_tag = excluded.auth_tag,
     key_version = excluded.key_version,
     updated_at = now();
+
+  -- A fresh link clears the old failure. A source the user turned off stays off.
+  update public.calendar_sources set
+    status = case when status = 'disabled' then status else 'active' end,
+    consecutive_failures = 0,
+    last_error_code = null
+  where id = p_source_id;
 end;
 $$;
 revoke execute on function public.put_source_secret(uuid, text, text, text, int) from public, anon;

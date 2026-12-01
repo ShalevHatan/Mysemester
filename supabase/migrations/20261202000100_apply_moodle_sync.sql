@@ -133,21 +133,76 @@ $$;
 revoke execute on function public.apply_moodle_sync(uuid, jsonb, int) from public, anon, authenticated;
 grant execute on function public.apply_moodle_sync(uuid, jsonb, int) to service_role;
 
--- Atomic per-source sync lock on the database clock. Returns the owner and the
--- failure counter when the lock is taken, and no row when another run holds it
--- (or the source does not exist, or the user disabled it). A user may write their own row's sync fields,
--- so a lock more than 5 minutes ahead cannot be ours (we take 2) and is stale.
-create function public.claim_source_sync(p_source_id uuid)
-returns table (user_id uuid, consecutive_failures int)
-  language sql security invoker set search_path = '' as $$
+-- Atomic per-source sync lock on the database clock, with server-side Moodle
+-- throttling. Returns one row whose `result` says what happened:
+--   claimed   the lock is ours for 2 minutes (user_id and consecutive_failures set)
+--   locked    another run holds this source
+--   cooldown  the last attempt is newer than p_min_interval (user-started syncs pass
+--             2 minutes; cron passes 0, which skips the check)
+--   host_busy p_host_cap sources on the same Moodle host are already syncing
+--   disabled  the user turned sync off; never claimed
+-- and no row when the source does not exist. A lock more than 5 minutes ahead
+-- cannot be ours (we take 2), so it is stale both here and in the host count.
+create function public.claim_source_sync(
+  p_source_id uuid,
+  p_min_interval interval default interval '0',
+  p_host_cap int default 2
+)
+returns table (result text, user_id uuid, consecutive_failures int)
+  language plpgsql security invoker set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_host text;
+  v_src record;
+  v_busy int;
+begin
+  select s.url_host into v_host from public.calendar_sources s where s.id = p_source_id;
+  if v_host is null then
+    return;
+  end if;
+
+  -- Serialise claims per host so two callers cannot both take the last slot.
+  perform pg_advisory_xact_lock(hashtext(v_host));
+
+  select s.user_id, s.status, s.locked_until, s.last_attempt_at, s.consecutive_failures
+  into v_src
+  from public.calendar_sources s
+  where s.id = p_source_id
+  for update;
+
+  if v_src.status = 'disabled' then
+    return query select 'disabled'::text, v_src.user_id, v_src.consecutive_failures;
+    return;
+  end if;
+  if v_src.locked_until is not null
+     and v_src.locked_until >= now()
+     and v_src.locked_until <= now() + interval '5 minutes' then
+    return query select 'locked'::text, v_src.user_id, v_src.consecutive_failures;
+    return;
+  end if;
+  if p_min_interval > interval '0'
+     and v_src.last_attempt_at is not null
+     and v_src.last_attempt_at >= now() - p_min_interval then
+    return query select 'cooldown'::text, v_src.user_id, v_src.consecutive_failures;
+    return;
+  end if;
+
+  select count(*) into v_busy
+  from public.calendar_sources s
+  where s.url_host = v_host
+    and s.id <> p_source_id
+    and s.locked_until > now()
+    and s.locked_until <= now() + interval '5 minutes';
+  if v_busy >= p_host_cap then
+    return query select 'host_busy'::text, v_src.user_id, v_src.consecutive_failures;
+    return;
+  end if;
+
   update public.calendar_sources s
   set locked_until = now() + interval '2 minutes'
-  where s.id = p_source_id
-    and s.status <> 'disabled'
-    and (s.locked_until is null
-      or s.locked_until < now()
-      or s.locked_until > now() + interval '5 minutes')
-  returning s.user_id, s.consecutive_failures;
+  where s.id = p_source_id;
+  return query select 'claimed'::text, v_src.user_id, v_src.consecutive_failures;
+end;
 $$;
-revoke execute on function public.claim_source_sync(uuid) from public, anon, authenticated;
-grant execute on function public.claim_source_sync(uuid) to service_role;
+revoke execute on function public.claim_source_sync(uuid, interval, int) from public, anon, authenticated;
+grant execute on function public.claim_source_sync(uuid, interval, int) to service_role;

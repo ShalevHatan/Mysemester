@@ -105,8 +105,46 @@ describe('runSourceSync against local Supabase', () => {
       runSourceSync(id, { fetchImpl: okFetch }),
     ]);
     expect(results.map((r) => r.outcome).sort()).toEqual(['skipped_locked', 'success']);
+    expect(results.find((r) => r.outcome === 'skipped_locked')).toEqual({ outcome: 'skipped_locked', code: 'locked' });
     expect(await count('assignments', user.id)).toBe(8);
     expect((await source(id)).locked_until).toBeNull();
+  });
+
+  it('a user-started sync within 2 minutes of the last attempt is skipped as cooldown', async () => {
+    const id = await seedSource(user);
+    expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
+    const fetchSpy = vi.fn(okFetch);
+    expect(
+      await runSourceSync(id, { fetchImpl: fetchSpy as unknown as typeof fetch, minInterval: '2 minutes' }),
+    ).toEqual({ outcome: 'skipped_locked', code: 'cooldown' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    const runs = await admin.from('sync_runs').select('outcome, error_code').eq('source_id', id).order('started_at');
+    expect(runs.data?.[1]).toEqual({ outcome: 'skipped_locked', error_code: 'cooldown' });
+    // The scheduled sync (interval 0) is not held back by the cooldown.
+    expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
+  });
+
+  it('a third sync against a host already running two is skipped as host_busy', async () => {
+    const id = await seedSource(user);
+    const other = await createTestUser('sync-host');
+    try {
+      // Two other syncs are running on the same host: one of this user's (another kind),
+      // one of another user's. The cap counts sources by host, whoever owns them.
+      const inAMinute = new Date(Date.now() + 60_000).toISOString();
+      const busy = await admin.from('calendar_sources').insert([
+        { user_id: user.id, kind: 'yedion', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute },
+        { user_id: other.id, kind: 'moodle', url_host: 'moodle27.braude.ac.il', locked_until: inAMinute },
+      ]);
+      expect(busy.error).toBeNull();
+      const fetchSpy = vi.fn(okFetch);
+      expect(await runSourceSync(id, { fetchImpl: fetchSpy as unknown as typeof fetch })).toEqual({
+        outcome: 'skipped_locked',
+        code: 'host_busy',
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      await deleteTestUser(other.id);
+    }
   });
 
   it('a 303 to the login page is error/auth_or_moved and counts one failure', async () => {

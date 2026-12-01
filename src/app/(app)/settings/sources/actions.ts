@@ -12,7 +12,8 @@ import { validateMoodleUrl } from '@/sync/source-url';
 export type ConnectState = { error: SourceErrorCode | null };
 export type RefreshResult = { sourceId: string; outcome: string; code?: string };
 
-const REFRESH_COOLDOWN_MS = 2 * 60 * 1000;
+// Server-enforced cooldown between user-started syncs of one source (claim_source_sync).
+const USER_SYNC_INTERVAL = '2 minutes';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function revalidateSourceViews(): void {
@@ -54,13 +55,8 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
       .single();
     if (inserted.error || !inserted.data) return { error: 'save_failed' };
     sourceId = inserted.data.id;
-  } else {
-    // A fresh link re-enables a disabled or failing source and clears the old error.
-    await supabase
-      .from('calendar_sources')
-      .update({ status: 'active', consecutive_failures: 0, last_error_code: null })
-      .eq('id', sourceId);
   }
+  // put_source_secret also clears the old failure (status, counter, error code), after the link is saved.
 
   const sealed = encryptSecret(checked.url.href, loadTokenKey(), 1, `${userId}:${sourceId}`);
   const put = await supabase.rpc('put_source_secret', {
@@ -77,30 +73,26 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
     return { error: 'save_failed' };
   }
 
-  const result = await runSourceSync(sourceId);
+  // A first connect has no last attempt and passes the 2-minute cooldown.
+  const result = await runSourceSync(sourceId, { minInterval: USER_SYNC_INTERVAL });
   logEvent('sources.connect', { sourceId, userId, status: result.outcome, code: result.code });
   revalidateSourceViews();
   return { error: result.outcome === 'error' ? (result.code ?? 'internal') : null };
 }
 
-/** Syncs the user's active sources now. A source tried in the last 2 minutes answers rate_limited without a run. */
+/** Syncs the user's active sources now. The database refuses a source tried in the last 2 minutes (cooldown). */
 export async function refreshSources(): Promise<{ results: RefreshResult[] }> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from('calendar_sources')
-    .select('id, last_attempt_at')
+    .select('id')
     .eq('kind', 'moodle')
     .neq('status', 'disabled');
 
   const results: RefreshResult[] = [];
   for (const source of data ?? []) {
-    const last = source.last_attempt_at ? Date.parse(source.last_attempt_at) : null;
-    if (last !== null && Date.now() - last < REFRESH_COOLDOWN_MS) {
-      results.push({ sourceId: source.id, outcome: 'rate_limited', code: 'rate_limited' });
-      continue;
-    }
-    const r = await runSourceSync(source.id);
+    const r = await runSourceSync(source.id, { minInterval: USER_SYNC_INTERVAL });
     results.push({ sourceId: source.id, outcome: r.outcome, code: r.code });
   }
   revalidateSourceViews();

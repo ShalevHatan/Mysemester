@@ -10,7 +10,15 @@ import { validateMoodleUrl } from '@/sync/source-url';
 
 export type SyncOutcome = 'success' | 'error' | 'skipped_locked';
 export type SyncResult = { outcome: SyncOutcome; code?: string; counts?: Record<string, number> };
-export type SyncDeps = { fetchImpl?: typeof fetch; now?: () => Date };
+export type SyncDeps = {
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
+  /**
+   * Postgres interval since the last attempt before another claim is allowed.
+   * User-started syncs pass '2 minutes'; cron leaves the default '0' (it already selects by age).
+   */
+  minInterval?: string;
+};
 
 const MAX_FAILURES = 5;
 const SUPPORTED_KEY_VERSION = 1;
@@ -44,40 +52,47 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
   const startedAt = now();
   const db = createAdminClient();
 
-  // 1. Atomic lock on the database clock. A disabled source is never claimed and
-  //    takes the not-claimed path below (skipped_locked).
-  const claim = await db.rpc('claim_source_sync', { p_source_id: sourceId });
+  // 1. Atomic lock on the database clock, with the cooldown and the per-host cap.
+  //    Anything but 'claimed' takes the not-claimed path below (skipped_locked).
+  const claim = await db.rpc('claim_source_sync', {
+    p_source_id: sourceId,
+    p_min_interval: deps.minInterval ?? '0',
+  });
   if (claim.error) {
     logEvent('sync.run', { sourceId, status: 'error', code: 'lock' });
     return { outcome: 'error', code: 'lock' };
   }
-  const claimed = claim.data?.[0];
-  if (!claimed) {
-    const exists = await db.from('calendar_sources').select('user_id').eq('id', sourceId).maybeSingle();
-    if (!exists.data) {
-      logEvent('sync.run', { sourceId, status: 'error', code: 'source_not_found' });
-      return { outcome: 'error', code: 'source_not_found' };
-    }
+  const claimRow = claim.data?.[0];
+  if (!claimRow) {
+    logEvent('sync.run', { sourceId, status: 'error', code: 'source_not_found' });
+    return { outcome: 'error', code: 'source_not_found' };
+  }
+  if (claimRow.result !== 'claimed') {
+    // 'disabled' is the user's choice, not a lock: no code, as before.
+    const code = claimRow.result === 'disabled' ? undefined : claimRow.result;
     const run = await db
       .from('sync_runs')
       .insert({
-        user_id: exists.data.user_id,
+        user_id: claimRow.user_id,
         source_id: sourceId,
         started_at: startedAt.toISOString(),
         finished_at: now().toISOString(),
         outcome: 'skipped_locked',
+        error_code: code ?? null,
       })
       .select('id')
       .single();
     logEvent('sync.run', {
       sourceId,
-      userId: exists.data.user_id,
+      userId: claimRow.user_id,
       runId: run.data?.id,
       status: 'skipped_locked',
+      code,
       durationMs: now().getTime() - startedAt.getTime(),
     });
-    return { outcome: 'skipped_locked' };
+    return code ? { outcome: 'skipped_locked', code } : { outcome: 'skipped_locked' };
   }
+  const claimed = claimRow;
 
   const userId = claimed.user_id;
   let result: SyncResult;

@@ -1,5 +1,5 @@
 begin;
-select plan(52);
+select plan(57);
 
 -- fixtures (as superuser): two users, each with a course, source, secret, run, assignment
 insert into auth.users (id, email) values
@@ -83,6 +83,17 @@ select throws_ok(
   '42501', null, 'A cannot insert a source for B');
 select is_empty($$update public.calendar_sources set status = 'disabled' where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot update B''s sources');
 select isnt_empty($$update public.calendar_sources set status = 'disabled' where id = '50000000-0000-0000-0000-0000000000a3' returning 1$$, 'A updates own source');
+-- Only status is user-writable; the sync bookkeeping belongs to the server.
+select throws_ok($$update public.calendar_sources set last_attempt_at = now() where id = '50000000-0000-0000-0000-00000000000a'$$,
+  '42501', null, 'A cannot write last_attempt_at on an own source');
+select throws_ok($$update public.calendar_sources set locked_until = now() + interval '1 year' where id = '50000000-0000-0000-0000-00000000000a'$$,
+  '42501', null, 'A cannot write locked_until on an own source');
+select throws_ok($$update public.calendar_sources set consecutive_failures = 0 where id = '50000000-0000-0000-0000-00000000000a'$$,
+  '42501', null, 'A cannot write consecutive_failures on an own source');
+select throws_ok($$update public.calendar_sources set last_error_code = null where id = '50000000-0000-0000-0000-00000000000a'$$,
+  '42501', null, 'A cannot write last_error_code on an own source');
+select isnt_empty($$update public.calendar_sources set status = 'active' where id = '50000000-0000-0000-0000-00000000000a' returning 1$$,
+  'A can still write status on an own source');
 select is_empty($$delete from public.calendar_sources where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot delete B''s sources');
 select isnt_empty($$delete from public.calendar_sources where id = '50000000-0000-0000-0000-0000000000a3' returning 1$$, 'A deletes own source');
 

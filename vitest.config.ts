@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => ({
           name: 'integration',
           environment: 'node',
           include: ['tests/integration/**/*.test.ts'],
+          // One file at a time: the per-host sync cap and the cron batch see every
+          // source in the shared local database, so parallel files would interfere.
+          fileParallelism: false,
           // Only this project reads .env.local; unit tests stay independent of it.
           env: loadEnv(mode, process.cwd(), ''),
         },
