@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { seedMoodleSource } from '../tests/integration/helpers/sources';
+import { seedFailedMoodleSource, seedMoodleSource } from '../tests/integration/helpers/sources';
 import { readUsers, type Credentials } from './credentials';
 
 const { a: userA, b: userB } = readUsers();
@@ -27,6 +27,7 @@ test('pasting a non-Moodle link shows the Hebrew message and saves nothing', asy
   await page.getByRole('button', { name: 'חבר', exact: true }).click();
   const alert = page.getByRole('alert').filter({ hasText: 'זה לא קישור ייצוא של לוח השנה במודל' });
   await expect(alert).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'מקורות', level: 1 })).toBeFocused();
   // The pasted link is never echoed back.
   await expect(page.getByText('example.com')).toHaveCount(0);
   await page.reload();
@@ -74,4 +75,28 @@ test('sources and home have no axe violations', async ({ page }) => {
   await page.goto('/settings/sources');
   await expect(page.getByText('מחובר · moodle27.braude.ac.il')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('a failed first connection says so; disconnect asks first and moves focus', async ({ page }) => {
+  await seedFailedMoodleSource(userB.id);
+  await signIn(page, userB);
+  await page.goto('/settings/sources');
+  await expect(page.getByText('החיבור נכשל · moodle27.braude.ac.il')).toBeVisible();
+  await expect(page.getByText('מחובר ·')).toHaveCount(0);
+  await expect(page.getByText('הקישור למודל כבר לא עובד. צור קישור חדש במודל והדבק אותו כאן.').first()).toBeVisible();
+
+  // The first press only asks.
+  await page.getByRole('button', { name: 'נתק' }).click();
+  const confirm = page.getByRole('group', { name: 'לנתק את המודל? המטלות שכבר סונכרנו יישארו.' });
+  await expect(confirm).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await confirm.getByRole('button', { name: 'ביטול' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByText('החיבור נכשל · moodle27.braude.ac.il')).toBeVisible();
+
+  await page.getByRole('button', { name: 'נתק' }).click();
+  await confirm.getByRole('button', { name: 'נתק', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'המודל נותק.' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'מקורות', level: 1 })).toBeFocused();
+  await expect(page.getByLabel('קישור לוח השנה מהמודל')).toBeVisible();
 });

@@ -2,6 +2,8 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ConnectForm } from '@/components/sources/ConnectForm';
 import { MoodleSourceCard } from '@/components/sources/MoodleSourceCard';
+import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
+import { SourcesAnnouncement, SourcesAnnouncer } from '@/components/sources/SourcesAnnouncer';
 import { isEmptyExport } from '@/lib/sync/empty-export';
 import { isStale } from '@/lib/sync/freshness';
 import { requireUser } from '@/server/auth/require-user';
@@ -36,7 +38,7 @@ async function Sources() {
   const supabase = await createSupabaseServerClient();
   const { data: source } = await supabase
     .from('calendar_sources')
-    .select('id, url_host, last_success_at, last_error_code')
+    .select('id, url_host, status, last_success_at, last_error_code')
     .eq('kind', 'moodle')
     .order('created_at', { ascending: true })
     .limit(1)
@@ -66,6 +68,7 @@ async function Sources() {
       source={{
         id: source.id,
         urlHost: source.url_host,
+        status: source.status,
         lastSuccessAt: source.last_success_at,
         lastErrorCode: source.last_error_code,
         stale: isStale(source.last_success_at, source.last_error_code),
@@ -77,11 +80,16 @@ async function Sources() {
 
 export default function SourcesPage() {
   return (
-    <div className="flex max-w-prose flex-col gap-6">
-      <h1 className="text-2xl font-semibold">מקורות</h1>
-      <Suspense fallback={<p role="status" className="text-text-muted">טוען…</p>}>
-        <Sources />
-      </Suspense>
-    </div>
+    <SourcesAnnouncer>
+      <div className="flex max-w-prose flex-col gap-6">
+        <h1 id={PAGE_HEADING_ID} tabIndex={-1} className="text-2xl font-semibold">
+          מקורות
+        </h1>
+        <SourcesAnnouncement />
+        <Suspense fallback={<p role="status" className="text-text-muted">טוען…</p>}>
+          <Sources />
+        </Suspense>
+      </div>
+    </SourcesAnnouncer>
   );
 }

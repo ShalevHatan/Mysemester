@@ -1,12 +1,15 @@
-import { disconnectSource } from '@/app/(app)/settings/sources/actions';
 import { formatDue } from '@/domain/format-due';
 import { sourceErrorMessage } from '@/lib/sync/error-messages';
+import { connectionLabel } from '@/lib/sync/source-status';
 import { ConnectForm } from './ConnectForm';
+import { DisconnectButton } from './DisconnectButton';
 import { RefreshButton } from './RefreshButton';
+import { CARD_HEADING_ID } from './heading-ids';
 
 export type SourceView = {
   id: string;
   urlHost: string;
+  status: string;
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
   /** Decided on the server: the last attempt failed, or the last success is over 6 hours old. */
@@ -22,12 +25,12 @@ export function MoodleSourceCard({ source }: { source: SourceView }) {
   const { lastSuccessAt, lastErrorCode } = source;
 
   return (
-    <section aria-labelledby="source-title" className="flex flex-col gap-4 rounded-md border border-neutral-300 p-4">
-      <h2 id="source-title" className="text-lg font-semibold">
+    <section aria-labelledby={CARD_HEADING_ID} className="flex flex-col gap-4 rounded-md border border-neutral-300 p-4">
+      <h2 id={CARD_HEADING_ID} tabIndex={-1} className="text-lg font-semibold">
         מודל
       </h2>
       <p>
-        מחובר · <bdi>{source.urlHost}</bdi>
+        {connectionLabel(source)} · <bdi>{source.urlHost}</bdi>
       </p>
       <p className="text-sm text-text-muted">
         עודכן לאחרונה: {lastSuccessAt ? formatDue(lastSuccessAt) : 'עדיין לא'}
@@ -43,14 +46,7 @@ export function MoodleSourceCard({ source }: { source: SourceView }) {
       ) : null}
       <div className="flex flex-wrap items-start gap-3">
         <RefreshButton />
-        <form action={disconnectSource.bind(null, source.id)}>
-          <button
-            type="submit"
-            className="pressable min-h-11 rounded-md border border-neutral-900 px-6 font-medium"
-          >
-            נתק
-          </button>
-        </form>
+        <DisconnectButton sourceId={source.id} />
       </div>
       <details open={lastErrorCode !== null && NEEDS_NEW_LINK.has(lastErrorCode)} className="border-t border-neutral-300 pt-3">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium">החלפת הקישור</summary>

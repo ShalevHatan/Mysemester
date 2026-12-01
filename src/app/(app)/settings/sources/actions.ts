@@ -100,12 +100,13 @@ export async function refreshSources(): Promise<{ results: RefreshResult[] }> {
 }
 
 /** Removes the source and its sealed link. Courses and assignments stay. */
-export async function disconnectSource(sourceId: string): Promise<void> {
+export async function disconnectSource(sourceId: string): Promise<{ error: boolean }> {
   const claims = await requireUser();
-  if (!UUID.test(sourceId)) return;
+  if (!UUID.test(sourceId)) return { error: true };
   const supabase = await createSupabaseServerClient();
   // The secret and run history go with the source row (ON DELETE CASCADE); RLS limits this to the owner.
   const del = await supabase.from('calendar_sources').delete().eq('id', sourceId).eq('user_id', claims.sub);
   logEvent('sources.disconnect', { sourceId, userId: claims.sub, status: del.error ? 'error' : 'success' });
   revalidateSourceViews();
+  return { error: Boolean(del.error) };
 }

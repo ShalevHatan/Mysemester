@@ -71,3 +71,29 @@ export async function seedMoodleSource(userId: string): Promise<{ sourceId: stri
   });
   return { sourceId };
 }
+
+/** A Moodle source whose first sync failed (no success yet), with no assignments. As admin. */
+export async function seedFailedMoodleSource(userId: string): Promise<{ sourceId: string }> {
+  const admin = createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requireEnv('SUPABASE_SECRET_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const now = new Date().toISOString();
+  const src = await admin
+    .from('calendar_sources')
+    .upsert(
+      {
+        user_id: userId,
+        kind: 'moodle',
+        url_host: SEED_HOST,
+        last_attempt_at: now,
+        last_success_at: null,
+        last_error_code: 'auth_or_moved',
+        consecutive_failures: 1,
+      },
+      { onConflict: 'user_id,kind,url_host' },
+    )
+    .select('id')
+    .single();
+  if (src.error || !src.data) throw new Error(`seed failed source failed: ${src.error?.message}`);
+  return { sourceId: src.data.id };
+}

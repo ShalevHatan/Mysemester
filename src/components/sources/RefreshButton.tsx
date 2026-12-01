@@ -1,20 +1,24 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { refreshSources } from '@/app/(app)/settings/sources/actions';
 import { sourceErrorMessage } from '@/lib/sync/error-messages';
+import { CARD_HEADING_ID } from './heading-ids';
+import { useAnnounce } from './SourcesAnnouncer';
 
 export function RefreshButton() {
   const [pending, start] = useTransition();
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const announce = useAnnounce();
 
   const onClick = () => {
-    setMessage(null);
     start(async () => {
       const { results } = await refreshSources();
-      const failed = results.find((r) => r.outcome === 'error' || r.outcome === 'rate_limited');
-      if (failed) setMessage({ text: sourceErrorMessage(failed.code ?? 'internal'), isError: true });
-      else setMessage({ text: 'הסנכרון הושלם.', isError: false });
+      const failed = results.find((r) => r.outcome === 'error');
+      announce({
+        text: failed ? sourceErrorMessage(failed.code ?? 'internal') : 'הסנכרון הושלם.',
+        isError: Boolean(failed),
+        focusId: CARD_HEADING_ID,
+      });
     });
   };
 
@@ -29,15 +33,11 @@ export function RefreshButton() {
       >
         רענן עכשיו
       </button>
-      {message?.isError ? (
-        <p role="alert" className="text-sm text-accent">
-          {message.text}
-        </p>
-      ) : (
+      {pending ? (
         <p role="status" className="text-sm text-text-muted">
-          {pending ? 'מסנכרן…' : (message?.text ?? '')}
+          מסנכרן…
         </p>
-      )}
+      ) : null}
     </div>
   );
 }
