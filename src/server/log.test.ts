@@ -70,6 +70,11 @@ describe("logEvent", () => {
     expect(JSON.parse(out).status).toBe("[redacted-url]");
   });
 
+  it("keeps the cron tally keys success and errors", () => {
+    const out = capture(() => logEvent("cron.sync", { status: "success", success: 3, errors: 1, skipped: 2 }));
+    expect(JSON.parse(out)).toMatchObject({ success: 3, errors: 1, skipped: 2 });
+  });
+
   it("leaves plain codes alone", () => {
     const out = capture(() => logEvent("sync.done", { code: "auth_or_moved", status: "error" }));
     expect(JSON.parse(out)).toMatchObject({ code: "auth_or_moved", status: "error" });

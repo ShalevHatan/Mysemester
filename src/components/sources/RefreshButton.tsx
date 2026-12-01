@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { refreshSources } from '@/app/(app)/settings/sources/actions';
-import { sourceErrorMessage } from '@/lib/sync/error-messages';
+import { refreshMessage } from '@/lib/sync/error-messages';
 import { CARD_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
 
@@ -13,12 +13,7 @@ export function RefreshButton() {
   const onClick = () => {
     start(async () => {
       const { results } = await refreshSources();
-      const failed = results.find((r) => r.outcome === 'error');
-      announce({
-        text: failed ? sourceErrorMessage(failed.code ?? 'internal') : 'הסנכרון הושלם.',
-        isError: Boolean(failed),
-        focusId: CARD_HEADING_ID,
-      });
+      announce({ ...refreshMessage(results), focusId: CARD_HEADING_ID });
     });
   };
 

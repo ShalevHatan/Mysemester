@@ -12,6 +12,9 @@ const ALLOWED = [
   'dueChanged',
   'missingFlagged',
   'skipped',
+  // cron.sync tally
+  'success',
+  'errors',
 ] as const;
 
 type AllowedKey = (typeof ALLOWED)[number];

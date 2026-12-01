@@ -37,6 +37,6 @@ export async function POST(request: Request): Promise<Response> {
     else if (r.outcome === 'error') tally.error++;
     else tally.skipped++;
   }
-  logEvent('cron.sync', { status: 'success', added: tally.success, skipped: tally.skipped });
+  logEvent('cron.sync', { status: 'success', success: tally.success, errors: tally.error, skipped: tally.skipped });
   return Response.json(tally);
 }

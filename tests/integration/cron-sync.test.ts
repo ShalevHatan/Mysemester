@@ -148,5 +148,13 @@ describe('scheduled sync (POST /api/cron/sync)', () => {
       ]),
     );
     expect(runs.data).toHaveLength(3);
+
+    // The cron log line carries the tally under the right names.
+    const lines = vi
+      .mocked(process.stdout.write)
+      .mock.calls.map((c) => JSON.parse(String(c[0])))
+      .filter((l) => l.event === 'cron.sync');
+    expect(lines).toEqual([expect.objectContaining({ status: 'success', success: 1, errors: 1, skipped: 1 })]);
+    expect(lines[0]).not.toHaveProperty('added');
   });
 });

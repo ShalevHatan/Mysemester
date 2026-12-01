@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import type { SourceErrorCode } from '@/lib/sync/error-messages';
+import { REPORTED_SKIPS, type SourceErrorCode, type SyncResultView } from '@/lib/sync/error-messages';
 import { requireUser } from '@/server/auth/require-user';
 import { encryptSecret, loadTokenKey } from '@/server/crypto/secret-box';
 import { logEvent } from '@/server/log';
@@ -10,7 +10,6 @@ import { runSourceSync } from '@/sync/run-source-sync';
 import { validateMoodleUrl } from '@/sync/source-url';
 
 export type ConnectState = { error: SourceErrorCode | null };
-export type RefreshResult = { sourceId: string; outcome: string; code?: string };
 
 // Server-enforced cooldown between user-started syncs of one source (claim_source_sync).
 const USER_SYNC_INTERVAL = '2 minutes';
@@ -33,6 +32,15 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
   if (typeof raw !== 'string' || !raw.trim()) return { error: 'invalid' };
   const checked = validateMoodleUrl(raw);
   if (!checked.ok) return { error: checked.reason };
+
+  // Check the key before writing anything, so a missing key cannot leave a source without a secret.
+  let tokenKey: ReturnType<typeof loadTokenKey>;
+  try {
+    tokenKey = loadTokenKey();
+  } catch {
+    logEvent('sources.connect', { userId, status: 'error', code: 'token_key' });
+    return { error: 'save_failed' };
+  }
 
   const supabase = await createSupabaseServerClient();
 
@@ -58,7 +66,7 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
   }
   // put_source_secret also clears the old failure (status, counter, error code), after the link is saved.
 
-  const sealed = encryptSecret(checked.url.href, loadTokenKey(), 1, `${userId}:${sourceId}`);
+  const sealed = encryptSecret(checked.url.href, tokenKey, 1, `${userId}:${sourceId}`);
   const put = await supabase.rpc('put_source_secret', {
     p_source_id: sourceId,
     p_ciphertext: sealed.ciphertext,
@@ -77,11 +85,14 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
   const result = await runSourceSync(sourceId, { minInterval: USER_SYNC_INTERVAL });
   logEvent('sources.connect', { sourceId, userId, status: result.outcome, code: result.code });
   revalidateSourceViews();
-  return { error: result.outcome === 'error' ? (result.code ?? 'internal') : null };
+  // The link is saved either way; a cooldown or busy-host skip is reported, not shown as a completed sync.
+  if (result.outcome === 'error') return { error: result.code ?? 'internal' };
+  if (result.outcome === 'skipped_locked' && REPORTED_SKIPS.has(result.code ?? '')) return { error: result.code! };
+  return { error: null };
 }
 
 /** Syncs the user's active sources now. The database refuses a source tried in the last 2 minutes (cooldown). */
-export async function refreshSources(): Promise<{ results: RefreshResult[] }> {
+export async function refreshSources(): Promise<{ results: SyncResultView[] }> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
@@ -90,7 +101,7 @@ export async function refreshSources(): Promise<{ results: RefreshResult[] }> {
     .eq('kind', 'moodle')
     .neq('status', 'disabled');
 
-  const results: RefreshResult[] = [];
+  const results: SyncResultView[] = [];
   for (const source of data ?? []) {
     const r = await runSourceSync(source.id, { minInterval: USER_SYNC_INTERVAL });
     results.push({ sourceId: source.id, outcome: r.outcome, code: r.code });
