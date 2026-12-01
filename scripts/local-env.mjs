@@ -2,7 +2,7 @@
 // Prints only variable names, never values.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
 let status;
 try {
@@ -37,25 +37,48 @@ if (missing.length > 0) {
 
 // Secrets generated here are kept if .env.local already has them: replacing
 // ICAL_TOKEN_KEY would make every stored iCal token undecryptable.
-const existing = new Map();
-if (existsSync(".env.local")) {
-  for (const line of readFileSync(".env.local", "utf8").split("\n")) {
-    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-    if (m) existing.set(m[1], m[2]);
-  }
+// Parsing is tolerant (`KEY = value`, `export KEY=value`), unknown lines are
+// preserved verbatim, and values are never printed.
+const LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/;
+const lines = existsSync(".env.local")
+  ? readFileSync(".env.local", "utf8").replace(/\n$/, "").split("\n")
+  : [];
+const present = new Set();
+for (const line of lines) {
+  const m = LINE.exec(line);
+  const v = m?.[2].replace(/^(['"])(.*)\1$/, "$2");
+  if (m && v) present.add(m[1]);
 }
+
+// Supabase-derived values are refreshed in place; everything else stays as is.
+const written = new Set();
+const out = lines.map((line) => {
+  const m = LINE.exec(line);
+  if (!m || !(m[1] in values)) return line;
+  written.add(m[1]);
+  return `${m[1]}=${values[m[1]]}`;
+});
+for (const [k, v] of Object.entries(values)) {
+  if (!written.has(k)) out.push(`${k}=${v}`);
+}
+
 const generated = {
   ICAL_TOKEN_KEY: () => randomBytes(32).toString("base64"),
   CRON_SECRET: () => randomBytes(24).toString("hex"),
 };
+const added = [];
 for (const [name, make] of Object.entries(generated)) {
-  values[name] = existing.get(name) || make();
+  if (present.has(name)) continue;
+  out.push(`${name}=${make()}`);
+  added.push(name);
 }
 
-writeFileSync(
-  ".env.local",
-  Object.entries(values)
-    .map(([k, v]) => `${k}=${v}`)
-    .join("\n") + "\n",
+// Write to a private temp file, then rename, so the secrets are never world-readable.
+const tmp = `.env.local.${process.pid}.tmp`;
+writeFileSync(tmp, out.join("\n") + "\n", { mode: 0o600 });
+chmodSync(tmp, 0o600);
+renameSync(tmp, ".env.local");
+console.log(
+  `Wrote .env.local (mode 600): refreshed ${Object.keys(values).join(", ")}` +
+    (added.length ? `; generated ${added.join(", ")}` : "; kept existing generated secrets"),
 );
-console.log(`Wrote .env.local with: ${Object.keys(values).join(", ")}`);

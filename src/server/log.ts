@@ -17,7 +17,9 @@ const ALLOWED = [
 type AllowedKey = (typeof ALLOWED)[number];
 export type LogFields = Partial<Record<AllowedKey, string | number>>;
 
-const URL_LIKE = /https?:\/\//i;
+// Any scheme (https, webcal, ...), plus the Moodle-specific markers that survive a
+// scheme-less paste: the export path and the authtoken parameter.
+const URL_LIKE = /[a-z][a-z0-9+.-]*:\/\/|authtoken=|export_execute/i;
 const safe = (v: string): string => (URL_LIKE.test(v) ? '[redacted-url]' : v);
 
 /** One JSON line to stdout. Only allowlisted keys survive; URL-looking strings are redacted. */

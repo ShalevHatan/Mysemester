@@ -73,4 +73,35 @@ describe("validateMoodleUrl", () => {
       reason: "missing_params",
     });
   });
+
+  it("returns a canonical URL with exactly the four params", () => {
+    const r = validateMoodleUrl(
+      good.replace("moodle27.braude.ac.il", "MOODLE27.braude.ac.il:443") + "&lang=he&course=5",
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.url.href).toBe(
+      "https://moodle27.braude.ac.il/calendar/export_execute.php?userid=1&authtoken=abc&preset_what=all&preset_time=custom",
+    );
+    expect([...r.url.searchParams.keys()]).toEqual([
+      "userid",
+      "authtoken",
+      "preset_what",
+      "preset_time",
+    ]);
+  });
+
+  it("drops a fragment", () => {
+    const r = validateMoodleUrl(`${good}#frag`);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.url.hash).toBe("");
+      expect(r.url.href).not.toContain("#");
+    }
+  });
+
+  it("rejects a duplicated required param as invalid", () => {
+    expect(validateMoodleUrl(`${good}&authtoken=other`)).toEqual({ ok: false, reason: "invalid" });
+    expect(validateMoodleUrl(`${good}&userid=2`)).toEqual({ ok: false, reason: "invalid" });
+  });
 });

@@ -28,8 +28,14 @@ export function validateMoodleUrl(raw: string): MoodleUrlResult {
     return { ok: false, reason: 'host_not_allowed' };
   }
   if (url.pathname !== ALLOWED_PATH) return { ok: false, reason: 'path_not_allowed' };
+  const canonical = new URL(`https://${host}${ALLOWED_PATH}`);
   for (const p of REQUIRED_PARAMS) {
-    if (!url.searchParams.get(p)) return { ok: false, reason: 'missing_params' };
+    const values = url.searchParams.getAll(p);
+    // Two values make "which one Moodle reads" ambiguous; refuse rather than guess.
+    if (values.length > 1) return { ok: false, reason: 'invalid' };
+    if (!values[0]) return { ok: false, reason: 'missing_params' };
+    canonical.searchParams.set(p, values[0]);
   }
-  return { ok: true, url, host };
+  // Rebuilt from scratch: only the four params, no extras, no fragment.
+  return { ok: true, url: canonical, host };
 }

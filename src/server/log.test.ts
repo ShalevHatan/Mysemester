@@ -47,4 +47,31 @@ describe("logEvent", () => {
     const out = capture(() => logEvent("https://a.b/?authtoken=SECRET", {}));
     expect(out).not.toContain("SECRET");
   });
+
+  it("redacts a webcal:// URL", () => {
+    const out = capture(() =>
+      logEvent("x", { code: "webcal://moodle27.braude.ac.il/calendar/export_execute.php?x=SECRET" }),
+    );
+    expect(out).not.toContain("SECRET");
+    expect(JSON.parse(out).code).toBe("[redacted-url]");
+  });
+
+  it("redacts a scheme-less Moodle export URL", () => {
+    const out = capture(() =>
+      logEvent("x", { code: "moodle27.braude.ac.il/calendar/export_execute.php?userid=SECRET" }),
+    );
+    expect(out).not.toContain("SECRET");
+    expect(JSON.parse(out).code).toBe("[redacted-url]");
+  });
+
+  it("redacts a bare authtoken= fragment", () => {
+    const out = capture(() => logEvent("x", { status: "AuthToken=SECRET&userid=1" }));
+    expect(out).not.toContain("SECRET");
+    expect(JSON.parse(out).status).toBe("[redacted-url]");
+  });
+
+  it("leaves plain codes alone", () => {
+    const out = capture(() => logEvent("sync.done", { code: "auth_or_moved", status: "error" }));
+    expect(JSON.parse(out)).toMatchObject({ code: "auth_or_moved", status: "error" });
+  });
 });
