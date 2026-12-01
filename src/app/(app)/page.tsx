@@ -137,7 +137,7 @@ async function Home() {
         {header}
         {preCount > 0 ? <PreConnectionBanner count={preCount} /> : null}
       </Area>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <Area delay="[--enter-delay:40ms]" className="lg:hidden">
           {examCard}
         </Area>

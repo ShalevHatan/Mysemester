@@ -80,10 +80,10 @@ function PracticePopover({ row }: { row: CourseRow }) {
       label={`דפי תרגול · ${row.name}`}
       triggerVariant="ghost"
       triggerLabel={`${done}/${total}, סגרת ${done} מתוך ${total} דפים ב${row.name}`}
-      triggerClassName="w-full max-w-44 justify-between gap-2"
+      triggerClassName="gap-3"
       trigger={
         <>
-          <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-strong">
+          <span aria-hidden="true" className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-fill-strong">
             <span
               className="block h-full rounded-full"
               style={{ width: total ? `${(done / total) * 100}%` : '0%', backgroundColor: row.color }}
@@ -161,7 +161,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
   const shown = rows.filter((r) => matches(r, filter));
 
   return (
-    <section id="courses" aria-labelledby="courses-heading" className="material flex flex-col gap-4 p-5 scroll-mt-4">
+    <section id="courses" aria-labelledby="courses-heading" className="material flex min-w-0 flex-col gap-4 p-5 scroll-mt-4 max-lg:p-4">
       <h2 id="courses-heading" className="text-lg font-semibold">
         כל הקורסים <span className="text-text-muted tabular-nums">{rows.length}</span>
       </h2>
@@ -188,8 +188,8 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
       {shown.length === 0 ? (
         <p className="text-text-muted">אין קורסים במצב הזה.</p>
       ) : (
-        <table className="w-full border-collapse text-start max-md:block">
-          <thead className="max-md:sr-only">
+        <table className="w-full border-collapse text-start max-lg:block">
+          <thead className="max-lg:sr-only">
             <tr className="border-b border-checkbox-border/30 text-sm text-text-muted">
               <th scope="col" className="py-2 text-start font-medium">קורס</th>
               <th scope="col" className="py-2 text-start font-medium">מצב</th>
@@ -197,13 +197,13 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
               <th scope="col" className="py-2 text-start font-medium">תרגולים</th>
             </tr>
           </thead>
-          <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
+          <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-3">
             {shown.map((row) => (
               <tr
                 key={row.id}
-                className="border-b border-checkbox-border/20 last:border-0 max-md:grid max-md:grid-cols-[1fr_auto] max-md:gap-2 max-md:rounded-xl max-md:border max-md:bg-white max-md:p-3"
+                className="border-b border-checkbox-border/20 lg:last:border-0 max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:rounded-xl max-lg:border max-lg:bg-white max-lg:p-3"
               >
-                <td className="py-3 pe-3 max-md:col-span-2 max-md:py-0">
+                <td className="py-3 pe-3 max-lg:block max-lg:p-0">
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden="true"
@@ -218,10 +218,10 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                     </div>
                   </div>
                 </td>
-                <td className="py-3 pe-3 max-md:py-0">
+                <td className="py-3 pe-3 max-lg:block max-lg:p-0">
                   <Tag tone={STATE_TONE[row.state]}>{row.state}</Tag>
                 </td>
-                <td className="py-3 pe-3 max-md:col-span-2 max-md:row-start-3 max-md:py-0">
+                <td className="py-3 pe-3 max-lg:block max-lg:p-0">
                   {row.next ? (
                     <div>
                       <bdi className="block font-medium">{row.next.title}</bdi>
@@ -234,7 +234,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                     <span className="text-text-muted">אין הגשות פתוחות</span>
                   )}
                 </td>
-                <td className="py-3 max-md:py-0">
+                <td className="py-3 max-lg:block max-lg:p-0">
                   <PracticePopover row={row} />
                 </td>
               </tr>
