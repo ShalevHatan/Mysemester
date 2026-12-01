@@ -2,17 +2,12 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ConnectForm } from '@/components/sources/ConnectForm';
 import { MoodleSourceCard } from '@/components/sources/MoodleSourceCard';
+import { isStale } from '@/lib/sync/freshness';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
 // Applies to the Server Actions used on this page: connect and refresh run a sync.
 export const maxDuration = 300;
-
-const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
-
-function isStale(lastSuccessAt: string | null, lastErrorCode: string | null): boolean {
-  return lastErrorCode !== null || !lastSuccessAt || Date.now() - Date.parse(lastSuccessAt) > STALE_AFTER_MS;
-}
 
 export const metadata = { title: 'מקורות · הסמסטר שלי' };
 
