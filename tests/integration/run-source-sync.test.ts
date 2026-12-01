@@ -1,0 +1,202 @@
+import { readFileSync } from 'node:fs';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAdminClient } from '@/server/supabase/admin';
+import { encryptSecret, loadTokenKey } from '@/server/crypto/secret-box';
+import { runSourceSync } from '@/sync/run-source-sync';
+import { createTestUser, deleteTestUser, type TestUser } from './helpers/users';
+
+const FIXTURE = readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8');
+const TOKEN = 'tok3nSECRETdeadbeef';
+const URL_TEXT = `https://moodle27.braude.ac.il/calendar/export_execute.php?userid=9876543210&authtoken=${TOKEN}&preset_what=all&preset_time=recentupcoming`;
+
+const ics = (body: string) =>
+  new Response(body, { status: 200, headers: { 'content-type': 'text/calendar; charset=utf-8' } });
+const okFetch = (async () => ics(FIXTURE)) as unknown as typeof fetch;
+
+const admin = createAdminClient();
+
+async function seedSource(user: TestUser, aadOverride?: string): Promise<string> {
+  const { data, error } = await user.client
+    .from('calendar_sources')
+    .insert({ user_id: user.id, kind: 'moodle', url_host: 'moodle27.braude.ac.il' })
+    .select('id')
+    .single();
+  if (error || !data) throw new Error(`seed source failed: ${error?.message}`);
+  const sealed = encryptSecret(URL_TEXT, loadTokenKey(), 1, aadOverride ?? `${user.id}:${data.id}`);
+  const put = await admin.from('calendar_source_secrets').insert({
+    source_id: data.id,
+    user_id: user.id,
+    ciphertext: sealed.ciphertext,
+    iv: sealed.iv,
+    auth_tag: sealed.authTag,
+    key_version: sealed.keyVersion,
+  });
+  if (put.error) throw new Error(`seed secret failed: ${put.error.message}`);
+  return data.id;
+}
+
+async function source(id: string) {
+  const { data } = await admin
+    .from('calendar_sources')
+    .select('status, consecutive_failures, last_error_code, last_success_at, locked_until')
+    .eq('id', id)
+    .single();
+  return data!;
+}
+
+async function count(table: 'assignments' | 'courses', userId: string): Promise<number> {
+  const { count: n, error } = await admin
+    .from(table)
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  if (error) throw error;
+  return n ?? 0;
+}
+
+describe('runSourceSync against local Supabase', () => {
+  let user: TestUser;
+  let out: string;
+
+  beforeAll(async () => {
+    user = await createTestUser('sync');
+  });
+  afterAll(async () => {
+    await deleteTestUser(user.id);
+  });
+
+  beforeEach(async () => {
+    // Every test starts from a clean slate for this user.
+    await admin.from('calendar_sources').delete().eq('user_id', user.id);
+    await admin.from('assignments').delete().eq('user_id', user.id);
+    await admin.from('courses').delete().eq('user_id', user.id);
+    out = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      out += String(chunk);
+      return true;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('first run succeeds with 8 assignments in 4 courses, and releases the lock', async () => {
+    const id = await seedSource(user);
+    const r = await runSourceSync(id, { fetchImpl: okFetch });
+    expect(r).toEqual({
+      outcome: 'success',
+      counts: { added: 8, updated: 0, dueChanged: 0, missingFlagged: 0, skipped: 0 },
+    });
+    expect(await count('assignments', user.id)).toBe(8);
+    expect(await count('courses', user.id)).toBe(4);
+    const s = await source(id);
+    expect(s).toMatchObject({ status: 'active', consecutive_failures: 0, locked_until: null });
+    expect(s.last_success_at).not.toBeNull();
+
+    const runs = await admin.from('sync_runs').select('outcome, counts').eq('source_id', id);
+    expect(runs.data).toEqual([{ outcome: 'success', counts: r.counts }]);
+
+    const again = await runSourceSync(id, { fetchImpl: okFetch });
+    expect(again.counts).toMatchObject({ added: 0, updated: 0 });
+    expect(await count('assignments', user.id)).toBe(8);
+  });
+
+  it('two concurrent runs: one succeeds, one is skipped by the lock, still 8 rows', async () => {
+    const id = await seedSource(user);
+    const results = await Promise.all([
+      runSourceSync(id, { fetchImpl: okFetch }),
+      runSourceSync(id, { fetchImpl: okFetch }),
+    ]);
+    expect(results.map((r) => r.outcome).sort()).toEqual(['skipped_locked', 'success']);
+    expect(await count('assignments', user.id)).toBe(8);
+    expect((await source(id)).locked_until).toBeNull();
+  });
+
+  it('a 303 to the login page is error/auth_or_moved and counts one failure', async () => {
+    const id = await seedSource(user);
+    const redirect = (async () =>
+      new Response(null, {
+        status: 303,
+        headers: { location: 'https://moodle27.braude.ac.il/login/index.php' },
+      })) as unknown as typeof fetch;
+    const r = await runSourceSync(id, { fetchImpl: redirect });
+    expect(r).toEqual({ outcome: 'error', code: 'auth_or_moved' });
+    expect(await source(id)).toMatchObject({
+      status: 'active',
+      consecutive_failures: 1,
+      last_error_code: 'auth_or_moved',
+      locked_until: null,
+    });
+    const runs = await admin.from('sync_runs').select('outcome, error_code').eq('source_id', id);
+    expect(runs.data).toEqual([{ outcome: 'error', error_code: 'auth_or_moved' }]);
+  });
+
+  it('a 200 login page (not text/calendar) is error/bad_content_type', async () => {
+    const id = await seedSource(user);
+    const html = (async () =>
+      new Response('<html>login</html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })) as unknown as typeof fetch;
+    expect(await runSourceSync(id, { fetchImpl: html })).toEqual({
+      outcome: 'error',
+      code: 'bad_content_type',
+    });
+  });
+
+  it('an unparseable calendar is error/parse and writes nothing', async () => {
+    const id = await seedSource(user);
+    const tz = FIXTURE.replace('DTSTART:20261126T060000Z', 'DTSTART;TZID=Asia/Jerusalem:20261126T080000');
+    expect(tz).not.toBe(FIXTURE);
+    const r = await runSourceSync(id, { fetchImpl: (async () => ics(tz)) as unknown as typeof fetch });
+    expect(r).toEqual({ outcome: 'error', code: 'parse' });
+    expect(await count('assignments', user.id)).toBe(0);
+  });
+
+  it('the fifth consecutive failure marks the source as error; success resets it', async () => {
+    const id = await seedSource(user);
+    await admin.from('calendar_sources').update({ consecutive_failures: 4 }).eq('id', id);
+    const down = (async () => new Response('x', { status: 503 })) as unknown as typeof fetch;
+    expect(await runSourceSync(id, { fetchImpl: down })).toEqual({ outcome: 'error', code: 'http_5xx' });
+    expect(await source(id)).toMatchObject({ status: 'error', consecutive_failures: 5 });
+
+    expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
+    expect(await source(id)).toMatchObject({
+      status: 'active',
+      consecutive_failures: 0,
+      last_error_code: null,
+    });
+  });
+
+  it('a secret sealed for another row does not decrypt (AAD binding)', async () => {
+    const id = await seedSource(user, `${user.id}:00000000-0000-0000-0000-000000000000`);
+    const fetchSpy = vi.fn(okFetch);
+    expect(await runSourceSync(id, { fetchImpl: fetchSpy as unknown as typeof fetch })).toEqual({
+      outcome: 'error',
+      code: 'decrypt',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('logs only ids, codes and counts: never the token, URL or body', async () => {
+    const id = await seedSource(user);
+    await runSourceSync(id, { fetchImpl: okFetch });
+    await runSourceSync(id, {
+      fetchImpl: (async () => new Response(null, { status: 302 })) as unknown as typeof fetch,
+    });
+    expect(out).toContain('"event":"sync.run"');
+    expect(out).toContain(id);
+    for (const secret of [TOKEN, 'authtoken', '9876543210', 'export_execute', 'VCALENDAR', 'moodle27']) {
+      expect(out).not.toContain(secret);
+    }
+    const lines = out.trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.map((l) => l.status)).toEqual(['success', 'error']);
+    expect(lines[0]).toMatchObject({ sourceId: id, userId: user.id, added: 8 });
+    expect(typeof lines[0].runId).toBe('string');
+    expect(typeof lines[0].durationMs).toBe('number');
+  });
+
+  it('an unknown source is an error, not a lock skip', async () => {
+    expect(await runSourceSync('00000000-0000-0000-0000-0000000000ff', { fetchImpl: okFetch })).toEqual({
+      outcome: 'error',
+      code: 'source_not_found',
+    });
+  });
+});

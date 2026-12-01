@@ -161,7 +161,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "put_source_secret":
+            "apply_moodle_sync":
+{ Args: { "p_items": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
+                           },
+"claim_source_sync":
+{ Args: { "p_source_id": string }; Returns: {
+              "consecutive_failures": number,"user_id": string
+            }[]
+                           },
+"put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
                            }
           }
