@@ -7,12 +7,14 @@ import { encryptSecret, loadTokenKey } from '@/server/crypto/secret-box';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { runSourceSync } from '@/sync/run-source-sync';
-import { validateMoodleUrl } from '@/sync/source-url';
+import { type SourceKind, validateSourceUrl } from '@/sync/source-url';
 
 export type ConnectState = { error: SourceErrorCode | null };
 
 // Server-enforced cooldown between user-started syncs of one source (claim_source_sync).
 const USER_SYNC_INTERVAL = '2 minutes';
+const KINDS: readonly SourceKind[] = ['moodle', 'yedion'];
+// Each kind lives on exactly one host (calendar_sources_kind_host_check).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function revalidateSourceViews(): void {
@@ -21,16 +23,18 @@ function revalidateSourceViews(): void {
 }
 
 /**
- * Validates, seals and stores the pasted export link, then syncs once.
+ * Validates, seals and stores the pasted link of `kind`, then syncs once.
+ * The form binds `kind` (`connectSource.bind(null, kind)` or a wrapper); the server checks it again.
  * The link is never returned, logged or revalidated into the UI: the state carries a code only.
  */
-export async function connectMoodleSource(_prev: ConnectState, formData: FormData): Promise<ConnectState> {
+export async function connectSource(kind: SourceKind, _prev: ConnectState, formData: FormData): Promise<ConnectState> {
   const claims = await requireUser();
   const userId = claims.sub;
+  if (!KINDS.includes(kind)) return { error: 'invalid' };
 
   const raw = formData.get('url');
   if (typeof raw !== 'string' || !raw.trim()) return { error: 'invalid' };
-  const checked = validateMoodleUrl(raw);
+  const checked = validateSourceUrl(kind, raw);
   if (!checked.ok) return { error: checked.reason };
 
   // Check the key before writing anything, so a missing key cannot leave a source without a secret.
@@ -44,11 +48,11 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
 
   const supabase = await createSupabaseServerClient();
 
-  // Reconnecting reuses the row for (moodle, host); RLS scopes the lookup to this user.
+  // Reconnecting reuses the row for (kind, host); RLS scopes the lookup to this user.
   const existing = await supabase
     .from('calendar_sources')
     .select('id')
-    .eq('kind', 'moodle')
+    .eq('kind', kind)
     .eq('url_host', checked.host)
     .maybeSingle();
   if (existing.error) return { error: 'save_failed' };
@@ -58,7 +62,7 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
   if (!sourceId) {
     const inserted = await supabase
       .from('calendar_sources')
-      .insert({ user_id: userId, kind: 'moodle', url_host: checked.host })
+      .insert({ user_id: userId, kind, url_host: checked.host })
       .select('id')
       .single();
     if (inserted.error || !inserted.data) return { error: 'save_failed' };
@@ -81,6 +85,15 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
     return { error: 'save_failed' };
   }
 
+  if (kind === 'yedion') {
+    // Courses made before stage 3 get their Moodle alias only on the next Moodle sync.
+    // Sync Moodle first, so the Yedion sync matches them by name instead of making twins.
+    // Its result (or cooldown) does not change what this connect reports.
+    for (const moodleId of await activeSourceIds(supabase, 'moodle')) {
+      await runSourceSync(moodleId, { minInterval: USER_SYNC_INTERVAL });
+    }
+  }
+
   // A first connect has no last attempt and passes the 2-minute cooldown.
   const result = await runSourceSync(sourceId, { minInterval: USER_SYNC_INTERVAL });
   logEvent('sources.connect', { sourceId, userId, status: result.outcome, code: result.code });
@@ -91,26 +104,39 @@ export async function connectMoodleSource(_prev: ConnectState, formData: FormDat
   return { error: null };
 }
 
-/** Syncs the user's active sources now. The database refuses a source tried in the last 2 minutes (cooldown). */
-export async function refreshSources(): Promise<{ results: SyncResultView[] }> {
-  await requireUser();
-  const supabase = await createSupabaseServerClient();
+type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/** The user's sources of `kind` that are not disabled, oldest first (RLS scopes them to the user). */
+async function activeSourceIds(supabase: ServerClient, kind: SourceKind): Promise<string[]> {
   const { data } = await supabase
     .from('calendar_sources')
     .select('id')
-    .eq('kind', 'moodle')
-    .neq('status', 'disabled');
+    .eq('kind', kind)
+    .neq('status', 'disabled')
+    .order('created_at', { ascending: true });
+  return (data ?? []).map((s) => s.id);
+}
 
+/**
+ * Syncs all the user's active sources now: Moodle first, then the Yedion, so new Moodle
+ * courses exist before the Yedion matches names. The database refuses a source tried in
+ * the last 2 minutes (cooldown).
+ */
+export async function refreshSources(): Promise<{ results: SyncResultView[] }> {
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
   const results: SyncResultView[] = [];
-  for (const source of data ?? []) {
-    const r = await runSourceSync(source.id, { minInterval: USER_SYNC_INTERVAL });
-    results.push({ sourceId: source.id, outcome: r.outcome, code: r.code });
+  for (const kind of KINDS) {
+    for (const sourceId of await activeSourceIds(supabase, kind)) {
+      const r = await runSourceSync(sourceId, { minInterval: USER_SYNC_INTERVAL });
+      results.push({ sourceId, outcome: r.outcome, code: r.code, kind });
+    }
   }
   revalidateSourceViews();
   return { results };
 }
 
-/** Removes the source and its sealed link. Courses and assignments stay. */
+/** Removes the source and its sealed link. Courses, assignments and exams stay; Yedion sessions go with it. */
 export async function disconnectSource(sourceId: string): Promise<{ error: boolean }> {
   const claims = await requireUser();
   if (!UUID.test(sourceId)) return { error: true };
@@ -120,4 +146,27 @@ export async function disconnectSource(sourceId: string): Promise<{ error: boole
   logEvent('sources.disconnect', { sourceId, userId: claims.sub, status: del.error ? 'error' : 'success' });
   revalidateSourceViews();
   return { error: Boolean(del.error) };
+}
+
+/** The student says the Yedion course `fromId` is the same as `intoId`: everything moves into `intoId`. */
+export async function mergeCourse(fromId: string, intoId: string): Promise<{ error: boolean }> {
+  const claims = await requireUser();
+  if (!UUID.test(fromId) || !UUID.test(intoId) || fromId === intoId) return { error: true };
+  const supabase = await createSupabaseServerClient();
+  // merge_courses checks ownership of both and refuses two coded courses.
+  const { error } = await supabase.rpc('merge_courses', { p_from: fromId, p_into: intoId });
+  logEvent('courses.merge', { userId: claims.sub, status: error ? 'error' : 'success', code: error?.code });
+  revalidateSourceViews();
+  return { error: Boolean(error) };
+}
+
+/** The student says this course has no twin: its names stop asking for a match. */
+export async function keepCourseSeparate(courseId: string): Promise<{ error: boolean }> {
+  const claims = await requireUser();
+  if (!UUID.test(courseId)) return { error: true };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc('confirm_course_separate', { p_course_id: courseId });
+  logEvent('courses.keep_separate', { userId: claims.sub, status: error ? 'error' : 'success', code: error?.code });
+  revalidateSourceViews();
+  return { error: Boolean(error) };
 }

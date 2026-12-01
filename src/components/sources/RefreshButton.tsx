@@ -6,14 +6,15 @@ import { refreshMessage } from '@/lib/sync/error-messages';
 import { CARD_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
 
-export function RefreshButton() {
+/** Syncs every active source; the result is announced and focus goes to `focusId` (this card's heading). */
+export function RefreshButton({ focusId = CARD_HEADING_ID }: { focusId?: string }) {
   const [pending, start] = useTransition();
   const announce = useAnnounce();
 
   const onClick = () => {
     start(async () => {
       const { results } = await refreshSources();
-      announce({ ...refreshMessage(results), focusId: CARD_HEADING_ID });
+      announce({ ...refreshMessage(results), focusId });
     });
   };
 

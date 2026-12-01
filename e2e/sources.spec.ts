@@ -23,8 +23,10 @@ async function signIn(page: Page, user: Credentials) {
 test('pasting a non-Moodle link shows the Hebrew message and saves nothing', async ({ page }) => {
   await signIn(page, userB);
   await page.goto('/settings/sources');
-  await page.getByLabel('קישור לוח השנה מהמודל').fill('https://example.com/x');
-  await page.getByRole('button', { name: 'חבר', exact: true }).click();
+  const input = page.getByLabel('קישור לוח השנה מהמודל');
+  await input.fill('https://example.com/x');
+  // The Yedion form has its own "חבר": press the one in the Moodle form.
+  await input.locator('xpath=ancestor::form').getByRole('button', { name: 'חבר', exact: true }).click();
   const alert = page.getByRole('alert').filter({ hasText: 'זה לא קישור ייצוא של לוח השנה במודל' });
   await expect(alert).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'מקורות', level: 1 })).toBeFocused();

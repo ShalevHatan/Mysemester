@@ -76,7 +76,7 @@ export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'mo
 /** Skips that mean no sync happened for a reason the student should hear about. */
 export const REPORTED_SKIPS = new Set(['cooldown', 'host_busy']);
 
-export type SyncResultView = { sourceId: string; outcome: string; code?: string };
+export type SyncResultView = { sourceId: string; outcome: string; code?: string; kind?: 'moodle' | 'yedion' };
 
 /** The one line shown after "רענן עכשיו": the first problem, or success, or nothing to refresh. */
 export function refreshMessage(results: SyncResultView[]): { text: string; isError: boolean } {
@@ -84,6 +84,6 @@ export function refreshMessage(results: SyncResultView[]): { text: string; isErr
   const failed = results.find(
     (r) => r.outcome === 'error' || (r.outcome === 'skipped_locked' && REPORTED_SKIPS.has(r.code ?? '')),
   );
-  if (failed) return { text: sourceErrorMessage(failed.code ?? 'internal'), isError: true };
+  if (failed) return { text: sourceErrorMessage(failed.code ?? 'internal', failed.kind), isError: true };
   return { text: 'הסנכרון הושלם.', isError: false };
 }

@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { HomeList } from '@/components/home/HomeList';
+import { examWindow, UpcomingExams } from '@/components/home/UpcomingExams';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
@@ -8,7 +9,8 @@ async function Items() {
   await connection();
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const [source, courses, items] = await Promise.all([
+  const range = examWindow();
+  const [source, courses, items, exams] = await Promise.all([
     supabase
       .from('calendar_sources')
       .select('last_success_at, last_error_code')
@@ -24,10 +26,20 @@ async function Items() {
       .neq('kind', 'quiz_open')
       .in('status', ['not_started', 'in_progress'])
       .order('due_at', { ascending: true }),
+    // A day of slack on each side; UpcomingExams applies the exact window (today in Jerusalem).
+    supabase
+      .from('exams')
+      .select('id, course_id, kind, moed, starts_at, location, registered, missing_since')
+      .is('missing_since', null)
+      .gte('starts_at', range.from)
+      .lte('starts_at', range.to)
+      .order('starts_at', { ascending: true }),
   ]);
 
   return (
-    <HomeList
+    <div className="flex flex-col gap-8">
+      <UpcomingExams exams={exams.data ?? []} courses={courses.data ?? []} loadFailed={Boolean(exams.error)} />
+      <HomeList
       loadFailed={Boolean(source.error || courses.error || items.error)}
       source={
         source.data
@@ -36,7 +48,8 @@ async function Items() {
       }
       courses={courses.data ?? []}
       items={items.data ?? []}
-    />
+      />
+    </div>
   );
 }
 

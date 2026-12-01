@@ -6,9 +6,9 @@ export default async function globalTeardown() {
   if (!existsSync(CREDENTIALS_PATH)) return;
   if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 
-  const { a, b } = readUsers();
+  const { a, b, c } = readUsers();
   try {
-    await Promise.all([deleteTestUser(a.id), deleteTestUser(b.id)]);
+    await Promise.all([a, b, c].filter(Boolean).map((u) => deleteTestUser(u.id)));
   } finally {
     rmSync(CREDENTIALS_PATH, { force: true });
   }

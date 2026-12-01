@@ -80,4 +80,12 @@ describe('refreshMessage', () => {
   it('says there is nothing to refresh', () => {
     expect(refreshMessage([])).toEqual({ text: 'אין מקורות לרענון.', isError: false });
   });
+  it('words a Yedion failure for the Yedion', () => {
+    expect(
+      refreshMessage([
+        { sourceId: 'm', outcome: 'success', kind: 'moodle' },
+        { sourceId: 'y', outcome: 'error', code: 'timeout', kind: 'yedion' },
+      ]),
+    ).toEqual({ text: 'תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.', isError: true });
+  });
 });

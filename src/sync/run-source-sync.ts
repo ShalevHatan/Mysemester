@@ -168,7 +168,9 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
     // 2. The kind comes from the row, never from the caller.
     const row = await db.from('calendar_sources').select('kind').eq('id', sourceId).single();
     if (row.error || !row.data) throw new SyncError('db');
-    const kind: SourceKind = row.data.kind === 'yedion' ? 'yedion' : 'moodle';
+    // An unknown kind is never guessed as Moodle: nothing is decrypted or fetched for it.
+    if (!Object.hasOwn(COUNT_KEYS, row.data.kind)) throw new SyncError('db');
+    const kind = row.data.kind as SourceKind;
 
     // Decrypt the sealed URL; the AAD binds it to this exact row.
     const secret = await db
