@@ -49,6 +49,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"calendar_markers": {
+                  Row: {
+                    "created_at": string,"ends_at": string,"id": string,"kind": string,"source_uid": string,"starts_at": string,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_at": string,"id"?: string,"kind": string,"source_uid": string,"starts_at": string,"title": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_at"?: string,"id"?: string,"kind"?: string,"source_uid"?: string,"starts_at"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_markers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"calendar_source_secrets": {
                   Row: {
                     "auth_tag": string,"ciphertext": string,"created_at": string,"iv": string,"key_version": number,"source_id": string,"updated_at": string,"user_id": string
@@ -95,20 +115,110 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"courses": {
+                },"class_sessions": {
                   Row: {
-                    "archived_at": string | null,"code": string | null,"color": string,"created_at": string,"id": string,"moodle_url": string | null,"name": string,"raw_code": string | null,"updated_at": string,"user_id": string
+                    "cancelled": boolean,"course_id": string,"created_at": string,"ends_at": string,"id": string,"lecturer": string | null,"room": string | null,"session_type": string,"source_id": string,"source_uid": string,"starts_at": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"code"?: string | null,"color": string,"created_at"?: string,"id"?: string,"moodle_url"?: string | null,"name": string,"raw_code"?: string | null,"updated_at"?: string,"user_id": string
+                    "cancelled"?: boolean,"course_id": string,"created_at"?: string,"ends_at": string,"id"?: string,"lecturer"?: string | null,"room"?: string | null,"session_type"?: string,"source_id": string,"source_uid": string,"starts_at": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"code"?: string | null,"color"?: string,"created_at"?: string,"id"?: string,"moodle_url"?: string | null,"name"?: string,"raw_code"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "cancelled"?: boolean,"course_id"?: string,"created_at"?: string,"ends_at"?: string,"id"?: string,"lecturer"?: string | null,"room"?: string | null,"session_type"?: string,"source_id"?: string,"source_uid"?: string,"starts_at"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "class_sessions_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "class_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_sessions_user_id_source_id_fkey"
+      columns: ["user_id","source_id"]
+isOneToOne: false
+      referencedRelation: "calendar_sources"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"course_aliases": {
+                  Row: {
+                    "confirmed": boolean,"course_id": string,"created_at": string,"id": string,"name_key": string,"raw_name": string,"source": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed"?: boolean,"course_id": string,"created_at"?: string,"id"?: string,"name_key": string,"raw_name": string,"source": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "confirmed"?: boolean,"course_id"?: string,"created_at"?: string,"id"?: string,"name_key"?: string,"raw_name"?: string,"source"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "course_aliases_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "course_aliases_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"courses": {
+                  Row: {
+                    "archived_at": string | null,"code": string | null,"color": string,"created_at": string,"id": string,"moodle_url": string | null,"name": string,"raw_code": string | null,"term_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"code"?: string | null,"color": string,"created_at"?: string,"id"?: string,"moodle_url"?: string | null,"name": string,"raw_code"?: string | null,"term_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"code"?: string | null,"color"?: string,"created_at"?: string,"id"?: string,"moodle_url"?: string | null,"name"?: string,"raw_code"?: string | null,"term_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "courses_term_fkey"
+      columns: ["user_id","term_id"]
+isOneToOne: false
+      referencedRelation: "terms"
+      referencedColumns: ["user_id","id"]
+    },{
       foreignKeyName: "courses_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"exams": {
+                  Row: {
+                    "client_request_id": string | null,"course_id": string,"created_at": string,"ends_at": string | null,"id": string,"kind": string,"location": string | null,"missing_since": string | null,"moed": number | null,"registered": boolean | null,"source": string,"source_uid": string | null,"starts_at": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_request_id"?: string | null,"course_id": string,"created_at"?: string,"ends_at"?: string | null,"id"?: string,"kind": string,"location"?: string | null,"missing_since"?: string | null,"moed"?: number | null,"registered"?: boolean | null,"source": string,"source_uid"?: string | null,"starts_at": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"ends_at"?: string | null,"id"?: string,"kind"?: string,"location"?: string | null,"missing_since"?: string | null,"moed"?: number | null,"registered"?: boolean | null,"source"?: string,"source_uid"?: string | null,"starts_at"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exams_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "exams_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -155,6 +265,26 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"terms": {
+                  Row: {
+                    "created_at": string,"ends_on": string,"id": string,"label": string,"starts_on": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_on": string,"id"?: string,"label": string,"starts_on": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_on"?: string,"id"?: string,"label"?: string,"starts_on"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "terms_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -168,6 +298,12 @@ isOneToOne: false
 { Args: { "p_host_cap"?: number,"p_min_interval"?: string,"p_source_id": string }; Returns: {
               "consecutive_failures": number,"result": string,"user_id": string
             }[]
+                           },
+"confirm_course_separate":
+{ Args: { "p_course_id": string }; Returns: undefined
+                           },
+"merge_courses":
+{ Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
