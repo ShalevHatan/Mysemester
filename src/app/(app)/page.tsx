@@ -49,7 +49,7 @@ async function loadHome() {
     supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
     supabase
       .from('assignments')
-      .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at')
+      .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url')
       .is('removed_at', null)
       .neq('kind', 'quiz_open')
       .or(`status.in.(not_started,in_progress),due_at.gte."${sinceWeek}",done_at.gte."${sinceWeek}"`)

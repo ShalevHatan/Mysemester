@@ -10,6 +10,8 @@ export type IcalEvent = {
   end: string | null
   lastModified: string | null
   location: string
+  /** The URL property, trimmed; '' when absent. */
+  url: string
 }
 
 export class UnsupportedDateError extends Error {
@@ -162,6 +164,7 @@ function build(lines: Line[]): IcalEvent | null {
     summary: unescapeText(get('SUMMARY')?.value ?? ''),
     description: unescapeText(get('DESCRIPTION')?.value ?? ''),
     location: unescapeText(get('LOCATION')?.value ?? ''),
+    url: (get('URL')?.value ?? '').trim(),
     categories: lines
       .filter((l) => l.name === 'CATEGORIES')
       .flatMap((l) => splitList(l.value)),

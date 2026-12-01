@@ -40,7 +40,13 @@ describe('parseICal', () => {
       end: '2026-11-29T22:59:00.000Z',
       lastModified: '2026-11-25T18:00:28.000Z',
       location: '',
+      url: '',
     })
+  })
+
+  it('reads the URL property, trimmed', () => {
+    const [e] = parseICal(wrap('UID:1\r\nDTSTART:20261129T215900Z\r\nURL;VALUE=URI: https://x.example/a?b=1 '))
+    expect(e.url).toBe('https://x.example/a?b=1')
   })
 
   it('sets end and lastModified to null when absent', () => {

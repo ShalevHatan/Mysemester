@@ -93,6 +93,25 @@ describe('runSourceSync against local Supabase', () => {
     const runs = await admin.from('sync_runs').select('outcome, counts').eq('source_id', id);
     expect(runs.data).toEqual([{ outcome: 'success', counts: r.counts }]);
 
+    // Every item and every course carries a link into Moodle.
+    const links = await admin.from('assignments').select('source_uid, moodle_url').eq('user_id', user.id);
+    for (const a of links.data!) {
+      const eventId = a.source_uid!.split('@')[0];
+      expect(a.moodle_url).toMatch(
+        new RegExp(`^https://moodle27\\.braude\\.ac\\.il/calendar/view\\.php\\?view=day&time=\\d+#event_${eventId}$`),
+      );
+    }
+    const physics = await admin.from('courses').select('moodle_url').eq('user_id', user.id).eq('code', '61181').single();
+    expect(physics.data?.moodle_url).toBe(
+      `https://moodle27.braude.ac.il/course/view.php?name=${encodeURIComponent('פיזיקה להנדסת תכנה (2027_1_6_61181)')}`,
+    );
+    const unlinked = await admin
+      .from('courses')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .is('moodle_url', null);
+    expect(unlinked.count).toBe(0);
+
     const again = await runSourceSync(id, { fetchImpl: okFetch });
     expect(again.counts).toMatchObject({ added: 0, updated: 0 });
     expect(await count('assignments', user.id)).toBe(8);
