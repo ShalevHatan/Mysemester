@@ -24,7 +24,7 @@
 - כל הקוד ב־TypeScript בריפו אחד, עם Next.js ו־Supabase.
 - קריאות וכתיבות של משתמש עוברות בלקוח Supabase שמחובר כאותו משתמש, ולכן RLS נאכף בכל פעולה.
 - ‏pg_cron רץ כל 15 דקות וקורא, דרך pg_net, לנתיבי `/api/cron/*` המוגנים ב־`CRON_SECRET`.
-- מפתח service role משמש רק ב־`src/sync/`, ב־`/api/cron/*` ובמחיקת חשבון. כלל lint מסוג `no-restricted-imports` אוכף את זה.
+- מפתח service role משמש רק ב־`src/sync/`, ב־`/api/cron/*` ובמחיקת חשבון. כלל lint מסוג `no-restricted-syntax` אוסר קריאה של `process.env.SUPABASE_SECRET_KEY` מחוץ לתיקיות האלה. כלל `no-restricted-imports` למודול ה־admin client יתווסף בשלב 2, כשהמודול הזה ייווצר.
 
 נשקלו גם אפשרויות לפרויקט Supabase מתארח: השהיה של GetMitzvah-dev, ארגון נפרד בתוכנית Pro, ושיתוף פרויקט קיים. שיתוף נפסל, כי שתי האפליקציות היו חולקות טבלת משתמשים והגדרות כניסה. הבחירה בין שתי האחרות נדחתה.
 
