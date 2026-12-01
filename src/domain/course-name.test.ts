@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { normalizeCourseName, splitLecturer } from '@/domain/course-name'
 
@@ -33,5 +34,23 @@ describe('normalizeCourseName', () => {
   })
   it('unifies quotes', () => {
     expect(normalizeCourseName('ל’ ד״ר')).toBe('ל\' ד"ר')
+  })
+})
+
+// The one table of cases shared with the SQL twin, public.course_name_key: it lives in
+// the pgTAP test, between the $cases$ markers, and both sides must agree on every row.
+const SQL_TEST = new URL('../../supabase/tests/database/011_course_name_key.test.sql', import.meta.url)
+const SHARED = (() => {
+  const m = /\$cases\$(\[[\s\S]*?\])\$cases\$/.exec(readFileSync(SQL_TEST, 'utf8'))
+  if (!m) throw new Error('no $cases$ block in the pgTAP test')
+  return JSON.parse(m[1]) as [string, string][]
+})()
+
+describe('normalizeCourseName on the cases shared with course_name_key (SQL)', () => {
+  it('has the shared cases', () => {
+    expect(SHARED.length).toBeGreaterThanOrEqual(10)
+  })
+  it.each(SHARED.map(([input, key], i) => [i + 1, input, key] as const))('case %i', (_n, input, key) => {
+    expect(normalizeCourseName(input)).toBe(key)
   })
 })

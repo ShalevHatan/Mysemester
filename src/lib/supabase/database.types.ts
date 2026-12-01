@@ -305,6 +305,9 @@ isOneToOne: false
 "confirm_course_separate":
 { Args: { "p_course_id": string }; Returns: undefined
                            },
+"course_name_key":
+{ Args: { "p_name": string }; Returns: string
+                           },
 "merge_courses":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
