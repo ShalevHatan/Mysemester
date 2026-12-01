@@ -17,6 +17,23 @@ describe('PageHeader', () => {
     expect(html).toMatch(/^<header[^>]*><div[^>]*><h1/);
   });
 
+  it('sums up the week in one line under the title, each non-empty group linking to the tasks', () => {
+    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null, counts: { overdue: 2, today: 0, week: 3 } }));
+    expect(html.indexOf('הקורסים שלי')).toBeLessThan(html.indexOf('באיחור'));
+    expect(html).toMatch(/<a href="#tasks"[^>]*text-danger[^>]*>2 באיחור<\/a>/);
+    expect(html).toMatch(/<a href="#tasks"[^>]*>3 השבוע<\/a>/);
+    expect(html).not.toContain('היום');
+    expect(html.indexOf('באיחור')).toBeLessThan(html.indexOf('השבוע'));
+  });
+
+  it('says the week is clear when nothing is open, and shows no summary while loading', () => {
+    const clear = renderToStaticMarkup(createElement(PageHeader, { termLabel: null, counts: { overdue: 0, today: 0, week: 0 } }));
+    expect(clear).toContain('אין מטלות פתוחות השבוע');
+    expect(clear).not.toContain('href="#tasks"');
+    const loading = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
+    expect(loading).not.toContain('#tasks');
+  });
+
   it('shows the weekly planning link as not yet available', () => {
     const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
     expect(html).toMatch(/<a[^>]*aria-disabled="true"[^>]*>לתכנון השבוע \(בקרוב\)<\/a>/);

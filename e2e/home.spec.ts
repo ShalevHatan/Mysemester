@@ -54,6 +54,12 @@ test('the home shows the title, the three groups with their tags, and keeps quiz
   await signIn(page, student);
   await expect(page.getByRole('heading', { level: 1, name: 'הקורסים שלי' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'לתכנון השבוע (בקרוב)' })).toHaveAttribute('aria-disabled', 'true');
+  // The week in one line under the title, each count leading to the tasks card.
+  const overdueCount = page.getByRole('link', { name: '2 באיחור', exact: true });
+  await expect(overdueCount).toHaveAttribute('href', '#tasks');
+  await overdueCount.click();
+  await expect(page).toHaveURL(/#tasks$/);
+  await expect(card(page)).toBeInViewport();
 
   const overdue = group(page, 'באיחור');
   await expect(overdue.getByRole('listitem').filter({ hasText: items.overdue })).toContainText('באיחור');
@@ -138,7 +144,7 @@ test('Space on a done item unchecks it and focus stays in the list, never on <bo
   await saved(page);
 });
 
-test('the line under the header opens the "לפני שחיברת" list', async ({ page }) => {
+test('the note beside the tasks opens the "לפני שחיברת" list', async ({ page }) => {
   await signIn(page, student);
   const banner = page.getByText(/^לפני שחיברת: .* סמן מה כבר הגשת\.$/).first();
   await expect(banner).toBeVisible();
@@ -211,7 +217,7 @@ for (const width of [1280, 375]) {
       await expect(card(page)).toBeVisible();
       const exam = page.getByRole('region', { name: 'המבחן הקרוב' });
       await expect(exam).toBeVisible();
-      // Reading order follows the layout: a phone shows the exam first, a desktop the tasks.
+      // The tasks come first at every size, in reading order and on screen.
       const examFirst = await page.evaluate(() => {
         const regions = [...document.querySelectorAll('section[aria-labelledby]')].filter(
           (s) => (s as HTMLElement).offsetParent !== null,
@@ -219,7 +225,8 @@ for (const width of [1280, 375]) {
         const names = regions.map((s) => document.getElementById(s.getAttribute('aria-labelledby')!)?.textContent);
         return names.indexOf('המבחן הקרוב') < names.indexOf('מה על הפרק');
       });
-      expect(examFirst).toBe(width < 1024);
+      expect(examFirst).toBe(false);
+      await expect(card(page).getByRole('listitem').first()).toBeInViewport();
       await settled(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 

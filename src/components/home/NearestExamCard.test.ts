@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { NearestExamCard, daysText } from './NearestExamCard';
+import { NearestExamCard, NearestExamLine, daysText } from './NearestExamCard';
 import type { UpcomingExam } from './UpcomingExams';
 
 // Tuesday 1.12.2026, 14:00 in Jerusalem.
@@ -53,6 +53,17 @@ describe('NearestExamCard', () => {
     expect(html.indexOf('פיזיקה')).toBeLessThan(html.indexOf('כריית נתונים'));
   });
 
+  it('keeps the countdown at card-title size more than a week out', () => {
+    const html = render([exam()]);
+    expect(html).not.toContain('text-hero');
+    expect(html).toMatch(/<p class="text-card[^"]*">בעוד 17 ימים<\/p>/);
+  });
+
+  it('shows the countdown large within a week', () => {
+    const html = render([exam({ starts_at: '2026-12-08T07:00:00Z' })]);
+    expect(html).toMatch(/text-hero[^>]*>7</);
+  });
+
   it('says "היום" for an exam today', () => {
     const html = render([exam({ starts_at: '2026-12-01T15:00:00Z' })]);
     expect(html).toMatch(/text-hero[^>]*>היום</);
@@ -100,5 +111,27 @@ describe('NearestExamCard', () => {
     const html = render([], { loadFailed: true });
     expect(html).toContain('role="alert"');
     expect(html).toContain('לא הצלחנו לטעון את המבחנים.');
+  });
+});
+
+describe('NearestExamLine', () => {
+  const line = (exams: UpcomingExam[], loadFailed = false) =>
+    renderToStaticMarkup(createElement(NearestExamLine, { exams, courses, loadFailed, now: NOW }));
+  const text = (html: string) => html.replace(/<[^>]+>/g, '');
+
+  it('names the nearest exam and its distance in one line linking to the card', () => {
+    const html = line([exam()]);
+    expect(html).toMatch(/^<a href="#nearest-exam"/);
+    expect(text(html)).toBe('מבחן קרוב: כריית נתונים ומערכות לומדות בעוד 17 ימים');
+  });
+
+  it('says "מחר" and "היום" without "בעוד"', () => {
+    expect(text(line([exam({ starts_at: '2026-12-02T07:00:00Z' })]))).toContain('לומדות מחר');
+    expect(text(line([exam({ starts_at: '2026-12-01T15:00:00Z' })]))).toContain('לומדות היום');
+  });
+
+  it('renders nothing without an upcoming exam or when exams failed to load', () => {
+    expect(line([])).toBe('');
+    expect(line([exam()], true)).toBe('');
   });
 });
