@@ -1,0 +1,64 @@
+// No Vitest imports on purpose: Playwright global setup (Task 5) loads this file too.
+import { randomBytes, randomUUID } from 'node:crypto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/supabase/database.types';
+
+const NO_SESSION = { persistSession: false, autoRefreshToken: false } as const;
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(
+      `Missing ${name}. Start local Supabase and write .env.local: npx supabase start && npm run db:env`,
+    );
+  }
+  return value;
+}
+
+function url(): string {
+  return requireEnv('NEXT_PUBLIC_SUPABASE_URL');
+}
+
+function adminClient(): SupabaseClient<Database> {
+  return createClient<Database>(url(), requireEnv('SUPABASE_SECRET_KEY'), { auth: NO_SESSION });
+}
+
+export type TestUser = {
+  id: string;
+  email: string;
+  password: string;
+  client: SupabaseClient<Database>;
+};
+
+/** An unauthenticated client using the publishable key. */
+export function createAnonClient(): SupabaseClient<Database> {
+  return createClient<Database>(url(), requireEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'), {
+    auth: NO_SESSION,
+  });
+}
+
+export async function createTestUser(label: string): Promise<TestUser> {
+  const safeLabel = label.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+  const email = `rls-${safeLabel}-${randomBytes(6).toString('hex')}@example.test`;
+  const password = randomUUID();
+
+  const { data, error } = await adminClient().auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (error || !data.user) throw new Error(`createTestUser failed: ${error?.message ?? 'no user'}`);
+
+  const client = createAnonClient();
+  const signIn = await client.auth.signInWithPassword({ email, password });
+  if (signIn.error) {
+    await deleteTestUser(data.user.id);
+    throw new Error(`test user sign-in failed: ${signIn.error.message}`);
+  }
+  return { id: data.user.id, email, password, client };
+}
+
+export async function deleteTestUser(id: string): Promise<void> {
+  const { error } = await adminClient().auth.admin.deleteUser(id);
+  if (error) throw new Error(`deleteTestUser failed: ${error.message}`);
+}

@@ -1,0 +1,10 @@
+export type NavItem = { label: string; href: string; available: boolean };
+
+export const NAV_ITEMS: ReadonlyArray<NavItem> = [
+  { label: "לוח בקרה", href: "/", available: true },
+  { label: "קורסים", href: "/courses", available: false },
+  { label: "מטלות", href: "/assignments", available: false },
+  { label: "מבחנים", href: "/exams", available: false },
+  { label: "דוחות", href: "/reports", available: false },
+  { label: "פעילות אחרונה", href: "/activity", available: false },
+];
