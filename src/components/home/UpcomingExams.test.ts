@@ -120,6 +120,45 @@ describe('UpcomingExams', () => {
     expect(html).toMatch(/מועד א׳ <span[^>]*>לא רשום<\/span> <span[^>]*>לא הופיע בייצוא האחרון<\/span>/);
   });
 
+  describe('Yedion freshness', () => {
+    const withSource = (source: { lastSuccessAt: string | null; lastErrorCode: string | null } | null, exams = [exam()]) =>
+      renderToStaticMarkup(createElement(UpcomingExams, { exams, courses, loadFailed: false, source, now: NOW }));
+
+    it('shows when the Yedion last synced, fresh', () => {
+      const html = withSource({ lastSuccessAt: '2026-12-01T11:00:00Z', lastErrorCode: null });
+      expect(html).toContain('עודכן לאחרונה: שלישי 1.12, 13:00');
+      expect(html).not.toContain('המידע עשוי להיות מיושן');
+    });
+
+    it('says the data may be out of date when stale or failing', () => {
+      expect(withSource({ lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorCode: null })).toContain(
+        'המידע עשוי להיות מיושן',
+      );
+      expect(withSource({ lastSuccessAt: '2026-12-01T11:00:00Z', lastErrorCode: 'network' })).toContain(
+        'המידע עשוי להיות מיושן',
+      );
+    });
+
+    it('says the Yedion never synced', () => {
+      const html = withSource({ lastSuccessAt: null, lastErrorCode: null });
+      expect(html).toContain('עדיין לא סונכרן');
+      expect(html).toContain('המידע עשוי להיות מיושן');
+    });
+
+    it('keeps the section, with its freshness, when there are no upcoming exams', () => {
+      const html = withSource({ lastSuccessAt: '2026-12-01T11:00:00Z', lastErrorCode: null }, []);
+      expect(html).toContain('מבחנים קרובים');
+      expect(html).toContain('עודכן לאחרונה:');
+      expect(html).toContain('אין מבחנים ב־60 הימים הקרובים.');
+    });
+
+    it('shows no freshness line without a Yedion source', () => {
+      const html = withSource(null);
+      expect(html).not.toContain('עודכן לאחרונה');
+      expect(html).not.toContain('עדיין לא סונכרן');
+    });
+  });
+
   it('shows a load failure as an alert', () => {
     const html = renderToStaticMarkup(
       createElement(UpcomingExams, { exams: [], courses, loadFailed: true, now: NOW }),

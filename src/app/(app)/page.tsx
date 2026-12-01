@@ -10,14 +10,17 @@ async function Items() {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const range = examWindow();
-  const [source, courses, items, exams] = await Promise.all([
+  const firstSource = (kind: 'moodle' | 'yedion') =>
     supabase
       .from('calendar_sources')
       .select('last_success_at, last_error_code')
-      .eq('kind', 'moodle')
+      .eq('kind', kind)
       .order('created_at', { ascending: true })
       .limit(1)
-      .maybeSingle(),
+      .maybeSingle();
+  const [source, yedion, courses, items, exams] = await Promise.all([
+    firstSource('moodle'),
+    firstSource('yedion'),
     supabase.from('courses').select('id, name, color').order('name'),
     supabase
       .from('assignments')
@@ -37,7 +40,16 @@ async function Items() {
 
   return (
     <div className="flex flex-col gap-8">
-      <UpcomingExams exams={exams.data ?? []} courses={courses.data ?? []} loadFailed={Boolean(exams.error)} />
+      <UpcomingExams
+        exams={exams.data ?? []}
+        courses={courses.data ?? []}
+        loadFailed={Boolean(exams.error || yedion.error)}
+        source={
+          yedion.data
+            ? { lastSuccessAt: yedion.data.last_success_at, lastErrorCode: yedion.data.last_error_code }
+            : null
+        }
+      />
       <HomeList
       loadFailed={Boolean(source.error || courses.error || items.error)}
       source={

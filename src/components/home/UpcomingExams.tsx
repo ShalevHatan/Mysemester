@@ -1,4 +1,5 @@
 import { formatDue } from '@/domain/format-due';
+import { isStale } from '@/lib/sync/freshness';
 
 export type UpcomingExam = {
   id: string;
@@ -16,6 +17,8 @@ export type UpcomingExamsProps = {
   courses: UpcomingExamCourse[];
   /** The exams query failed: say so instead of hiding the section. */
   loadFailed: boolean;
+  /** The Yedion source the exams come from, or null/undefined when none is connected. */
+  source?: { lastSuccessAt: string | null; lastErrorCode: string | null } | null;
   /** For tests; defaults to the current time. */
   now?: number;
 };
@@ -68,7 +71,7 @@ export function upcomingExams(exams: UpcomingExam[], now: number = Date.now()): 
     .toSorted((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 
-export function UpcomingExams({ exams, courses, loadFailed, now }: UpcomingExamsProps) {
+export function UpcomingExams({ exams, courses, loadFailed, source, now }: UpcomingExamsProps) {
   if (loadFailed) {
     return (
       <p role="alert" className="text-accent">
@@ -77,7 +80,8 @@ export function UpcomingExams({ exams, courses, loadFailed, now }: UpcomingExams
     );
   }
   const list = upcomingExams(exams, now);
-  if (list.length === 0) return null;
+  // With a Yedion source the section stays, so its freshness is always visible.
+  if (list.length === 0 && !source) return null;
   const names = new Map(courses.map((c) => [c.id, c.name]));
 
   return (
@@ -85,6 +89,15 @@ export function UpcomingExams({ exams, courses, loadFailed, now }: UpcomingExams
       <h2 id="upcoming-exams-title" className="text-lg font-semibold">
         מבחנים קרובים
       </h2>
+      {source ? (
+        <p className="text-sm text-text-muted">
+          {source.lastSuccessAt ? `עודכן לאחרונה: ${formatDue(source.lastSuccessAt)}` : 'עדיין לא סונכרן'}
+          {isStale(source.lastSuccessAt, source.lastErrorCode, now) ? (
+            <span className="font-medium text-foreground"> · המידע עשוי להיות מיושן</span>
+          ) : null}
+        </p>
+      ) : null}
+      {list.length === 0 ? <p className="text-text-muted">אין מבחנים ב־60 הימים הקרובים.</p> : null}
       <ul className="divide-y divide-neutral-200">
         {list.map((e) => (
           <li key={e.id} className="flex flex-col gap-0.5 py-2">

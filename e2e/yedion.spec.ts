@@ -103,6 +103,8 @@ test('home lists upcoming exams with an unset location and the not-registered ta
   await signIn(page, userC);
   const exams = page.getByRole('region', { name: 'מבחנים קרובים' });
   await expect(exams).toBeVisible();
+  // The Yedion's own freshness, separate from Moodle's line on the list below.
+  await expect(exams.getByText('עודכן לאחרונה:')).toBeVisible();
   const midterm2 = exams.getByRole('listitem').filter({ hasText: 'בוחן אמצע — מועד ב׳' });
   await expect(midterm2).toContainText('כריית נתונים ומערכות לומדות');
   await expect(midterm2).toContainText('מיקום טרם נקבע');
