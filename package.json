@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:test": "node scripts/with-test-env.mjs next build",
+    "build:test": "NEXT_DIST_DIR=.next-test node scripts/with-test-env.mjs next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

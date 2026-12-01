@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { loadTestEnv } from './tests/test-env.mjs';
 
 export default defineConfig({
   resolve: {
@@ -25,9 +24,9 @@ export default defineConfig({
           // One file at a time: the per-host sync cap and the cron batch see every
           // source in the shared local database, so parallel files would interfere.
           fileParallelism: false,
-          // Only this project reads .env.test (the separate test stack, never .env.local);
-          // unit tests stay independent of it.
-          env: loadTestEnv(),
+          // Only this project loads .env.test (the separate test stack, never .env.local), in
+          // its setup file, so unit tests and their CI job never need it.
+          setupFiles: ['./tests/integration/setup-env.ts'],
         },
       },
     ],

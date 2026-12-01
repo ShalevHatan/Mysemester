@@ -18,7 +18,7 @@ const TARGETS = {
   test: {
     file: ".env.test",
     statusArgs: ["--workdir", "supabase-test"],
-    siteUrl: "http://localhost:3100",
+    siteUrl: "http://localhost:3300",
     start: "npm run db:test:start",
     rerun: "npm run db:test:env",
   },

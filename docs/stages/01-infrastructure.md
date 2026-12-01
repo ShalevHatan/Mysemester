@@ -97,11 +97,11 @@ Docker נדרש. המחבר משתמש ב־OrbStack.
 
 בשלב 4a התברר שהרצת אימות עם `supabase db reset` על ה־stack המקומי מחקה את הנתונים האמיתיים של המפתח: הכניסה עם Google וחיבורי Moodle והידיעון. מאז כל טסט פונה ל־stack שני בלבד.
 
-- ‏`supabase-test/supabase/config.jsonc` הוא עותק של `supabase/config.jsonc`. ההבדלים: `project_id = "Mysemester-test"`, פורטים 55321 (API), ‏55322 (db), ‏55320 (shadow), ‏55324 (דואר), Studio כבוי, וכתובות האתר על 3100. שאר ההגדרות, כולל כניסה עם סיסמה, זהות, ויש לשמור אותן מסונכרנות.
+- ‏`supabase-test/supabase/config.jsonc` הוא עותק של `supabase/config.jsonc`. ההבדלים: `project_id = "Mysemester-test"`, פורטים 55321 (API), ‏55322 (db), ‏55320 (shadow), ‏55324 (דואר), Studio כבוי, וכתובות האתר על 3300. שאר ההגדרות, כולל כניסה עם סיסמה, זהות, ויש לשמור אותן מסונכרנות.
 - ‏`migrations` ו־`tests` שם הם symlinks אל `supabase/`. ה־CLI עוקב אחריהם (`db:test:start` מריץ את כל ה־migrations, ו־`test:db` מוצא את קבצי ה־pgTAP).
-- ‏`npm run db:test:env` כותב `.env.test` עם `NEXT_PUBLIC_SITE_URL=http://localhost:3100` ועם `ICAL_TOKEN_KEY` ו־`CRON_SECRET` משלו. הוא לא קורא ולא כותב את `.env.local`.
-- ‏`tests/test-env.mjs` טוען את `.env.test` לפרויקט האינטגרציה של Vitest, ל־Playwright ול־global setup/teardown. הוא זורק שגיאה אם כתובת ה־Supabase מצביעה על פורט של stack הפיתוח (54321 או 54322).
-- ‏Playwright מעלה `next dev -p 3100` (ב־CI: ‏`next start -p 3100` אחרי `npm run build:test`). השרת מקבל את משתני `.env.test` מהסביבה, ו־Next נותן להם עדיפות על פני `.env.local` שהוא קורא מהדיסק. ‏`NEXT_DIST_DIR=.next-test` נותן לו תיקיית בנייה ו־lockfile משלו, כך ש־`npm run dev` בפורט 3000 ממשיך לרוץ. ‏`reuseExistingServer: false`, כדי לא להיצמד לשרת אחר שכבר יושב על הפורט. ‏`E2E_PORT` מחליף את הפורט כש־3100 תפוס, וגם מעביר אליו את `NEXT_PUBLIC_SITE_URL`.
+- ‏`npm run db:test:env` כותב `.env.test` עם `NEXT_PUBLIC_SITE_URL=http://localhost:3300` ועם `ICAL_TOKEN_KEY` ו־`CRON_SECRET` משלו. הוא לא קורא ולא כותב את `.env.local`.
+- ‏`tests/test-env.mjs` טוען את `.env.test` לפרויקט האינטגרציה של Vitest, ל־Playwright ול־global setup/teardown. הבדיקה נכשלת בצד הבטוח: אם `NEXT_PUBLIC_SUPABASE_URL` חסר, או שאינו `localhost`/`127.0.0.1` בפורט 55321, הוא זורק שגיאה. Vitest טוען אותו רק בפרויקט האינטגרציה (`tests/integration/setup-env.ts`), כך שטסטי היחידה לא צריכים את `.env.test`.
+- ‏Playwright מעלה `next dev -p 3300` (ב־CI: ‏`next start -p 3300` אחרי `npm run build:test`, שבונה לתוך `.next-test` ולא דורס את `.next` של המפתח). השרת מקבל את משתני `.env.test` מהסביבה, ו־Next נותן להם עדיפות על פני `.env.local` שהוא קורא מהדיסק. אם ב־`.env.local` יש מפתח שחסר ב־`.env.test`, ‏`playwright.config.ts` נעצר מיד ומדפיס את שמות המפתחות בלבד, כדי ש־Next לא ישלים ערך של הפיתוח. ‏`NEXT_DIST_DIR=.next-test` נותן לו תיקיית בנייה ו־lockfile משלו, כך ש־`npm run dev` בפורט 3000 ממשיך לרוץ. ‏`reuseExistingServer: false`, כדי לא להיצמד לשרת אחר שכבר יושב על הפורט. ‏`E2E_PORT` מחליף את הפורט כש־3300 תפוס, וגם מעביר אליו את `NEXT_PUBLIC_SITE_URL`.
 - ‏pgTAP ‏007 (תזמון הסנכרון) לא צריך זרע ב־Vault: הטסט בודק את ה־job ואת `trigger_sync` כשה־Vault ריק.
 - ב־CI יש stack אחד, והוא מופעל באותם סקריפטים (`db:test:start`, ‏`db:test:env`, ‏`build:test`).
 

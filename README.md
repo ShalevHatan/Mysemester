@@ -32,7 +32,7 @@ npm run db:test:env     # כותב .env.test עם מפתחות וסודות מש
 npm run test:db && npm run test:integration && npm run test:e2e
 ```
 
-‏`npm run test:e2e` מעלה שרת Next משלו בפורט 3100, עם הסביבה של `.env.test` ותיקיית בנייה נפרדת (`.next-test`), כך שהוא רץ לצד `npm run dev` בפורט 3000. אם 3100 תפוס, `E2E_PORT=3110 npm run test:e2e`. ‏`npm run db:test:reset` מאפס רק את מסד הבדיקות. לעולם לא מריצים `supabase db reset` על stack הפיתוח. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
+‏`npm run test:e2e` מעלה שרת Next משלו בפורט 3300, עם הסביבה של `.env.test` ותיקיית בנייה נפרדת (`.next-test`), כך שהוא רץ לצד `npm run dev` בפורט 3000. אם 3300 תפוס, `E2E_PORT=3310 npm run test:e2e`. ‏`npm run db:test:reset` מאפס רק את מסד הבדיקות. לעולם לא מריצים `supabase db reset` על stack הפיתוח. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
 
 כניסה עם Google דורשת OAuth client משלך. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
 
@@ -48,13 +48,13 @@ npm run test:db && npm run test:integration && npm run test:e2e
 | `npm test` | טסטי יחידה (Vitest, פרויקט `unit`) |
 | `npm run test:integration` | טסטי אינטגרציה מול stack הבדיקות (Vitest, פרויקט `integration`, ‏`.env.test`) |
 | `npm run test:db` | טסטי pgTAP על מסד הבדיקות (`supabase test db --workdir supabase-test`) |
-| `npm run test:e2e` | טסטי דפדפן עם Playwright, מול שרת בפורט 3100 ו־stack הבדיקות |
+| `npm run test:e2e` | טסטי דפדפן עם Playwright, מול שרת בפורט 3300 ו־stack הבדיקות |
 | `npm run db:env` | כתיבת כתובת ומפתחות ה־Supabase המקומי ל־`.env.local` |
 | `npm run db:test:start` | הפעלת stack הבדיקות הנפרד (`Mysemester-test`, פורטים 55320–55324) |
 | `npm run db:test:env` | כתיבת `.env.test` מ־stack הבדיקות |
 | `npm run db:test:reset` | איפוס מסד הבדיקות בלבד |
 | `npm run db:test:stop` | עצירת stack הבדיקות |
-| `npm run build:test` | בנייה עם הסביבה של `.env.test` (ב־CI, לפני `test:e2e`) |
+| `npm run build:test` | בנייה עם הסביבה של `.env.test` לתוך `.next-test` (ב־CI, לפני `test:e2e`) |
 | `npm run db:types` | יצירת `src/lib/supabase/database.types.ts` מהסכמה המקומית |
 
 ## תיעוד
