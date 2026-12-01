@@ -1,0 +1,70 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readUsers, type Credentials } from './credentials';
+
+const { a: userA, b: userB } = readUsers();
+
+async function signIn(page: Page, user: Credentials) {
+  await page.goto('/login');
+  await page.getByLabel('מייל').fill(user.email);
+  await page.getByLabel('סיסמה').fill(user.password);
+  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
+  await expect(page).toHaveURL('/');
+}
+
+test('an anonymous visit to / lands on /login', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('login page is Hebrew RTL with a skip link and a Google button', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.locator('html[lang=he][dir=rtl]')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'דלג לתוכן' })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'כניסה עם Google' })).toBeVisible();
+});
+
+test('a student signs in and sees their email isolated in bdi', async ({ page }) => {
+  await signIn(page, userA);
+  await expect(page.locator('bdi', { hasText: userA.email })).toBeVisible();
+});
+
+test('switching accounts shows only the second account', async ({ page }) => {
+  await signIn(page, userA);
+  await page.getByRole('button', { name: 'יציאה' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn(page, userB);
+  await expect(page.locator('bdi', { hasText: userB.email })).toBeVisible();
+  await expect(page.getByText(userA.email)).toHaveCount(0);
+});
+
+test('clearing cookies on a protected page returns to /login', async ({ page, context }) => {
+  await signIn(page, userA);
+  await context.clearCookies();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test.describe('mobile', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('on a 375px viewport the nav is behind a toggle', async ({ page }) => {
+    await signIn(page, userA);
+    const toggle = page.getByRole('button', { name: 'תפריט' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+  });
+});
+
+test('login and home have no axe violations', async ({ page }) => {
+  await page.goto('/login');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await signIn(page, userA);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

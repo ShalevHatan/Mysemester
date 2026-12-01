@@ -17,7 +17,7 @@ async function LoginError({ searchParams }: { searchParams: PageProps<'/login'>[
 
 export default function LoginPage(props: PageProps<'/login'>) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-16">
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-16">
       <h1 className="text-2xl font-semibold">הסמסטר שלי</h1>
       <Suspense fallback={null}>
         <LoginError searchParams={props.searchParams} />
@@ -25,7 +25,7 @@ export default function LoginPage(props: PageProps<'/login'>) {
       <form action={signInWithGoogle}>
         <button
           type="submit"
-          className="min-h-11 w-full rounded-md border border-neutral-900 px-4 font-medium"
+          className="pressable min-h-11 w-full rounded-md border border-neutral-900 px-4 font-medium"
         >
           כניסה עם Google
         </button>

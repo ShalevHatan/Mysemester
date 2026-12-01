@@ -40,7 +40,7 @@ export function PasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 rounded-md border border-neutral-900 px-4 font-medium disabled:opacity-60"
+        className="pressable min-h-11 rounded-md border border-neutral-900 px-4 font-medium disabled:opacity-60"
       >
         כניסה
       </button>
