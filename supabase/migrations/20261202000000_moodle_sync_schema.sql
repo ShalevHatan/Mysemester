@@ -170,7 +170,37 @@ create policy calendar_source_secrets_update_own on public.calendar_source_secre
 create policy calendar_source_secrets_delete_own on public.calendar_source_secrets for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- Defense in depth: on PG17, RLS with no select policy already returns 0 rows
+-- (WHERE and RETURNING also need a select policy). Revoking the privilege turns
+-- an accidental future select policy into a loud 42501 instead of a leak.
 revoke select on public.calendar_source_secrets from authenticated;
+
+-- Because of the above, a user session cannot upsert, or update/delete with
+-- WHERE, on secrets. This definer RPC is the supported "insert or replace".
+create function public.put_source_secret(
+  p_source_id uuid, p_ciphertext text, p_iv text, p_auth_tag text, p_key_version int
+) returns void
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (
+    select 1 from public.calendar_sources
+    where id = p_source_id and user_id = (select auth.uid())
+  ) then
+    raise exception 'source not found' using errcode = '42501';
+  end if;
+
+  insert into public.calendar_source_secrets (source_id, user_id, ciphertext, iv, auth_tag, key_version)
+  values (p_source_id, (select auth.uid()), p_ciphertext, p_iv, p_auth_tag, p_key_version)
+  on conflict (source_id) do update set
+    ciphertext = excluded.ciphertext,
+    iv = excluded.iv,
+    auth_tag = excluded.auth_tag,
+    key_version = excluded.key_version,
+    updated_at = now();
+end;
+$$;
+revoke execute on function public.put_source_secret(uuid, text, text, text, int) from public, anon;
+grant execute on function public.put_source_secret(uuid, text, text, text, int) to authenticated;
 
 -- sync_runs: read-only for clients; written by the service role only
 create policy sync_runs_select_own on public.sync_runs for select to authenticated
