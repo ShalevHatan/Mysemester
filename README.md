@@ -22,6 +22,18 @@ npm run dev
 
 חיבור Moodle: אחרי הכניסה, `/settings/sources`. הסנכרון המתוזמן לא עושה כלום מקומית כל עוד ה־Vault ריק.
 
+## בדיקות רצות על מסד נפרד
+
+הטסטים לא נוגעים ב־Supabase של הפיתוח (פורטים 54321–54323, `.env.local`). הם רצים על stack שני, `Mysemester-test`, בפורטים 55320–55324, עם `.env.test` משלו:
+
+```bash
+npm run db:test:start   # supabase-test/: עותק של התצורה, migrations ו־tests דרך symlink
+npm run db:test:env     # כותב .env.test עם מפתחות וסודות משלו; לא נוגע ב־.env.local
+npm run test:db && npm run test:integration && npm run test:e2e
+```
+
+‏`npm run test:e2e` מעלה שרת Next משלו בפורט 3100, עם הסביבה של `.env.test` ותיקיית בנייה נפרדת (`.next-test`), כך שהוא רץ לצד `npm run dev` בפורט 3000. אם 3100 תפוס, `E2E_PORT=3110 npm run test:e2e`. ‏`npm run db:test:reset` מאפס רק את מסד הבדיקות. לעולם לא מריצים `supabase db reset` על stack הפיתוח. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
+
 כניסה עם Google דורשת OAuth client משלך. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
 
 ## סקריפטים
@@ -34,10 +46,15 @@ npm run dev
 | `npm run lint` | ESLint על כל הפרויקט |
 | `npm run typecheck` | יצירת טיפוסי Next ואז `tsc --noEmit` |
 | `npm test` | טסטי יחידה (Vitest, פרויקט `unit`) |
-| `npm run test:integration` | טסטי אינטגרציה מול ה־Supabase המקומי (Vitest, פרויקט `integration`) |
-| `npm run test:db` | טסטי pgTAP על מסד הנתונים (`supabase test db`) |
-| `npm run test:e2e` | טסטי דפדפן עם Playwright |
+| `npm run test:integration` | טסטי אינטגרציה מול stack הבדיקות (Vitest, פרויקט `integration`, ‏`.env.test`) |
+| `npm run test:db` | טסטי pgTAP על מסד הבדיקות (`supabase test db --workdir supabase-test`) |
+| `npm run test:e2e` | טסטי דפדפן עם Playwright, מול שרת בפורט 3100 ו־stack הבדיקות |
 | `npm run db:env` | כתיבת כתובת ומפתחות ה־Supabase המקומי ל־`.env.local` |
+| `npm run db:test:start` | הפעלת stack הבדיקות הנפרד (`Mysemester-test`, פורטים 55320–55324) |
+| `npm run db:test:env` | כתיבת `.env.test` מ־stack הבדיקות |
+| `npm run db:test:reset` | איפוס מסד הבדיקות בלבד |
+| `npm run db:test:stop` | עצירת stack הבדיקות |
+| `npm run build:test` | בנייה עם הסביבה של `.env.test` (ב־CI, לפני `test:e2e`) |
 | `npm run db:types` | יצירת `src/lib/supabase/database.types.ts` מהסכמה המקומית |
 
 ## תיעוד

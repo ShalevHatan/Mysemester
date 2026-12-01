@@ -5,14 +5,19 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:test": "node scripts/with-test-env.mjs next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "db:env": "node scripts/local-env.mjs",
+    "db:test:start": "supabase start --workdir supabase-test -x studio,imgproxy,vector,logflare,edge-runtime,supavisor",
+    "db:test:stop": "supabase stop --workdir supabase-test",
+    "db:test:reset": "supabase db reset --workdir supabase-test",
+    "db:test:env": "node scripts/local-env.mjs --target test",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
-    "test:db": "supabase test db",
+    "test:db": "supabase test db --workdir supabase-test",
     "test:e2e": "playwright test"
   },
   "dependencies": {

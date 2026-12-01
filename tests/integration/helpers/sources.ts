@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 function requireEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`Missing ${name}. Run: npx supabase start && npm run db:env`);
+  if (!value) throw new Error(`Missing ${name}. Run: npm run db:test:start && npm run db:test:env`);
   return value;
 }
 

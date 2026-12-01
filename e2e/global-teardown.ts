@@ -1,10 +1,11 @@
 import { existsSync, rmSync } from 'node:fs';
 import { deleteTestUser } from '../tests/integration/helpers/users';
+import { applyTestEnv } from '../tests/test-env.mjs';
 import { CREDENTIALS_PATH, readUsers } from './credentials';
 
 export default async function globalTeardown() {
   if (!existsSync(CREDENTIALS_PATH)) return;
-  if (existsSync('.env.local')) process.loadEnvFile('.env.local');
+  applyTestEnv();
 
   const { a, b, c } = readUsers();
   try {

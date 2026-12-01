@@ -42,13 +42,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Start local Supabase
-        run: npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
+      # The same separate test stack and .env.test that local runs use (supabase-test/).
+      - name: Start the local Supabase test stack
+        run: npm run db:test:start
       - run: npm run test:db
-      - run: npm run db:env
+      - run: npm run db:test:env
       - run: npm run test:integration
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      # NEXT_PUBLIC_* values are inlined at build time, so the build reads .env.test.
+      - run: npm run build:test
       - name: Playwright e2e
         run: npm run test:e2e
         env:
