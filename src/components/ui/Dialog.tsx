@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from './Button';
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -22,7 +22,9 @@ export type DialogProps = {
  */
 export function Dialog({ open, onOpenChange, title, description, instant = false, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
+  const pressStartedOnScrim = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -32,9 +34,23 @@ export function Dialog({ open, onOpenChange, title, description, instant = false
     if (open && !dialog.open) {
       returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
+      // Start on the first field of the body; the close button only when the body has none.
+      const body = bodyRef.current;
+      if (body && !body.contains(document.activeElement)) body.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    // The page behind a modal does not scroll.
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = previous;
+    };
   }, [open]);
 
   useEffect(() => {
@@ -51,9 +67,16 @@ export function Dialog({ open, onOpenChange, title, description, instant = false
     return () => dialog.removeEventListener('close', onClose);
   }, [onOpenChange]);
 
+  // The dialog box has no padding of its own, so the element itself is the scrim. A press must
+  // start and end there: a drag from inside the dialog (e.g. selecting text) never closes it.
+  const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => {
+    pressStartedOnScrim.current = event.target === event.currentTarget;
+  };
+
   const onScrimClick = (event: MouseEvent<HTMLDialogElement>) => {
-    // The dialog box has no padding of its own, so a click on the element itself is the scrim.
-    if (event.target === event.currentTarget) event.currentTarget.close();
+    const startedOnScrim = pressStartedOnScrim.current;
+    pressStartedOnScrim.current = false;
+    if (startedOnScrim && event.target === event.currentTarget) event.currentTarget.close();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
@@ -77,6 +100,7 @@ export function Dialog({ open, onOpenChange, title, description, instant = false
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       data-instant={instant ? '' : undefined}
+      onPointerDown={onPointerDown}
       onClick={onScrimClick}
       onKeyDown={onKeyDown}
       className="ui-dialog m-auto w-[calc(100%-2rem)] max-w-lg overflow-visible rounded-2xl bg-white p-0 text-foreground shadow-[0_24px_64px_rgba(16,40,48,0.24)] max-md:mb-0 max-md:w-full max-md:max-w-full max-md:rounded-b-none"
@@ -97,7 +121,9 @@ export function Dialog({ open, onOpenChange, title, description, instant = false
             <span aria-hidden="true">×</span>
           </Button>
         </div>
-        {children}
+        <div ref={bodyRef} className="flex flex-col gap-4">
+          {children}
+        </div>
       </div>
     </dialog>
   );

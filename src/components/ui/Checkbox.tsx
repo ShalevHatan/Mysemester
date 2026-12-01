@@ -36,7 +36,7 @@ export function Checkbox({ checked, label, hideLabel = false, disabled = false, 
     >
       <span
         aria-hidden="true"
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-md border-[1.5px] border-control-border bg-white group-aria-checked:border-accent group-aria-checked:bg-accent"
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-md border-[1.5px] border-checkbox-border bg-white group-aria-checked:border-accent group-aria-checked:bg-accent"
       >
         <svg viewBox="0 0 20 20" className="ui-check size-4 text-white" fill="none">
           <path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />

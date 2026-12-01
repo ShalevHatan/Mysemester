@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = join(import.meta.dirname, '..', '..', '..');
+const css = readFileSync(join(root, 'src', 'app', 'globals.css'), 'utf8');
+const checkbox = readFileSync(join(import.meta.dirname, 'Checkbox.tsx'), 'utf8');
+
+const token = (name: string) => {
+  const match = css.match(new RegExp(`--${name}:\\s*([^;]+);`));
+  if (!match) throw new Error(`missing token --${name}`);
+  return match[1].trim();
+};
+
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const ms = (value: string) => Number(value.replace('ms', ''));
+
+describe('design tokens', () => {
+  it('outlines the unchecked checkbox at 3:1 or more (WCAG 1.4.11) on white and on the card material', () => {
+    expect(checkbox).toContain('border-checkbox-border');
+    const border = token('color-checkbox-border');
+    expect(contrast(border, '#ffffff')).toBeGreaterThanOrEqual(3);
+    // The card material at its lightest-tinted point: 72% white over the gradient's #e3f2ee stop.
+    expect(contrast(border, '#f8fcfb')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('enters the phone sheet in --dur-sheet and leaves it faster', () => {
+    const phone = css.slice(css.indexOf('@media (max-width: 767px)'));
+    expect(phone).toMatch(/\.ui-dialog\[open\]\s*\{[^}]*transition-duration:\s*var\(--dur-sheet\)/);
+    expect(phone).toMatch(/\.ui-dialog\s*\{[^}]*transform var\(--dur-sheet-exit\)/);
+    expect(ms(token('dur-sheet'))).toBe(300);
+    expect(ms(token('dur-sheet-exit'))).toBeLessThan(ms(token('dur-sheet')));
+  });
+});

@@ -28,6 +28,7 @@
   --dur-sheet: 300ms;
   /* Exit is faster than enter. */
   --dur-exit: 150ms;
+  --dur-sheet-exit: 200ms;
 }
 
 /*
@@ -47,7 +48,10 @@
   --color-fill: #eef3f4;
   --color-fill-strong: #e2eaec;
   --color-separator: #d5e0e3;
+  /* Secondary-button hairline (decorative; the label identifies the button). */
   --color-control-border: #8ea2aa;
+  /* Unchecked checkbox outline, WCAG 1.4.11: 3.9:1 on white, 3.7:1 on the card material. */
+  --color-checkbox-border: #6f858d;
 
   /* Typography: size-specific tracking, hierarchy by weight + size + leading. */
   --text-page: 2.25rem;
@@ -252,17 +256,19 @@ body {
 }
 
 @media (max-width: 767px) {
+  /* The sheet leaves in 200ms and enters in 300ms (exit faster than enter). */
   .ui-dialog {
     transform: translateY(100%);
     opacity: 1;
     transition:
-      transform var(--dur-sheet) var(--ease-drawer),
-      overlay var(--dur-sheet) allow-discrete,
-      display var(--dur-sheet) allow-discrete;
+      transform var(--dur-sheet-exit) var(--ease-drawer),
+      overlay var(--dur-sheet-exit) allow-discrete,
+      display var(--dur-sheet-exit) allow-discrete;
   }
 
   .ui-dialog[open] {
     transform: none;
+    transition-duration: var(--dur-sheet);
   }
 
   @starting-style {
