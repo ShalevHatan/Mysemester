@@ -58,20 +58,37 @@ describe('courseState', () => {
 });
 
 describe('nextDue', () => {
-  it('returns the earliest open upcoming item, skipping quiz_open and done', () => {
-    const want = item({ due_at: '2026-12-05T10:00:00Z' });
+  it('returns the earliest open item, overdue first, skipping quiz_open, done, removed and pre_connection', () => {
+    const want = item({ due_at: '2026-12-01T10:00:00Z' });
     const items = [
       item({ due_at: '2026-12-08T10:00:00Z' }),
       want,
-      item({ due_at: '2026-12-03T10:00:00Z', kind: 'quiz_open' }),
-      item({ due_at: '2026-12-03T10:00:00Z', status: 'done' }),
-      item({ due_at: '2026-12-01T10:00:00Z' }),
+      item({ due_at: '2026-11-01T10:00:00Z', kind: 'quiz_open' }),
+      item({ due_at: '2026-11-01T10:00:00Z', status: 'done' }),
+      item({ due_at: '2026-11-01T10:00:00Z', removed_at: '2026-11-02T00:00:00Z' }),
+      item({ due_at: '2026-11-01T10:00:00Z', pre_connection: true }),
     ];
-    expect(nextDue(items, NOW)).toBe(want);
+    expect(nextDue(items)).toBe(want);
+  });
+  it('an item due exactly at now is still returned', () => {
+    const x = item({ due_at: NOW.toISOString() });
+    expect(nextDue([x])).toBe(x);
   });
   it('is null when nothing is open', () => {
-    expect(nextDue([], NOW)).toBeNull();
-    expect(nextDue([item({ kind: 'quiz_open' })], NOW)).toBeNull();
+    expect(nextDue([])).toBeNull();
+    expect(nextDue([item({ kind: 'quiz_open' })])).toBeNull();
+  });
+});
+
+describe('courseState available_from formats', () => {
+  it('accepts a date or a timestamp', () => {
+    const sheets = [
+      { done_at: null, available_from: '2026-12-02' },
+      { done_at: null, available_from: '2026-12-01T22:00:00Z' }, // 2.12 00:00 Jerusalem
+      { done_at: null, available_from: '2026-12-02T22:00:00Z' }, // 3.12 Jerusalem: not yet
+    ];
+    expect(courseState({ items: [], sheets, now: NOW })).toBe('בקצב');
+    expect(courseState({ items: [], sheets: [...sheets, { done_at: null, available_from: '2026-11-01' }], now: NOW })).toBe('מאחור בתרגולים');
   });
 });
 

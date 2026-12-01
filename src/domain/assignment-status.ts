@@ -11,6 +11,7 @@ export type HomeItem = {
   missing_since: string | null;
   source: string;
   is_manual_date: boolean;
+  removed_at?: string | null;
 };
 
 export type DisplayStatus = 'לא התחלתי' | 'בעבודה' | 'סומנה כהושלמה' | 'עבר המועד, לא סומנה';
@@ -59,7 +60,7 @@ export function homeGroups(items: HomeItem[], now: Date | number): HomeGroups {
 
   for (const item of items) {
     if (item.kind === 'quiz_open') continue;
-    if ((item as { removed_at?: string | null }).removed_at) continue;
+    if (item.removed_at) continue;
     if (isDone(item)) {
       g.done.push(item);
     } else if (Date.parse(item.due_at) < nowMs) {

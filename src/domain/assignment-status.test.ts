@@ -57,6 +57,12 @@ describe('homeGroups', () => {
     expect(ids(g.done)).toEqual([done.id]);
     expect(g.preConnection).toEqual([]);
   });
+  it('an item due earlier today, viewed later today, is overdue not today', () => {
+    const x = item({ due_at: '2026-12-02T06:00:00Z' });
+    const g = homeGroups([x], NOW);
+    expect(ids(g.overdue)).toEqual([x.id]);
+    expect(g.today).toEqual([]);
+  });
   it('sorts each group by due_at', () => {
     const a = item({ due_at: '2026-12-04T10:00:00Z' });
     const b = item({ due_at: '2026-12-03T10:00:00Z' });

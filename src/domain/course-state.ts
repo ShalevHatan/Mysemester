@@ -6,6 +6,11 @@ export type CourseState = 'דורש תשומת לב' | 'מאחור בתרגול�
 
 const BEHIND_AT = 3;
 
+/** `available_from` as a Jerusalem day: a plain date is used as is, a timestamp is converted. */
+function availableDay(v: string): string {
+  return v.includes('T') ? jerusalemDay(v) : v.slice(0, 10);
+}
+
 /** Attention if something is due today or overdue; behind with 3+ open sheets; else on pace. */
 export function courseState({
   items,
@@ -19,19 +24,16 @@ export function courseState({
   const g = homeGroups(items, now);
   if (g.overdue.length > 0 || g.today.length > 0) return 'דורש תשומת לב';
   const today = jerusalemDay(new Date(now));
-  const open = sheets.filter((s) => s.done_at === null && s.available_from <= today).length;
+  const open = sheets.filter((s) => s.done_at === null && availableDay(s.available_from) <= today).length;
   return open >= BEHIND_AT ? 'מאחור בתרגולים' : 'בקצב';
 }
 
-/** The next open item that is not yet due (never quiz_open), earliest first. */
-export function nextDue(items: HomeItem[], now: Date | number): HomeItem | null {
-  const nowMs = new Date(now).getTime();
+/** The earliest open item (overdue included), never quiz_open, removed or pre_connection. */
+export function nextDue(items: HomeItem[]): HomeItem | null {
   let best: HomeItem | null = null;
   for (const item of items) {
-    if (item.kind === 'quiz_open' || isDone(item)) continue;
-    const at = Date.parse(item.due_at);
-    if (at < nowMs) continue;
-    if (best === null || at < Date.parse(best.due_at)) best = item;
+    if (item.kind === 'quiz_open' || isDone(item) || item.removed_at || item.pre_connection) continue;
+    if (best === null || Date.parse(item.due_at) < Date.parse(best.due_at)) best = item;
   }
   return best;
 }
