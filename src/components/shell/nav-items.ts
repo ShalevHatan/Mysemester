@@ -7,4 +7,5 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "מבחנים", href: "/exams", available: false },
   { label: "דוחות", href: "/reports", available: false },
   { label: "פעילות אחרונה", href: "/activity", available: false },
+  { label: "הגדרות", href: "/settings/sources", available: true },
 ];

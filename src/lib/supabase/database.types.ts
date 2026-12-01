@@ -23,7 +23,99 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "assignments": {
+                  Row: {
+                    "client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"due_at": string,"due_changed_at": string | null,"est_remaining_minutes": number | null,"first_seen_at": string,"id": string,"is_manual_date": boolean,"kind": string,"missing_since": string | null,"pre_connection": boolean,"previous_due_at": string | null,"removed_at": string | null,"seen_at": string | null,"source": string,"source_uid": string | null,"status": string,"target_date": string | null,"title": string,"updated_at": string,"user_id": string,"weight": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"due_at": string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind": string,"missing_since"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source": string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title": string,"updated_at"?: string,"user_id": string,"weight"?: number | null
+                  }
+                  Update: {
+                    "client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"due_at"?: string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind"?: string,"missing_since"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source"?: string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"weight"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assignments_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "assignments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"calendar_source_secrets": {
+                  Row: {
+                    "auth_tag": string,"ciphertext": string,"created_at": string,"iv": string,"key_version": number,"source_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth_tag": string,"ciphertext": string,"created_at"?: string,"iv": string,"key_version": number,"source_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "auth_tag"?: string,"ciphertext"?: string,"created_at"?: string,"iv"?: string,"key_version"?: number,"source_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_source_secrets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "calendar_source_secrets_user_id_source_id_fkey"
+      columns: ["user_id","source_id"]
+isOneToOne: false
+      referencedRelation: "calendar_sources"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"calendar_sources": {
+                  Row: {
+                    "connected_at": string,"consecutive_failures": number,"created_at": string,"id": string,"kind": string,"last_attempt_at": string | null,"last_error_code": string | null,"last_success_at": string | null,"locked_until": string | null,"status": string,"updated_at": string,"url_host": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "connected_at"?: string,"consecutive_failures"?: number,"created_at"?: string,"id"?: string,"kind": string,"last_attempt_at"?: string | null,"last_error_code"?: string | null,"last_success_at"?: string | null,"locked_until"?: string | null,"status"?: string,"updated_at"?: string,"url_host": string,"user_id": string
+                  }
+                  Update: {
+                    "connected_at"?: string,"consecutive_failures"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"last_attempt_at"?: string | null,"last_error_code"?: string | null,"last_success_at"?: string | null,"locked_until"?: string | null,"status"?: string,"updated_at"?: string,"url_host"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_sources_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"courses": {
+                  Row: {
+                    "archived_at": string | null,"code": string | null,"color": string,"created_at": string,"id": string,"moodle_url": string | null,"name": string,"raw_code": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"code"?: string | null,"color": string,"created_at"?: string,"id"?: string,"moodle_url"?: string | null,"name": string,"raw_code"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"code"?: string | null,"color"?: string,"created_at"?: string,"id"?: string,"moodle_url"?: string | null,"name"?: string,"raw_code"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "courses_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"email": string | null,"id": string
                   }
@@ -37,13 +129,52 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"sync_runs": {
+                  Row: {
+                    "counts": NonNullable<Json>,"created_at": string,"error_code": string | null,"finished_at": string | null,"id": string,"outcome": string,"source_id": string,"started_at": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "counts"?: NonNullable<Json>,"created_at"?: string,"error_code"?: string | null,"finished_at"?: string | null,"id"?: string,"outcome": string,"source_id": string,"started_at"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "counts"?: NonNullable<Json>,"created_at"?: string,"error_code"?: string | null,"finished_at"?: string | null,"id"?: string,"outcome"?: string,"source_id"?: string,"started_at"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sync_runs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sync_runs_user_id_source_id_fkey"
+      columns: ["user_id","source_id"]
+isOneToOne: false
+      referencedRelation: "calendar_sources"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "apply_moodle_sync":
+{ Args: { "p_items": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
+                           },
+"claim_source_sync":
+{ Args: { "p_host_cap"?: number,"p_min_interval"?: string,"p_source_id": string }; Returns: {
+              "consecutive_failures": number,"result": string,"user_id": string
+            }[]
+                           },
+"put_source_secret":
+{ Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
+                           },
+"trigger_sync":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           }
           }
           Enums: {
             [_ in never]: never

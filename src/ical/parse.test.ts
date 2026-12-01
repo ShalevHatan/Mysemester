@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest'
+import { NotACalendarError, parseICal, parseICalDetailed, UnsupportedDateError } from '@/ical/parse'
+
+const wrap = (body: string) =>
+  `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n${body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
+
+describe('parseICal', () => {
+  it('throws NotACalendarError for empty input', () => {
+    expect(() => parseICal('')).toThrow(NotACalendarError)
+  })
+
+  it('throws NotACalendarError for input without a BEGIN:VCALENDAR line', () => {
+    expect(() => parseICal('<html><body>login</body></html>')).toThrow(NotACalendarError)
+    expect(() =>
+      parseICal('BEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\n'),
+    ).toThrow(NotACalendarError)
+  })
+
+  it('returns [] for a calendar with no events', () => {
+    expect(parseICal('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n')).toEqual([])
+  })
+
+  it('accepts a BOM before BEGIN:VCALENDAR', () => {
+    expect(parseICal('\uFEFFBEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n')).toEqual([])
+  })
+
+  it('parses basic fields and UTC dates', () => {
+    const [e] = parseICal(
+      wrap(
+        'UID:1@x\r\nSUMMARY:hello\r\nDESCRIPTION:d\r\nDTSTART:20261129T215900Z\r\nDTEND:20261129T225900Z\r\nLAST-MODIFIED:20261125T180028Z',
+      ),
+    )
+    expect(e).toEqual({
+      uid: '1@x',
+      summary: 'hello',
+      description: 'd',
+      categories: [],
+      start: '2026-11-29T21:59:00.000Z',
+      end: '2026-11-29T22:59:00.000Z',
+      lastModified: '2026-11-25T18:00:28.000Z',
+    })
+  })
+
+  it('sets end and lastModified to null when absent', () => {
+    const [e] = parseICal(wrap('UID:1\r\nSUMMARY:s\r\nDTSTART:20261129T215900Z'))
+    expect(e.end).toBeNull()
+    expect(e.lastModified).toBeNull()
+  })
+
+  it('unfolds lines (CRLF + space or tab)', () => {
+    const [a] = parseICal(wrap('UID:1\r\nSUMMARY:ab\r\n cd\r\n\tef\r\nDTSTART:20261129T215900Z'))
+    expect(a.summary).toBe('abcdef')
+  })
+
+  it('unescapes text values', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nSUMMARY:a\\,b\\;c\\nd\\\\e\r\nDTSTART:20261129T215900Z'),
+    )
+    expect(e.summary).toBe('a,b;c\nd\\e')
+  })
+
+  it('keeps an escaped comma inside a single category', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nCATEGORIES:a\\, b (x)\r\nDTSTART:20261129T215900Z'),
+    )
+    expect(e.categories).toEqual(['a, b (x)'])
+  })
+
+  it('splits multiple categories on unescaped commas', () => {
+    const [e] = parseICal(wrap('UID:1\r\nCATEGORIES:a,b\r\nDTSTART:20261129T215900Z'))
+    expect(e.categories).toEqual(['a', 'b'])
+  })
+
+  it('throws UnsupportedDateError for TZID', () => {
+    expect(() =>
+      parseICal(wrap('UID:1\r\nDTSTART;TZID=Asia/Jerusalem:20261129T215900')),
+    ).toThrow(UnsupportedDateError)
+  })
+
+  it('throws UnsupportedDateError for VALUE=DATE', () => {
+    expect(() =>
+      parseICal(wrap('UID:1\r\nDTSTART;VALUE=DATE:20261129')),
+    ).toThrow(UnsupportedDateError)
+  })
+
+  it('skips events without UID', () => {
+    expect(parseICal(wrap('SUMMARY:x\r\nDTSTART:20261129T215900Z'))).toEqual([])
+  })
+
+  it('accepts LF-only line endings', () => {
+    const text = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nDTSTART:20261129T215900Z\nEND:VEVENT\nEND:VCALENDAR\n'
+    expect(parseICal(text)).toHaveLength(1)
+  })
+
+  it('counts an unterminated event as dropped', () => {
+    const text =
+      'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261129T215900Z\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:3\r\nDTSTART:20261129T215900Z\r\n'
+    const r = parseICalDetailed(text)
+    expect(r.events.map((e) => e.uid)).toEqual(['2'])
+    expect(r.dropped).toBe(2)
+  })
+
+  it('counts an event without UID or DTSTART as dropped', () => {
+    const r = parseICalDetailed(
+      wrap('SUMMARY:x\r\nDTSTART:20261129T215900Z') + wrap('UID:1\r\nSUMMARY:x'),
+    )
+    expect(r).toEqual({ events: [], dropped: 2 })
+  })
+
+  it('ignores garbage lines', () => {
+    const r = parseICalDetailed(
+      wrap('garbage\r\nUID:1\r\n:::\r\nDTSTART:20261129T215900Z'),
+    )
+    expect(r.events).toHaveLength(1)
+    expect(r.dropped).toBe(0)
+  })
+
+  it('parses a file starting with a BOM', () => {
+    expect(parseICal('﻿' + wrap('UID:1\r\nDTSTART:20261129T215900Z'))).toHaveLength(1)
+  })
+
+  it('turns a malformed DTEND / LAST-MODIFIED into null', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nDTSTART:20261129T215900Z\r\nDTEND:garbage\r\nLAST-MODIFIED;TZID=X:20261129T215900'),
+    )
+    expect(e.end).toBeNull()
+    expect(e.lastModified).toBeNull()
+  })
+
+  it('still throws for a malformed DTSTART', () => {
+    expect(() => parseICal(wrap('UID:1\r\nDTSTART:garbage'))).toThrow(UnsupportedDateError)
+  })
+})

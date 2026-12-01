@@ -25,7 +25,13 @@ test('a signed-out POST to /auth/signout redirects with 303 (not a replayed POST
 
 test('a signed-out Server Action POST is not redirected by the proxy', async ({ request }) => {
   const res = await request.post('/', { headers: { 'next-action': 'x' }, maxRedirects: 0 });
-  expect([303, 307]).not.toContain(res.status());
+  expect(res.status()).toBe(400);
+});
+
+test('a signed-out GET carrying a next-action header is still redirected to /login', async ({ request }) => {
+  const res = await request.get('/', { headers: { 'next-action': 'x' }, maxRedirects: 0 });
+  expect(res.status()).toBe(307);
+  expect(res.headers()['location']).toMatch(/\/login$/);
 });
 
 test('login page is Hebrew RTL with a skip link and a Google button', async ({ page }) => {
@@ -92,5 +98,7 @@ test('login and home have no axe violations', async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await signIn(page, userA);
+  // The title streams in after the shell; wait for it so axe sees the settled document.
+  await expect(page).toHaveTitle('הסמסטר שלי');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

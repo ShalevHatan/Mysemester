@@ -2,7 +2,7 @@
 
 CRM אישי לסטודנטים, בעברית מימין לשמאל. הוא יסנכרן אירועים ממקורות iCal (Moodle וידיעון), יחשב דחיפות ותזכורות ויציג אותם במקום אחד. נבנה ב־Next.js 16 וב־Supabase, גם ככלי אמיתי וגם כפרויקט תיק עבודות.
 
-מצב נוכחי: שלב 1 (תשתית) גמור. יש כניסה עם Google, סשן בעוגיות, טבלת `profiles` מוגנת ב־RLS, וטסטים בכל השכבות. עדיין אין פיצ'רים של מוצר.
+מצב נוכחי: שלב 2 (סנכרון Moodle) גמור. אפשר להדביק קישור ייצוא של לוח השנה ב־`/settings/sources`, והמטלות מסונכרנות לפי בקשה וגם ברקע דרך `pg_cron` ([פרטים](docs/decisions/0004-sync-pipeline.md)). עדיין אין חישוב דחיפות או תזכורות.
 
 ## דרישות
 
@@ -18,7 +18,9 @@ npm run db:env
 npm run dev
 ```
 
-האפליקציה עולה ב־http://localhost:3000. `npm run db:env` כותב את המפתחות של ה־Supabase המקומי ל־`.env.local`. משתני הסביבה מתוארים ב־`.env.example`.
+האפליקציה עולה ב־http://localhost:3000. `npm run db:env` כותב את המפתחות של ה־Supabase המקומי ל־`.env.local`. `npm run db:env` מייצר גם את `ICAL_TOKEN_KEY` (מפתח ההצפנה של קישורי ה־iCal) ואת `CRON_SECRET` (הסוד של נתיב הסנכרון), רק אם הם חסרים, ולא דורס ערך קיים. אל תחליפו את `ICAL_TOKEN_KEY` כשיש קישורים שמורים. משתני הסביבה מתוארים ב־`.env.example`.
+
+חיבור Moodle: אחרי הכניסה, `/settings/sources`. הסנכרון המתוזמן לא עושה כלום מקומית כל עוד ה־Vault ריק.
 
 כניסה עם Google דורשת OAuth client משלך. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
 
@@ -44,5 +46,6 @@ npm run dev
 - [מסמך העיצוב](docs/superpowers/specs/2026-11-30-hasemester-design.md)
 - [החלטות ארכיטקטורה (ADR)](docs/decisions/README.md)
 - [סיכום שלב 1](docs/stages/01-infrastructure.md)
+- [סיכום שלב 2](docs/stages/02-moodle-sync.md)
 
 README מלא עם צילומי מסך יגיע בשלב הליטוש.

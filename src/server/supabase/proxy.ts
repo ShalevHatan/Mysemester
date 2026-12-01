@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
 
-export const PUBLIC_PATHS = ['/login', '/auth/callback'];
+export const PUBLIC_PATHS = ['/login', '/auth/callback', '/api/cron/sync'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -49,9 +49,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return redirect;
   };
 
-  // Server Actions are POSTs to the page route and must verify auth themselves (requireUser());
+  // Server Actions are POSTs (only POST is exempt) to the page route and must verify auth themselves (requireUser());
   // redirecting them would end in an UnrecognizedActionError crash screen.
-  if (!signedIn && !isPublic(pathname) && !request.headers.has('next-action')) return redirectTo('/login');
+  if (!signedIn && !isPublic(pathname) && !(request.method === 'POST' && request.headers.has('next-action'))) return redirectTo('/login');
   if (signedIn && pathname === '/login') return redirectTo('/');
   return response;
 }
