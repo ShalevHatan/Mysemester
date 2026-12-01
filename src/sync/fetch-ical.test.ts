@@ -150,7 +150,7 @@ describe("fetchIcal", () => {
 
   it("fetches a Yedion link", async () => {
     const yUrl = new URL(
-      "https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=123&Google_Token=abc",
+      "https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=123&Google_Token=abc&Google_Population=S",
     );
     const fetchImpl = vi.fn(async () => res("BEGIN:VCALENDAR", { status: 200, headers: cal }));
     expect(await fetchIcal(yUrl, { fetchImpl: fetchImpl as unknown as typeof fetch })).toEqual({

@@ -107,7 +107,7 @@ describe("validateMoodleUrl", () => {
 });
 
 const yGood =
-  "https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=123&Google_Token=abc";
+  "https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=123&Google_Token=abc&Google_Population=S";
 
 describe("validateYedionUrl", () => {
   it("accepts a valid link and rebuilds it canonically", () => {
@@ -116,7 +116,7 @@ describe("validateYedionUrl", () => {
     if (!r.ok) return;
     expect(r.host).toBe("info.braude.ac.il");
     expect(r.url.href).toBe(yGood);
-    expect([...r.url.searchParams.keys()]).toEqual(["prgname", "Google_InnerID", "Google_Token"]);
+    expect([...r.url.searchParams.keys()]).toEqual(["prgname", "Google_InnerID", "Google_Token", "Google_Population"]);
     expect(r.url.hash).toBe("");
   });
 
@@ -129,6 +129,11 @@ describe("validateYedionUrl", () => {
     ["non-numeric id", yGood.replace("=123", "=12a"), "missing_params"],
     ["empty token", yGood.replace("Google_Token=abc", "Google_Token="), "missing_params"],
     ["duplicate token", `${yGood}&Google_Token=def`, "invalid"],
+    // The real link carries Google_Population=S; without it the Yedion answers "קוד שגוי".
+    ["missing population", yGood.replace("&Google_Population=S", ""), "missing_params"],
+    ["empty population", yGood.replace("Google_Population=S", "Google_Population="), "missing_params"],
+    ["non-letter population", yGood.replace("Google_Population=S", "Google_Population=1"), "missing_params"],
+    ["duplicate population", `${yGood}&Google_Population=S`, "invalid"],
     ["other host", yGood.replace("info.braude.ac.il", "evil.com"), "host_not_allowed"],
     ["bad path", yGood.replace("fireflyweb.aspx", "x.aspx"), "path_not_allowed"],
     ["garbage", "nope", "invalid"],

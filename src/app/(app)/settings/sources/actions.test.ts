@@ -48,7 +48,7 @@ const { connectSource, keepCourseSeparate, mergeCourse, refreshSources } = await
 const VALID =
   'https://moodle27.braude.ac.il/calendar/export_execute.php?userid=1&authtoken=abc123&preset_what=all&preset_time=recentupcoming';
 const YEDION =
-  'https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=1&Google_Token=abc';
+  'https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=1&Google_Token=abc&Google_Population=S';
 const A = '00000000-0000-4000-8000-000000000001';
 const B = '00000000-0000-4000-8000-000000000002';
 

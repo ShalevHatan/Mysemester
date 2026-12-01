@@ -16,7 +16,7 @@ export const SEED_URL = `https://${SEED_HOST}/calendar/export_execute.php?userid
 
 export const YEDION_SEED_HOST = 'info.braude.ac.il';
 // Fake Yedion link: allowed host and shape, made-up id and token.
-export const YEDION_SEED_URL = `https://${YEDION_SEED_HOST}/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=1&Google_Token=seedyedion0000`;
+export const YEDION_SEED_URL = `https://${YEDION_SEED_HOST}/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=1&Google_Token=seedyedion0000&Google_Population=S`;
 /** The day the Yedion fixture was exported: its dates are moved so this day becomes today. */
 const YEDION_FIXTURE_DAY = Date.parse('2026-12-01T00:00:00Z');
 const DAY_MS = 24 * 60 * 60 * 1000;

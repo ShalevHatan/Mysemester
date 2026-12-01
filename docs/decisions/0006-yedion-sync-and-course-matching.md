@@ -20,9 +20,9 @@
 
 ### 1. הקישור הוא סוד, כולו
 
-הקישור הוא `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=<ספרות>&Google_Token=<סוד>`. אצל Moodle רק `authtoken` סודי. כאן **גם `Google_InnerID` סודי**: הוא מזהה את הסטודנט, ומי שמחזיק בו יחד עם הטוקן מקבל את היומן. לכן הקישור כולו מוצפן (AES-256-GCM, אותו מנגנון), ושום חלק ממנו לא נכתב ללוג, ל־fixture, למסמך או לממשק. ב־DB נשמר רק `url_host`.
+הקישור הוא `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=<ספרות>&Google_Token=<סוד>&Google_Population=S`. אצל Moodle רק `authtoken` סודי. כאן **גם `Google_InnerID` סודי**: הוא מזהה את הסטודנט, ומי שמחזיק בו יחד עם הטוקן מקבל את היומן. לכן הקישור כולו מוצפן (AES-256-GCM, אותו מנגנון), ושום חלק ממנו לא נכתב ללוג, ל־fixture, למסמך או לממשק. ב־DB נשמר רק `url_host`.
 
-- `validateYedionUrl` מקבל https בלבד, המארח `info.braude.ac.il`, הנתיב `/yedion/fireflyweb.aspx`, בלי פורט ובלי userinfo, `prgname=PublicHours`, ו־`Google_InnerID` ספרתי. כפילות של פרמטר נדחית. הכתובת נבנית מחדש משלושה פרמטרים בלבד.
+- `validateYedionUrl` מקבל https בלבד, המארח `info.braude.ac.il`, הנתיב `/yedion/fireflyweb.aspx`, בלי פורט ובלי userinfo, `prgname=PublicHours`, ו־`Google_InnerID` ספרתי. כפילות של פרמטר נדחית. `Google_Population` חובה, אות לטינית גדולה אחת (בקישור האמיתי `S`). הכתובת נבנית מחדש מארבעה פרמטרים בלבד. **לקח מהבדיקה הידנית (1.12.2026):** בגרסה הראשונה הפרמטר הזה נמחק בבנייה מחדש, ותחנת המידע ענתה `200 text/html` עם ״קוד שגוי״. לכן הוא נשמר עכשיו בקישור, והקישור נדחה כשהוא חסר.
 - `validateSourceUrl(kind, raw)` בוחרת את הבודק לפי `kind`. כמו ב־Moodle, הבדיקה חוזרת אחרי הפענוח וגם בתוך `fetchIcal`.
 - **סוג תוכן מותר לפי `kind`:** הניסוי במשימה 1 (GitHub Actions בארה״ב) החזיר `text/calendar`, ולכן `YEDION_MEDIA_TYPES = ['text/calendar']`. גוף שאינו לוח שנה (דף כניסה) נכשל ב־`parse` ולא נכתב.
 - **`kind` לא מוכר** גורם ל־`runSourceSync` לזרוק `SyncError('db')`, ולא לחזור בשקט ל־Moodle. מקור עם `kind` שלא ידוע לקוד לא ירוץ כאילו הוא Moodle.

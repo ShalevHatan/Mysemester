@@ -14,7 +14,7 @@ const MOODLE = readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8');
 const EMPTY_CALENDAR = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nEND:VCALENDAR\r\n';
 const INNER_ID = '424242';
 const TOKEN = 'yedTOKENsecret0000';
-const YEDION_URL = `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=${INNER_ID}&Google_Token=${TOKEN}`;
+const YEDION_URL = `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=${INNER_ID}&Google_Token=${TOKEN}&Google_Population=S`;
 const MOODLE_URL =
   'https://moodle27.braude.ac.il/calendar/export_execute.php?userid=1&authtoken=yedmoodletoken0&preset_what=all&preset_time=recentupcoming';
 

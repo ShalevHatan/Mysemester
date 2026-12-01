@@ -68,15 +68,22 @@ export function validateYedionUrl(raw: string): SourceUrlResult {
   const prgname = single('prgname');
   const id = single('Google_InnerID');
   const token = single('Google_Token');
-  if (prgname === 'dup' || id === 'dup' || token === 'dup') return { ok: false, reason: 'invalid' };
+  const population = single('Google_Population');
+  if (prgname === 'dup' || id === 'dup' || token === 'dup' || population === 'dup') {
+    return { ok: false, reason: 'invalid' };
+  }
   if (prgname !== 'PublicHours') return { ok: false, reason: 'path_not_allowed' };
   if (!id || !/^\d+$/.test(id) || !token) return { ok: false, reason: 'missing_params' };
+  // The real link ends with Google_Population=S (one letter, seen 2026-12-01); without it the
+  // Yedion answers 200 text/html "קוד שגוי" instead of the calendar.
+  if (!population || !/^[A-Z]$/.test(population)) return { ok: false, reason: 'missing_params' };
 
-  // Rebuilt from scratch: only the three params, no extras, no fragment.
+  // Rebuilt from scratch: only the four params, no extras, no fragment.
   const canonical = new URL(`https://${host}${YEDION_PATH}`);
   canonical.searchParams.set('prgname', 'PublicHours');
   canonical.searchParams.set('Google_InnerID', id);
   canonical.searchParams.set('Google_Token', token);
+  canonical.searchParams.set('Google_Population', population);
   return { ok: true, url: canonical, host };
 }
 

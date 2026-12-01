@@ -51,7 +51,7 @@ runSourceSync(sourceId)
 
 **הקובץ האמיתי של המשתמש (1.12.2026):**
 
-- **הקישור:** `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=<ספרות>&Google_Token=<סוד>`. ‏`Google_InnerID` ו־`Google_Token` הם שניהם סוד, והקישור כולו נשמר מוצפן. הם לא נכתבים ללוג, ל־fixture או למסמך.
+- **הקישור:** `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=<ספרות>&Google_Token=<סוד>&Google_Population=S`. ‏`Google_InnerID` ו־`Google_Token` הם שניהם סוד, והקישור כולו נשמר מוצפן. הם לא נכתבים ללוג, ל־fixture או למסמך.
 - **הקובץ:** 215 אירועים, ‏LF בלבד, ‏`DTSTART;TZID=Asia/Jerusalem:YYYYMMDDTHHMMSS` בכולם. אין `VALUE=DATE`, ‏`URL` או `CATEGORIES`. יש `REFRESH-INTERVAL;VALUE=DURATION:P6H`.
 - **סוגי אירועים:** חג (`חגי ישראל ומועדיו`, 7), סימון סמסטר (`מועדי פתיחה וסיום סמסטרים במהלך השנה`: 6 ימים של ״שבוע תחילת סמסטר א״ ויום ״סיום סמסטר א״), שיעור (`סוג מפגש: הרצאה` או `תרגיל`, עם חדר ב־`LOCATION`) ומבחן (SUMMARY שמתחיל ב־`מבחן מועד`).
 - **שיעור מבוטל** מסתיים ב־` ** השיעור מבוטל **`, וה־DESCRIPTION מכיל `השיעור בוטל {{LessonCancelled}}`. יש גם `{{DifferentClassroom}}`.
