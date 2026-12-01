@@ -1,14 +1,13 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { createSupabaseServerClient } from "@/server/supabase/server";
+import { requireUser } from "@/server/auth/require-user";
 
 // Reading the session is request-time work, so it sits inside Suspense.
 async function Email() {
   // Opt out of prerendering first: token expiry checks read the current time.
   await connection();
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getClaims();
-  const email = typeof data?.claims.email === "string" ? data.claims.email : null;
+  const claims = await requireUser();
+  const email = typeof claims.email === "string" ? claims.email : null;
   return email ? <bdi className="text-sm text-text-muted">{email}</bdi> : null;
 }
 

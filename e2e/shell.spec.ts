@@ -17,6 +17,17 @@ test('an anonymous visit to / lands on /login', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('a signed-out POST to /auth/signout redirects with 303 (not a replayed POST)', async ({ request }) => {
+  const res = await request.post('/auth/signout', { maxRedirects: 0 });
+  expect(res.status()).toBe(303);
+  expect(res.headers()['location']).toMatch(/\/login$/);
+});
+
+test('a signed-out Server Action POST is not redirected by the proxy', async ({ request }) => {
+  const res = await request.post('/', { headers: { 'next-action': 'x' }, maxRedirects: 0 });
+  expect([303, 307]).not.toContain(res.status());
+});
+
 test('login page is Hebrew RTL with a skip link and a Google button', async ({ page }) => {
   await page.goto('/login');
   await expect(page.locator('html[lang=he][dir=rtl]')).toHaveCount(1);

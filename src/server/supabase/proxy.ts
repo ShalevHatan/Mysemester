@@ -12,6 +12,8 @@ function isPublic(pathname: string): boolean {
 /** Refreshes the auth cookies and applies the signed-in / signed-out redirects. */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
+  // Cache headers that @supabase/ssr hands to setAll; they must travel with every redirect too.
+  let cacheHeaders: Record<string, string> = {};
 
   const supabase = createServerClient<Database>(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
     cookies: {
@@ -22,6 +24,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cacheHeaders = { ...cacheHeaders, ...headers };
         Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
       },
     },
@@ -36,13 +39,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     const url = request.nextUrl.clone();
     url.pathname = path;
     url.search = '';
-    const redirect = NextResponse.redirect(url);
-    // Keep any refreshed auth cookies on the redirect.
+    // 307 would make the browser replay a POST against the target; only GET/HEAD keep the method safely.
+    const status = request.method === 'GET' || request.method === 'HEAD' ? 307 : 303;
+    const redirect = NextResponse.redirect(url, status);
+    // Keep any refreshed auth cookies and cache headers on the redirect.
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    Object.entries(cacheHeaders).forEach(([key, value]) => redirect.headers.set(key, value));
     return redirect;
   };
 
-  if (!signedIn && !isPublic(pathname)) return redirectTo('/login');
+  // Server Actions are POSTs to the page route and must verify auth themselves (requireUser());
+  // redirecting them would end in an UnrecognizedActionError crash screen.
+  if (!signedIn && !isPublic(pathname) && !request.headers.has('next-action')) return redirectTo('/login');
   if (signedIn && pathname === '/login') return redirectTo('/');
   return response;
 }
