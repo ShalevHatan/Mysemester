@@ -157,19 +157,21 @@ select is_empty($$delete from public.sync_runs returning 1$$, 'A cannot delete s
 -- assignments
 select results_eq('select title from public.assignments', $$values ('Task A'::text)$$, 'A selects only own assignments');
 select is_empty($$select 1 from public.assignments where user_id = '00000000-0000-0000-0000-00000000000b'$$, 'A cannot select B''s assignments');
-select lives_ok(
+-- Since stage 4 the student writes only status; manual items go through
+-- create/update/delete_manual_item (014, 015 cover the details).
+select throws_ok(
   $$insert into public.assignments (id, user_id, course_id, source, kind, title, due_at) values ('a0000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'manual', 'assignment', 'Extra', now())$$,
-  'A inserts own assignment');
+  '42501', null, 'A cannot insert an own assignment directly');
 select throws_ok(
   $$insert into public.assignments (user_id, course_id, source, kind, title, due_at) values ('00000000-0000-0000-0000-00000000000b', 'c0000000-0000-0000-0000-00000000000b', 'manual', 'assignment', 'Evil', now())$$,
   '42501', null, 'A cannot insert an assignment for B');
 select throws_ok(
   $$insert into public.assignments (user_id, course_id, source, kind, title, due_at) values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000b', 'manual', 'assignment', 'Link', now())$$,
-  '23503', null, 'A cannot link an assignment to B''s course');
-select is_empty($$update public.assignments set title = 'x' where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot update B''s assignments');
-select isnt_empty($$update public.assignments set title = 'Extra2' where id = 'a0000000-0000-0000-0000-0000000000a2' returning 1$$, 'A updates own assignment');
-select is_empty($$delete from public.assignments where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot delete B''s assignments');
-select isnt_empty($$delete from public.assignments where id = 'a0000000-0000-0000-0000-0000000000a2' returning 1$$, 'A deletes own assignment');
+  '42501', null, 'A cannot insert an assignment on B''s course');
+select is_empty($$update public.assignments set status = 'done' where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot update B''s assignments');
+select isnt_empty($$update public.assignments set status = 'in_progress' where id = 'a0000000-0000-0000-0000-00000000000a' returning 1$$, 'A updates status on an own assignment');
+select throws_ok($$delete from public.assignments where user_id = '00000000-0000-0000-0000-00000000000b'$$, '42501', null, 'A cannot delete B''s assignments');
+select throws_ok($$delete from public.assignments where id = 'a0000000-0000-0000-0000-00000000000a'$$, '42501', null, 'A cannot delete an own assignment directly');
 
 -- deleting a course cascades to its assignments (checked as superuser)
 reset role;

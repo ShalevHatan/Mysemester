@@ -225,6 +225,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"practice_sheets": {
+                  Row: {
+                    "available_from": string,"client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"id": string,"label": string,"sort": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label": string,"sort"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label"?: string,"sort"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "practice_sheets_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "practice_sheets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string | null,"id": string
@@ -308,6 +334,12 @@ isOneToOne: false
 "course_name_key":
 { Args: { "p_name": string }; Returns: string
                            },
+"create_manual_item":
+{ Args: { "p_client_request_id": string,"p_course_id": string,"p_due_at": string,"p_kind": string,"p_title": string }; Returns: string
+                           },
+"delete_manual_item":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "merge_courses":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
@@ -316,6 +348,9 @@ isOneToOne: false
                            },
 "trigger_sync":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"update_manual_item":
+{ Args: { "p_course_id": string,"p_due_at": string,"p_id": string,"p_kind": string,"p_title": string }; Returns: undefined
                            }
           }
           Enums: {
