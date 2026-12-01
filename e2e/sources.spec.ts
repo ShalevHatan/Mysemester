@@ -39,9 +39,10 @@ test('pasting a non-Moodle link shows the Hebrew message and saves nothing', asy
 
 test('a connected student sees their items on the home list and a connected source', async ({ page }) => {
   await signIn(page, userA);
-  await expect(page.getByText('פיזיקה להנדסת תכנה').first()).toBeVisible();
+  await expect(page.getByText('פיזיקה להנדסת תכנה').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('עודכן לאחרונה:')).toBeVisible();
-  // Due before the source was connected: listed apart, with its date.
+  // Due before the source was connected: listed apart (collapsed until opened), with its date.
+  await page.getByRole('button', { name: /^הצג \(\d+\)$/ }).click();
   const item = page.getByRole('listitem').filter({ hasText: "מטלה מס' 1 - מושגי יסוד בקינמטיקה" });
   await expect(item).toContainText('חמישי 26.11, 08:00');
   // Quiz openings are information only, never a deadline: at most the closing ("בוחן 4") is a row.
