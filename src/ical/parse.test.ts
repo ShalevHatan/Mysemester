@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseICal, UnsupportedDateError } from '@/ical/parse'
+import { parseICal, parseICalDetailed, UnsupportedDateError } from '@/ical/parse'
 
 const wrap = (body: string) =>
   `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n${body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
@@ -75,5 +75,44 @@ describe('parseICal', () => {
   it('accepts LF-only line endings', () => {
     const text = 'BEGIN:VEVENT\nUID:1\nDTSTART:20261129T215900Z\nEND:VEVENT\n'
     expect(parseICal(text)).toHaveLength(1)
+  })
+
+  it('counts an unterminated event as dropped', () => {
+    const text =
+      'BEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261129T215900Z\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:3\r\nDTSTART:20261129T215900Z\r\n'
+    const r = parseICalDetailed(text)
+    expect(r.events.map((e) => e.uid)).toEqual(['2'])
+    expect(r.dropped).toBe(2)
+  })
+
+  it('counts an event without UID or DTSTART as dropped', () => {
+    const r = parseICalDetailed(
+      wrap('SUMMARY:x\r\nDTSTART:20261129T215900Z') + wrap('UID:1\r\nSUMMARY:x'),
+    )
+    expect(r).toEqual({ events: [], dropped: 2 })
+  })
+
+  it('ignores garbage lines', () => {
+    const r = parseICalDetailed(
+      wrap('garbage\r\nUID:1\r\n:::\r\nDTSTART:20261129T215900Z'),
+    )
+    expect(r.events).toHaveLength(1)
+    expect(r.dropped).toBe(0)
+  })
+
+  it('parses a file starting with a BOM', () => {
+    expect(parseICal('﻿' + wrap('UID:1\r\nDTSTART:20261129T215900Z'))).toHaveLength(1)
+  })
+
+  it('turns a malformed DTEND / LAST-MODIFIED into null', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nDTSTART:20261129T215900Z\r\nDTEND:garbage\r\nLAST-MODIFIED;TZID=X:20261129T215900'),
+    )
+    expect(e.end).toBeNull()
+    expect(e.lastModified).toBeNull()
+  })
+
+  it('still throws for a malformed DTSTART', () => {
+    expect(() => parseICal(wrap('UID:1\r\nDTSTART:garbage'))).toThrow(UnsupportedDateError)
   })
 })

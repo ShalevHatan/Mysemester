@@ -62,6 +62,19 @@ describe('mapMoodleCalendar (real fixture)', () => {
     expect(q?.title).toBe('בוחן 3')
   })
 
+  it('has the expected kind distribution', () => {
+    const count = (k: string) => items.filter((i) => i.kind === k).length
+    expect(count('assignment')).toBe(5)
+    expect(count('quiz_close')).toBe(2)
+    expect(count('quiz_open')).toBe(1)
+  })
+
+  it('maps the quiz_close dueAt and course code', () => {
+    const q = items.find((i) => i.sourceUid === '508@moodle27.braude.ac.il')
+    expect(q?.dueAt).toBe('2026-11-29T21:59:00.000Z')
+    expect(q?.course.code).toBe('11129')
+  })
+
   it('parses the fixture to 8 events', () => {
     expect(parseICal(text)).toHaveLength(8)
   })
@@ -89,5 +102,11 @@ describe('mapMoodleEvent', () => {
     const cal =
       'BEGIN:VEVENT\r\nUID:1\r\nSUMMARY:משהו אחר\r\nDTSTART:20261129T215900Z\r\nCATEGORIES:קורס (2027_1_6_11129)\r\nEND:VEVENT\r\n'
     expect(mapMoodleCalendar(cal)).toEqual({ items: [], skipped: 1 })
+  })
+
+  it('counts parser-dropped events as skipped', () => {
+    const cal =
+      'BEGIN:VEVENT\r\nSUMMARY:x\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261129T215900Z\r\n'
+    expect(mapMoodleCalendar(cal)).toEqual({ items: [], skipped: 2 })
   })
 })

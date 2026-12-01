@@ -1,4 +1,4 @@
-import { parseICal, type IcalEvent } from '@/ical/parse'
+import { parseICalDetailed, type IcalEvent } from '@/ical/parse'
 
 export type MoodleItem = {
   sourceUid: string
@@ -41,8 +41,9 @@ export function mapMoodleCalendar(text: string): {
   skipped: number
 } {
   const items: MoodleItem[] = []
-  let skipped = 0
-  for (const e of parseICal(text)) {
+  const { events, dropped } = parseICalDetailed(text)
+  let skipped = dropped
+  for (const e of events) {
     const item = mapMoodleEvent(e)
     if (item) items.push(item)
     else skipped++

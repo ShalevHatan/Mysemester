@@ -86,25 +86,47 @@ function parseDate(l: Line): string {
 }
 
 export function parseICal(text: string): IcalEvent[] {
+  return parseICalDetailed(text).events
+}
+
+/** `dropped` counts VEVENTs that began but did not yield an event. */
+export function parseICalDetailed(text: string): {
+  events: IcalEvent[]
+  dropped: number
+} {
   const events: IcalEvent[] = []
+  let dropped = 0
   let cur: Line[] | null = null
 
-  for (const raw of unfold(text)) {
+  for (const raw of unfold(text.replace(/^\uFEFF/, ''))) {
     const line = parseLine(raw)
     if (!line) continue
     if (line.name === 'BEGIN' && line.value === 'VEVENT') {
+      if (cur) dropped++ // previous event never terminated
       cur = []
     } else if (line.name === 'END' && line.value === 'VEVENT') {
       if (cur) {
         const ev = build(cur)
         if (ev) events.push(ev)
+        else dropped++
       }
       cur = null
     } else if (cur) {
       cur.push(line)
     }
   }
-  return events
+  if (cur) dropped++ // unterminated at end of input
+  return { events, dropped }
+}
+
+function tryParseDate(l: Line | undefined): string | null {
+  if (!l) return null
+  try {
+    return parseDate(l)
+  } catch (err) {
+    if (err instanceof UnsupportedDateError) return null
+    throw err
+  }
 }
 
 function build(lines: Line[]): IcalEvent | null {
@@ -123,7 +145,7 @@ function build(lines: Line[]): IcalEvent | null {
       .filter((l) => l.name === 'CATEGORIES')
       .flatMap((l) => splitList(l.value)),
     start: parseDate(dtstart),
-    end: dtend ? parseDate(dtend) : null,
-    lastModified: lm ? parseDate(lm) : null,
+    end: tryParseDate(dtend),
+    lastModified: tryParseDate(lm),
   }
 }
