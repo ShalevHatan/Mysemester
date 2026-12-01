@@ -89,6 +89,8 @@ pgTAP ואינטגרציה בודקים את אותו כלל משתי זוויו
 2. שמים את ה־client ID וה־secret ב־`supabase/.env` (קובץ שמחוץ ל־git), תחת `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` ו־`SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`.
 3. אחרי כל שינוי בקובץ הזה מפעילים מחדש: `npx supabase stop --no-backup && npx supabase start`. בלי זה הערכים הישנים נשארים.
 
+   **אזהרה:** `--no-backup` מוחק את נתוני מסד הנתונים המקומי. אלה נתוני בדיקות בלבד, אבל אחרי ההפעלה מחדש צריך להריץ שוב `npm run db:env`.
+
 Docker נדרש. המחבר משתמש ב־OrbStack.
 
 ## מה עדיין פתוח
@@ -99,4 +101,4 @@ Docker נדרש. המחבר משתמש ב־OrbStack.
 - **יצירת ריפו ב־GitHub ו־push**, כדי ש־CI ירוץ שם. עד אז ה־CI לא רץ בפועל, והטסטים הורצו מקומית בלבד.
 - **בחירת פרויקט Supabase מאוחסן.**
 
-רשימת הממצאים שנדחו תהיה ב־`docs/stages/01-deferred-findings.md`. הקובץ ייווצר בסוף השלב, אחרי הסקירה הסופית, ועד אז הוא לא קיים.
+רשימת הממצאים שנדחו נמצאת ב־`docs/stages/01-deferred-findings.md`.
