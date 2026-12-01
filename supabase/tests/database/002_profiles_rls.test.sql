@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
@@ -38,6 +38,19 @@ select throws_ok(
 select is_empty(
   $$update public.profiles set email = 'x' where id = '00000000-0000-0000-0000-00000000000b' returning 1$$,
   'user A cannot update user B''s profile');
+
+-- 5b. A cannot delete B
+select is_empty(
+  $$delete from public.profiles where id = '00000000-0000-0000-0000-00000000000b' returning 1$$,
+  'user A cannot delete user B''s profile');
+
+-- 5c. there is no update policy: A cannot update even their own row
+select is_empty(
+  $$update public.profiles set email = 'x' where id = '00000000-0000-0000-0000-00000000000a' returning 1$$,
+  'user A cannot update their own profile (no update policy)');
+
+-- 5d. anon holds no privileges on profiles
+select table_privs_are('public', 'profiles', 'anon', array[]::text[], 'anon has no privileges on profiles');
 
 -- 6. cascade on delete
 reset role;
