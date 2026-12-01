@@ -30,7 +30,10 @@ begin
       'Authorization', 'Bearer ' || v_secret,
       'Content-Type', 'application/json'
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    -- A batch of syncs takes minutes; pg_net's default is 5 s. The route's
+    -- maxDuration is 300 s, so wait just under it.
+    timeout_milliseconds := 290000
   );
   return true;
 end;

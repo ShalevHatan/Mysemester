@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 select is(
   (select schedule from cron.job where jobname = 'moodle-sync'),
@@ -16,6 +16,12 @@ select is(
   (select prosecdef from pg_proc where oid = 'public.trigger_sync()'::regprocedure),
   true,
   'trigger_sync() is security definer'
+);
+
+-- The sync takes minutes; pg_net's 5 s default would drop the response early.
+select ok(
+  pg_get_functiondef('public.trigger_sync()'::regprocedure) ~ 'timeout_milliseconds := 290000',
+  'trigger_sync() gives pg_net a 290 s timeout'
 );
 
 -- Local Vault is empty, so the trigger does nothing and says so.

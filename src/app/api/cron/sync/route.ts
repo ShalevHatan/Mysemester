@@ -3,6 +3,9 @@ import { createAdminClient } from '@/server/supabase/admin';
 import { logEvent } from '@/server/log';
 import { runSourceSync } from '@/sync/run-source-sync';
 
+// Up to 20 sequential syncs; pg_net waits 290 s for this answer (see trigger_sync).
+export const maxDuration = 300;
+
 const BATCH = 20;
 const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
 

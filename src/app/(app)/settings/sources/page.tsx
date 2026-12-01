@@ -5,6 +5,9 @@ import { MoodleSourceCard } from '@/components/sources/MoodleSourceCard';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
+// Applies to the Server Actions used on this page: connect and refresh run a sync.
+export const maxDuration = 300;
+
 const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
 
 function isStale(lastSuccessAt: string | null, lastErrorCode: string | null): boolean {
