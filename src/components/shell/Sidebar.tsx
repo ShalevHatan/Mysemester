@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { buttonClasses } from "@/components/ui/Button";
 import { NAV_ITEMS } from "./nav-items";
@@ -13,15 +13,40 @@ export function isCurrent(href: string, pathname: string | null): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/**
- * The navigation, reading the current path. The path is request data, so the layout renders it
- * inside <Suspense> with `SidebarView pathname={null}` (no current item) as the fallback.
- */
-export function Sidebar() {
-  return <SidebarView pathname={usePathname()} />;
+/** The items, marking the current section. */
+function NavItems({ pathname }: { pathname: string | null }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {NAV_ITEMS.map((item) => (
+        <li key={item.label}>
+          {item.available ? (
+            <a
+              href={item.href}
+              aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
+              className={`${ROW} pressable font-medium aria-[current=page]:bg-accent-bg aria-[current=page]:text-accent`}
+            >
+              {item.label}
+            </a>
+          ) : (
+            <span aria-disabled="true" className={`${ROW} text-text-muted`}>
+              {item.label} (בקרוב)
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-export function SidebarView({ pathname }: { pathname: string | null }) {
+function CurrentNavItems() {
+  return <NavItems pathname={usePathname()} />;
+}
+
+/**
+ * The navigation. The current path is request data, so only the item list waits for it (inside
+ * <Suspense>, with no current item as the fallback): the toggle never remounts and keeps focus.
+ */
+export function Sidebar() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -54,25 +79,9 @@ export function SidebarView({ pathname }: { pathname: string | null }) {
         aria-label="ראשי"
         className={`${open ? "block" : "hidden"} mt-2 md:mt-0 md:block`}
       >
-        <ul className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.label}>
-              {item.available ? (
-                <a
-                  href={item.href}
-                  aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
-                  className={`${ROW} pressable font-medium aria-[current=page]:bg-accent-bg aria-[current=page]:text-accent`}
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <span aria-disabled="true" className={`${ROW} text-text-muted`}>
-                  {item.label} (בקרוב)
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<NavItems pathname={null} />}>
+          <CurrentNavItems />
+        </Suspense>
       </nav>
     </div>
   );

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CourseLink, MarkNextDone, SheetsPanel, Tabs } from '@/components/courses/CourseRecordParts';
+import { ActivityList, NotesPanel, WriteNoteButton } from '@/components/courses/NotesActivity';
 import { itemMoodleUrl } from '@/components/home/TaskRow';
 import { Tag, type TagTone } from '@/components/ui/Tag';
 import { displayStatus, isDone } from '@/domain/assignment-status';
@@ -30,8 +31,17 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
   if (!UUID.test(id)) notFound();
   const tab = (await searchParams).tab;
   const supabase = await createSupabaseServerClient();
-  const { input, failed, now } = await loadCourseSummaryInput(supabase, id);
-  if (failed) {
+  const [{ input, failed, now }, notes, activity] = await Promise.all([
+    loadCourseSummaryInput(supabase, id),
+    supabase.from('notes').select('id, body, created_at, updated_at').eq('course_id', id).order('created_at', { ascending: false }),
+    supabase
+      .from('activity_log')
+      .select('id, course_id, kind, actor, title, details, created_at')
+      .eq('course_id', id)
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ]);
+  if (failed || notes.error || activity.error) {
     return (
       <p role="alert" className="text-danger">
         לא הצלחנו לטעון את הקורס. נסה לרענן את הדף.
@@ -139,6 +149,7 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
         <div className="flex flex-wrap items-center gap-3">
           <CourseLink courseId={course.id} url={course.moodle_url} />
           <MarkNextDone item={nextItem ? { id: nextItem.id, title: nextItem.title, status: nextItem.status } : null} />
+          <WriteNoteButton />
         </div>
       </header>
 
@@ -167,12 +178,14 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
         label="רשומת הקורס"
         initial={typeof tab === 'string' ? tab : 'work'}
         tabs={[
+          { key: 'activity', label: 'פעילות', panel: <ActivityList rows={activity.data ?? []} /> },
           { key: 'work', label: 'מטלות ומבחנים', panel: workPanel },
           {
             key: 'sheets',
             label: 'תרגולים',
             panel: <SheetsPanel courseId={course.id} sheets={input.sheets.map((s) => ({ id: s.id, label: s.label, done: s.done_at !== null }))} />,
           },
+          { key: 'notes', label: 'הערות', panel: <NotesPanel courseId={course.id} notes={notes.data ?? []} /> },
         ]}
       />
     </div>

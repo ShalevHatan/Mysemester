@@ -1,14 +1,11 @@
-import { Suspense } from "react";
-import { Sidebar, SidebarView } from "@/components/shell/Sidebar";
+import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { Toaster } from "@/components/ui/Toaster";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="app-canvas flex min-h-screen flex-col md:flex-row md:gap-3 md:p-3">
-      <Suspense fallback={<SidebarView pathname={null} />}>
-        <Sidebar />
-      </Suspense>
+      <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 md:p-0">
         <Topbar />
         <main id="main" tabIndex={-1} className="flex-1 px-1 py-2 md:px-5 md:py-4">

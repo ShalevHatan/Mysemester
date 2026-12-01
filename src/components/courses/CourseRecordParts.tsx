@@ -48,6 +48,7 @@ export function Tabs({ label, tabs, initial }: { label: string; tabs: { key: str
             }}
             type="button"
             role="tab"
+            data-tab={t.key}
             id={`${base}-tab-${t.key}`}
             aria-selected={active === t.key}
             aria-controls={`${base}-panel-${t.key}`}
