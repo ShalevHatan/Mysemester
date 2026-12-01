@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { normalizeCourseName, splitLecturer } from '@/domain/course-name'
+
+describe('splitLecturer', () => {
+  it('splits on ד"ר and keeps the course suffix', () => {
+    expect(splitLecturer(`פיזיקה להנדסת תכנה ל' ד"ר פרץ יוסי`)).toEqual({
+      course: "פיזיקה להנדסת תכנה ל'",
+      lecturer: 'ד"ר פרץ יוסי',
+    })
+  })
+  it("splits on פרופ'ח", () => {
+    expect(splitLecturer("מבוא לבינה מלאכותית פרופ'ח אברהם טל נועה")).toEqual({
+      course: 'מבוא לבינה מלאכותית',
+      lecturer: "פרופ'ח אברהם טל נועה",
+    })
+  })
+  it("splits on גב'", () => {
+    expect(splitLecturer("טכנולוגיות אינטרנט מתקדמות (WEB) גב' גבאי הילה").course).toBe(
+      'טכנולוגיות אינטרנט מתקדמות (WEB)',
+    )
+  })
+  it('returns null lecturer without a title', () => {
+    expect(splitLecturer('סמינר')).toEqual({ course: 'סמינר', lecturer: null })
+  })
+})
+
+describe('normalizeCourseName', () => {
+  it('trims, collapses spaces and strips bidi marks', () => {
+    expect(normalizeCourseName('  מבוא  לבינה ‏מלאכותית ')).toBe('מבוא לבינה מלאכותית')
+  })
+  it('lowercases latin', () => {
+    expect(normalizeCourseName('(Web)')).toBe(normalizeCourseName('(WEB)'))
+  })
+  it('unifies quotes', () => {
+    expect(normalizeCourseName('ל’ ד״ר')).toBe('ל\' ד"ר')
+  })
+})
