@@ -192,6 +192,91 @@ test('leaving the page during the fade still saves the check', async ({ page }) 
   await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'true');
 });
 
+const courses = (page: Page) => page.getByRole('region', { name: /^כל הקורסים/ });
+const examChip = (page: Page) => courses(page).getByRole('button', { name: /^מבחן בחודש הקרוב \d+$/ });
+
+test('a client navigation to ?filter=exam-month filters the courses and lands focus on their heading', async ({ page }) => {
+  await signIn(page, student);
+  await expect(examChip(page)).toHaveAttribute('aria-pressed', 'false');
+  const withExam = Number((await examChip(page).textContent())!.match(/\d+/)![0]);
+
+  // The exam card's link is a client navigation: the URL changes without a reload.
+  await page.evaluate(() =>
+    (window as unknown as { next: { router: { push: (h: string) => void } } }).next.router.push('/?filter=exam-month#courses'),
+  );
+  await expect(page).toHaveURL(/\/\?filter=exam-month#courses$/);
+  await expect(examChip(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(courses(page).getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(courses(page).getByRole('button', { name: /^הכול \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+  if (withExam > 0) {
+    await expect(courses(page).locator('tbody tr')).toHaveCount(withExam);
+    return;
+  }
+  // Nothing matches: the empty state is never a dead end.
+  await expect(courses(page).getByText('אין קורסים שמתאימים לסינון.')).toBeVisible();
+  await courses(page).getByRole('button', { name: 'הצג הכול' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(examChip(page)).toHaveAttribute('aria-pressed', 'false');
+  // A chip with nothing behind it stays visible and announced, but inert.
+  await expect(examChip(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(courses(page).locator('tbody tr')).not.toHaveCount(0);
+});
+
+test('the state chips and the exam toggle combine, and a chip press keeps the URL in step', async ({ page }) => {
+  await signIn(page, student);
+  const all = courses(page).getByRole('button', { name: /^הכול \d+$/ });
+  const total = Number((await all.textContent())!.match(/\d+/)![0]);
+  const states = courses(page).getByRole('group', { name: 'סינון לפי מצב' });
+  const name = (await states.locator('button:not([aria-disabled]):not([aria-pressed="true"])').first().textContent())!;
+  const chip = states.getByRole('button', { name, exact: true });
+  const count = Number(name.match(/\d+$/)![0]);
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/\?filter=(attention|behind|ontrack)$/);
+  await expect(courses(page).locator('tbody tr')).toHaveCount(count);
+  expect(count).toBeLessThanOrEqual(total);
+  // Focus stays on the chip: only an arrival at #courses moves it.
+  await expect(chip).toBeFocused();
+});
+
+test('a course without sheets offers to add one, and a deleted sheet comes back with "בטל"', async ({ page }) => {
+  await signIn(page, student);
+  // No empty 0/0 bars.
+  await expect(courses(page).getByRole('button', { name: /^0\/0/ })).toHaveCount(0);
+  const add = courses(page).getByRole('button', { name: /^הוסף דף תרגול ב/ }).first();
+  const course = (await add.getAttribute('aria-label'))!.slice('הוסף דף תרגול ב'.length);
+  const label = `דף ${Date.now() % 1000}`;
+  const dialog = page.getByRole('dialog', { name: `דפי תרגול · ${course}` });
+  const progress = courses(page).getByRole('button', { name: `0/1, סגרת 0 מתוך 1 דפים ב${course}` });
+
+  await add.click();
+  await dialog.getByLabel('שם הדף').fill(label);
+  await dialog.getByRole('button', { name: 'הוסף', exact: true }).click();
+  await expect(dialog.getByRole('checkbox', { name: `סגור: ${label}` })).toBeVisible();
+
+  await dialog.getByRole('button', { name: `מחק ${label}` }).click();
+  await expect(dialog.getByText(label, { exact: true })).toHaveCount(0);
+  // The removed row took focus with it; it lands on the name field, still inside the popover.
+  await expect(dialog.getByLabel('שם הדף')).toBeFocused();
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'דף התרגול נמחק' });
+  await expect(toast).toBeVisible();
+  await toast.getByRole('button', { name: 'בטל' }).click();
+  await expect(progress).toBeVisible();
+
+  // Undo kept the very same sheet: it is still there after a reload.
+  await page.reload();
+  await expect(progress).toBeVisible();
+
+  // Without "בטל", the delete is sent once the toast closes.
+  await progress.click();
+  const action = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  await dialog.getByRole('button', { name: `מחק ${label}` }).click();
+  await expect(toast).toBeHidden({ timeout: 10_000 });
+  await action;
+  await page.reload();
+  await expect(courses(page).getByRole('button', { name: `הוסף דף תרגול ב${course}` })).toBeVisible();
+});
+
 test('a student with no source and no items sees the first steps', async ({ page }) => {
   await signIn(page, newcomer);
   const start = page.getByRole('region', { name: 'נתחיל לבנות את הסמסטר' });
