@@ -1,4 +1,5 @@
 import { formatDue } from '@/domain/format-due';
+import { jerusalemDay } from '@/domain/jerusalem-day';
 import { isStale } from '@/lib/sync/freshness';
 
 export type UpcomingExam = {
@@ -40,14 +41,6 @@ export function examLabel({ kind, moed }: { kind: string; moed: number | null })
   return 'מבחן';
 }
 
-// en-CA formats as YYYY-MM-DD, so local dates compare as strings.
-const localDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Jerusalem',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 /** The ISO range to query, a day wider on each side than the window upcomingExams keeps. */
 export function examWindow(now: number = Date.now()): { from: string; to: string } {
   return {
@@ -61,12 +54,12 @@ export function examWindow(now: number = Date.now()): { from: string; to: string
  * from the latest Yedion export stay listed (they are tagged, never hidden).
  */
 export function upcomingExams(exams: UpcomingExam[], now: number = Date.now()): UpcomingExam[] {
-  const today = localDate.format(now);
+  const today = jerusalemDay(new Date(now));
   const until = now + UPCOMING_DAYS * DAY_MS;
   return exams
     .filter((e) => {
       const at = Date.parse(e.starts_at);
-      return localDate.format(at) >= today && at <= until;
+      return jerusalemDay(new Date(at)) >= today && at <= until;
     })
     .toSorted((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
