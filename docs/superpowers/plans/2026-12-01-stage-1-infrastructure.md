@@ -43,7 +43,7 @@
 
 ---
 
-## משימה 0: דרישות מקדימות (פעולות שלך)
+### Task 0: דרישות מקדימות (פעולות שלך)
 
 - [ ] **לבחור תיקיית פרויקט קבועה,** למשל `~/Documents/GitHub/hasemester`, ולהעביר אליה את הסשן. התיקייה הנוכחית היא תיקייה זמנית של הסשן ונמחקת איתו.
 - [ ] **להתקין OrbStack,** או Docker Desktop, ולהפעיל אותו. כדי לוודא שהוא עובד, מריצים `docker info` ומצפים לסיום בלי שגיאה.
@@ -53,7 +53,7 @@
   - ב־Authorized redirect URI מוסיפים `http://127.0.0.1:54321/auth/v1/callback`.
   - את ה־client ID וה־secret שומרים ב־`supabase/.env`, לפי `.env.example` שייווצר במשימה 2.
 
-## משימה 1: שלד הפרויקט, בדיקות איכות ומשתני סביבה
+### Task 1: שלד הפרויקט, בדיקות איכות ומשתני סביבה
 
 **קבצים:**
 - ליצור: הפרויקט כולו דרך `create-next-app`, ובנוסף `vitest.config.ts`, ‏`src/lib/env.ts`, ‏`src/lib/env.test.ts`, ‏`docs/decisions/0001-architecture.md`, ‏`docs/decisions/README.md`.
@@ -131,7 +131,7 @@ describe('parsePublicEnv', () => {
   - מוסיפים ל־`.gitignore`: ‏`.env*`, ‏`!.env.example`, ‏`supabase/.env`, ‏`playwright/.auth/`, ‏`test-results/`, ‏`playwright-report/`.
   - מבצעים קומיט עם ההודעה `chore: scaffold Next.js app with quality gates and typed public env`.
 
-## משימה 2: Supabase מקומי, טבלת `profiles` ו־RLS
+### Task 2: Supabase מקומי, טבלת `profiles` ו־RLS
 
 **קבצים:**
 - ליצור:
@@ -242,7 +242,7 @@ create trigger on_auth_user_created
   - ההשלכות: צריך Docker, וההחלטה על פרויקט מתארח נדחית.
 - [ ] **צעד 9: קומיט.** ההודעה: `feat(db): add profiles table with RLS and two-user pgTAP tests`.
 
-## משימה 3: כניסה, יציאה ושמירה על הסשן
+### Task 3: כניסה, יציאה ושמירה על הסשן
 
 **קבצים:**
 - ליצור:
@@ -328,7 +328,7 @@ it.each([
   - כתובת החזרה נבנית מ־`siteUrl`.
 - [ ] **צעד 9: קומיט.** ההודעה: `feat(auth): Google sign-in via Supabase with session proxy and safe redirects`.
 
-## משימה 4: בדיקת RLS עם שני חשבונות דרך ה־API
+### Task 4: בדיקת RLS עם שני חשבונות דרך ה־API
 
 **קבצים:**
 - ליצור: `tests/integration/helpers/users.ts`, ‏`tests/integration/profiles-rls.test.ts`.
@@ -351,7 +351,7 @@ it.each([
   - התוצאה הצפויה: PASS, ‏4 טסטים. ה־RLS כבר קיים ממשימה 2, ולכן הטסט הזה מאמת את הנתיב האמיתי דרך PostgREST. אם הוא נכשל, זה באג במשימה 2.
 - [ ] **צעד 3: קומיט.** ההודעה: `test(rls): verify profile isolation with two accounts through the API`.
 
-## משימה 5: מעטפת ממשק בעברית, RTL ומובייל
+### Task 5: מעטפת ממשק בעברית, RTL ומובייל
 
 **קבצים:**
 - ליצור:
@@ -389,7 +389,7 @@ it.each([
 - [ ] **צעד 4: להריץ ולוודא שעובר.** הפקודה: `npm run test:e2e`. התוצאה הצפויה: PASS, ‏7 טסטים. אם axe מדווח על ניגודיות, מתקנים את ערכי הצבע ולא את הטסט.
 - [ ] **צעד 5: קומיט.** ההודעה: `feat(ui): Hebrew RTL app shell with responsive nav, skip link and e2e coverage`.
 
-## משימה 6: CI ב־GitHub Actions
+### Task 6: CI ב־GitHub Actions
 
 **קבצים:**
 - ליצור: `.github/workflows/ci.yml`.
@@ -416,7 +416,7 @@ it.each([
 - [ ] **צעד 3: קומיט.** ההודעה: `ci: run lint, types, unit, pgTAP, integration and e2e on every push`.
 - [ ] **צעד 4: לפתוח ריפו ב־GitHub ולדחוף, רק אחרי שאישרת במפורש.** כדאי שהריפו יהיה פרטי עד שלב הליטוש. אחרי הדחיפה, מצופה שהריצה הראשונה של ה־CI תהיה ירוקה.
 
-## משימה 7: סיכום השלב והדגמה
+### Task 7: סיכום השלב והדגמה
 
 **קבצים:**
 - ליצור: `README.md` (קצר: מה זה, איך מריצים מקומית ואילו פקודות קיימות), ו־`docs/stages/01-infrastructure.md`.
