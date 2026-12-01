@@ -1,7 +1,8 @@
 // Writes .env.local from the running local Supabase stack.
 // Prints only variable names, never values.
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 let status;
 try {
@@ -32,6 +33,23 @@ const missing = Object.entries(values)
 if (missing.length > 0) {
   console.error(`Supabase status is missing values for: ${missing.join(", ")}`);
   process.exit(1);
+}
+
+// Secrets generated here are kept if .env.local already has them: replacing
+// ICAL_TOKEN_KEY would make every stored iCal token undecryptable.
+const existing = new Map();
+if (existsSync(".env.local")) {
+  for (const line of readFileSync(".env.local", "utf8").split("\n")) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m) existing.set(m[1], m[2]);
+  }
+}
+const generated = {
+  ICAL_TOKEN_KEY: () => randomBytes(32).toString("base64"),
+  CRON_SECRET: () => randomBytes(24).toString("hex"),
+};
+for (const [name, make] of Object.entries(generated)) {
+  values[name] = existing.get(name) || make();
 }
 
 writeFileSync(
