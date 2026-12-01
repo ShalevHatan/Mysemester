@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from 'react';
-import { setAssignmentStatus } from '@/app/(app)/actions';
+import { markSeen, setAssignmentStatus } from '@/app/(app)/actions';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { toast } from '@/components/ui/Toaster';
 import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
+import { itemFlags, needsSeen } from '@/domain/item-flags';
 import { isStale } from '@/lib/sync/freshness';
 import { ManualItemDialog, type ManualItemValue } from './ManualItemDialog';
 import { TASKS_ANCHOR } from './PageHeader';
@@ -23,6 +24,8 @@ export type TasksCardProps = {
   courses: TaskCourse[];
   /** The Moodle source, or null when none is connected. */
   source: { lastSuccessAt: string | null; lastErrorCode: string | null } | null;
+  /** When Moodle was connected: items synced later than the first sync can be "חדש". */
+  connectedAt?: string | null;
   /** A query failed: say so instead of showing an empty card. */
   loadFailed: boolean;
   /** The server's render time: groups are computed against it on both sides. */
@@ -51,7 +54,7 @@ const connectLink = (
  * connecting. A check is optimistic; each item's saves go through one queue, so the last
  * click wins, and a failed save reverts and says so.
  */
-export function TasksCard({ items, courses, source, loadFailed, now }: TasksCardProps) {
+export function TasksCard({ items, courses, source, connectedAt = null, loadFailed, now }: TasksCardProps) {
   const [optimistic, addChange] = useOptimistic(items, applyChange);
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
   const [showDone, setShowDone] = useState(false);
@@ -67,6 +70,14 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
   const doneListId = useId();
 
   const getQueue = () => (queue.current ??= createStatusQueue(setAssignmentStatus));
+
+  // Items shown with "חדש" or "המועד השתנה" are marked seen once they had a moment on screen.
+  useEffect(() => {
+    const ids = items.filter((i) => needsSeen(itemFlags(i, connectedAt))).map((i) => i.id);
+    if (ids.length === 0) return;
+    const timer = setTimeout(() => void markSeen(ids), 1500);
+    return () => clearTimeout(timer);
+  }, [items, connectedAt]);
 
   useEffect(() => {
     const pending = fading.current;
@@ -192,6 +203,7 @@ export function TasksCard({ items, courses, source, loadFailed, now }: TasksCard
       checked={item.status === 'done' || item.status === 'not_relevant' || leaving.has(item.id)}
       leaving={leaving.has(item.id)}
       overdue={overdue}
+      flags={itemFlags(item, connectedAt)}
       onToggle={(checked, viaKeyboard) => onToggle(item, checked, viaKeyboard)}
       onStatus={(status) => change(item.id, status)}
       menuExtra={

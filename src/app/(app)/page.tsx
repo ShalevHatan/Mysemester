@@ -47,7 +47,7 @@ async function loadHome() {
   const firstSource = (kind: 'moodle' | 'yedion') =>
     supabase
       .from('calendar_sources')
-      .select('last_success_at, last_error_code')
+      .select('last_success_at, last_error_code, created_at')
       .eq('kind', kind)
       .order('created_at', { ascending: true })
       .limit(1)
@@ -59,7 +59,9 @@ async function loadHome() {
     supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
     supabase
       .from('assignments')
-      .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url')
+      .select(
+        'id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at',
+      )
       .is('removed_at', null)
       .neq('kind', 'quiz_open')
       .or(`status.in.(not_started,in_progress),due_at.gte."${sinceWeek}",done_at.gte."${sinceWeek}"`)
@@ -163,6 +165,7 @@ async function Home() {
             items={items.data ?? []}
             courses={courses.data ?? []}
             source={source(moodle.data)}
+            connectedAt={moodle.data?.created_at ?? null}
             loadFailed={itemsFailed}
             now={now}
           />

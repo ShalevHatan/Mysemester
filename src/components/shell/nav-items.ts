@@ -4,7 +4,7 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "הקורסים שלי", href: "/", available: true },
   { label: "יומן", href: "/calendar", available: true },
   { label: "קורסים", href: "/courses", available: true },
-  { label: "מטלות", href: "/assignments", available: false },
+  { label: "מטלות", href: "/assignments", available: true },
   { label: "מבחנים", href: "/exams", available: true },
   { label: "דוחות", href: "/reports", available: false },
   { label: "פעילות אחרונה", href: "/activity", available: false },

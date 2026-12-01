@@ -27,3 +27,21 @@ export async function setAssignmentStatus(id: string, status: AssignmentStatus):
   revalidatePath('/');
   return { error: false };
 }
+
+/**
+ * Marks items seen (they were shown with "חדש" or "המועד השתנה"); the next visit shows them
+ * plainly. Best effort: a failure only means the tags show once more.
+ */
+export async function markSeen(ids: string[]): Promise<{ error: boolean }> {
+  const claims = await requireUser();
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || !ids.every((id) => typeof id === 'string' && UUID.test(id))) {
+    return { error: true };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from('assignments').update({ seen_at: new Date().toISOString() }).in('id', ids);
+  if (error) {
+    logEvent('home.seen', { userId: claims.sub, status: 'error', code: 'db' });
+    return { error: true };
+  }
+  return { error: false };
+}

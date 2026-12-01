@@ -14,6 +14,11 @@ export type HomeItem = {
   removed_at?: string | null;
   /** The item's page in Moodle (sync writes it; null for manual items). */
   moodle_url?: string | null;
+  /** For "חדש" and "המועד השתנה" (src/domain/item-flags.ts). */
+  first_seen_at?: string | null;
+  seen_at?: string | null;
+  previous_due_at?: string | null;
+  due_changed_at?: string | null;
 };
 
 export type DisplayStatus = 'לא התחלתי' | 'בעבודה' | 'סומנה כהושלמה' | 'עבר המועד, לא סומנה';
@@ -35,7 +40,7 @@ export function isDone(item: Pick<HomeItem, 'status'>): boolean {
 }
 
 /** Open, past its due instant. Pre-connection items are never overdue. */
-function isOverdue(item: HomeItem, nowMs: number): boolean {
+export function isOverdue(item: HomeItem, nowMs: number): boolean {
   return !isDone(item) && !item.pre_connection && Date.parse(item.due_at) < nowMs;
 }
 

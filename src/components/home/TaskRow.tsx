@@ -4,6 +4,7 @@ import { Popover } from '@/components/ui/Popover';
 import { Tag } from '@/components/ui/Tag';
 import type { HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
+import type { ItemFlags } from '@/domain/item-flags';
 import type { TaskStatus } from './status-queue';
 
 export type TaskCourse = { id: string; name: string; color: string; moodle_url: string | null };
@@ -29,6 +30,8 @@ export type TaskRowProps = {
   /** The box shows ✓ (a done item, or one fading out on its way to "הושלמו"). */
   checked: boolean;
   overdue: boolean;
+  /** "חדש" / "המועד השתנה" since the student last saw the item. */
+  flags?: ItemFlags;
   /** Fading out (200ms) before moving to "הושלמו". */
   leaving?: boolean;
   onToggle: (checked: boolean, viaKeyboard: boolean) => void;
@@ -48,7 +51,7 @@ const spaced = (node: ReactNode) => (
  * One item: a done checkbox; the title, which opens the item in Moodle; its tags; course and due
  * date; and a small menu for the status ("בעבודה" also shows as a tag, "לא התחלתי" is the quiet default).
  */
-export function TaskRow({ item, course, checked, overdue, leaving = false, onToggle, onStatus, menuExtra }: TaskRowProps) {
+export function TaskRow({ item, course, checked, overdue, flags, leaving = false, onToggle, onStatus, menuExtra }: TaskRowProps) {
   const open = item.status === 'not_started' || item.status === 'in_progress';
   const status = open ? (item.status as 'not_started' | 'in_progress') : null;
   const url = itemMoodleUrl(item, course);
@@ -75,7 +78,9 @@ export function TaskRow({ item, course, checked, overdue, leaving = false, onTog
           ) : (
             titleText
           )}
+          {flags?.isNew ? spaced(<Tag tone="accent">חדש</Tag>) : null}
           {overdue ? spaced(<Tag tone="danger">באיחור</Tag>) : null}
+          {flags?.movedFrom ? spaced(<Tag tone="warning">המועד השתנה</Tag>) : null}
           {status === 'in_progress' ? spaced(<Tag tone="accent">בעבודה</Tag>) : null}
           {item.is_manual_date ? spaced(<Tag>מועד ידני</Tag>) : null}
           {item.missing_since ? spaced(<Tag>לא הופיע בייצוא האחרון</Tag>) : null}
@@ -94,7 +99,10 @@ export function TaskRow({ item, course, checked, overdue, leaving = false, onTog
             </>
           ) : null}
           {/* On a phone the date takes its own line, so no separator dangles at a line start. */}
-          <span className="tabular-nums max-sm:basis-full">{formatDue(item.due_at)}</span>
+          <span className="tabular-nums max-sm:basis-full">
+            {formatDue(item.due_at)}
+            {flags?.movedFrom ? <span className="text-warning"> · היה {formatDue(flags.movedFrom)}</span> : null}
+          </span>
         </p>
       </div>
       {status ? (
