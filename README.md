@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# הסמסטר שלי
 
-## Getting Started
+CRM אישי לסטודנטים, בעברית מימין לשמאל. הוא יסנכרן אירועים ממקורות iCal (Moodle וידיעון), יחשב דחיפות ותזכורות ויציג אותם במקום אחד. נבנה ב־Next.js 16 וב־Supabase, גם ככלי אמיתי וגם כפרויקט תיק עבודות.
 
-First, run the development server:
+מצב נוכחי: שלב 1 (תשתית) גמור. יש כניסה עם Google, סשן בעוגיות, טבלת `profiles` מוגנת ב־RLS, וטסטים בכל השכבות. עדיין אין פיצ'רים של מוצר.
+
+## דרישות
+
+- Node 22 ומעלה.
+- Docker או OrbStack. Supabase המקומי רץ בקונטיינרים.
+
+## הרצה מקומית
 
 ```bash
+npm ci
+npx supabase start
+npm run db:env
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+האפליקציה עולה ב־http://localhost:3000. `npm run db:env` כותב את המפתחות של ה־Supabase המקומי ל־`.env.local`. משתני הסביבה מתוארים ב־`.env.example`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+כניסה עם Google דורשת OAuth client משלך. הפרטים ב־[docs/stages/01-infrastructure.md](docs/stages/01-infrastructure.md).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## סקריפטים
 
-## Learn More
+| פקודה | מה היא עושה |
+|---|---|
+| `npm run dev` | שרת פיתוח של Next.js |
+| `npm run build` | בנייה לפרודקשן |
+| `npm run start` | הרצת הבנייה |
+| `npm run lint` | ESLint על כל הפרויקט |
+| `npm run typecheck` | יצירת טיפוסי Next ואז `tsc --noEmit` |
+| `npm test` | טסטי יחידה (Vitest, פרויקט `unit`) |
+| `npm run test:integration` | טסטי אינטגרציה מול ה־Supabase המקומי (Vitest, פרויקט `integration`) |
+| `npm run test:db` | טסטי pgTAP על מסד הנתונים (`supabase test db`) |
+| `npm run test:e2e` | טסטי דפדפן עם Playwright |
+| `npm run db:env` | כתיבת כתובת ומפתחות ה־Supabase המקומי ל־`.env.local` |
+| `npm run db:types` | יצירת `src/lib/supabase/database.types.ts` מהסכמה המקומית |
 
-To learn more about Next.js, take a look at the following resources:
+## תיעוד
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- [אפיון המוצר](docs/product-spec.md)
+- [מסמך העיצוב](docs/superpowers/specs/2026-11-30-hasemester-design.md)
+- [החלטות ארכיטקטורה (ADR)](docs/decisions/README.md)
+- [סיכום שלב 1](docs/stages/01-infrastructure.md)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+README מלא עם צילומי מסך יגיע בשלב הליטוש.
