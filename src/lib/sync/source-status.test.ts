@@ -18,7 +18,7 @@ describe('connectionLabel', () => {
       'החיבור נכשל',
     );
   });
-  it('is "מחובר" before the first attempt finished', () => {
-    expect(connectionLabel({ status: 'active', lastSuccessAt: null, lastErrorCode: null })).toBe('מחובר');
+  it('is "עדיין לא סונכרן" before the first successful sync, with no error', () => {
+    expect(connectionLabel({ status: 'active', lastSuccessAt: null, lastErrorCode: null })).toBe('עדיין לא סונכרן');
   });
 });

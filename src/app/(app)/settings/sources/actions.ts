@@ -94,8 +94,10 @@ export async function connectSource(kind: SourceKind, _prev: ConnectState, formD
     }
   }
 
-  // A first connect has no last attempt and passes the 2-minute cooldown.
-  const result = await runSourceSync(sourceId, { minInterval: USER_SYNC_INTERVAL });
+  // A newly saved link is synced at once, even within the 2-minute cooldown of an earlier
+  // attempt: the student just replaced the link and expects to see whether it works.
+  // The per-host cap in claim_source_sync still applies.
+  const result = await runSourceSync(sourceId);
   logEvent('sources.connect', { sourceId, userId, status: result.outcome, code: result.code });
   revalidateSourceViews();
   // The link is saved either way; a cooldown or busy-host skip is reported, not shown as a completed sync.

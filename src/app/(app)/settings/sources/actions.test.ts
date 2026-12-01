@@ -106,6 +106,12 @@ describe('connectSource', () => {
     await connectSource('moodle', { error: null }, form(VALID));
     expect(runSourceSync.mock.calls.map((c) => c[0])).toEqual(['new']);
   });
+
+  it('syncs a newly saved link without the user cooldown; the Moodle pre-sync keeps it', async () => {
+    sourcesByKind = { moodle: [{ id: 'm1' }] };
+    await connectSource('yedion', { error: null }, form(YEDION));
+    expect(runSourceSync.mock.calls).toEqual([['m1', { minInterval: '2 minutes' }], ['new']]);
+  });
 });
 
 describe('refreshSources', () => {
