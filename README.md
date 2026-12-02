@@ -1,6 +1,6 @@
 # My Semester (הסמסטר שלי)
 
-A personal CRM for a university semester, in Hebrew and right-to-left: it pulls assignments from Moodle and classes and exams from the college calendar, and answers one question, "what do I do this week?"
+A personal dashboard for a university semester, in Hebrew and right-to-left: it pulls assignments from Moodle and classes and exams from the college calendar, and answers one question, "what do I do this week?" It is built like a CRM: every course is a record with its tasks, notes, activity log and reports.
 
 **[Live site](https://mysemester-iota.vercel.app)** · **[Try the demo, no sign-up](https://mysemester-iota.vercel.app/demo)**
 
