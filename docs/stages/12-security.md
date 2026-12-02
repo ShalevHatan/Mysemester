@@ -39,7 +39,7 @@
 
 **GitHub** (Settings ← Advanced Security):
 1. Dependabot alerts ו־Dependabot security updates.
-2. Secret scanning ו־Push protection.
+2. Secret scanning ו־Push protection ברמת הריפו **לא זמינים כאן**: הריפו פרטי ובחשבון אישי, ו־GitHub מציע אותם בחינם רק לריפו ציבורי (לריפו פרטי זה מוצר בתשלום לארגונים). במקומם: בהגדרות החשבון (לא הריפו) ← Code security ← ‏Push protection for yourself, פעיל. זה חוסם push עם סוד בכל ריפו. סריקה של ההיסטוריה הקיימת אין, וזה סיכון מקובל: קובצי ה־`.env` לא נכנסו לריפו.
 
 ## אימות בייצור (אחרי המיזוג)
 - `curl -sI https://mysemester-iota.vercel.app/login` מראה את הכותרות.
