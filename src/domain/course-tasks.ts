@@ -1,7 +1,7 @@
 import { displayStatus, isDone, type DisplayStatus, type HomeItem } from './assignment-status';
 
-/** One row of a course's "משימות": a Moodle or manual item, or a quiz. */
-export type CourseTask<I extends HomeItem> = { type: 'assignment' | 'quiz'; id: string; item: I; status: DisplayStatus };
+/** One row of a course's "משימות": a Moodle or manual item, a quiz, or a task the student set. */
+export type CourseTask<I extends HomeItem> = { type: 'assignment' | 'quiz' | 'task'; id: string; item: I; status: DisplayStatus };
 
 export type CourseTasks<I extends HomeItem> = {
   open: CourseTask<I>[];
@@ -17,7 +17,7 @@ export type CourseTasks<I extends HomeItem> = {
  */
 export function courseTasks<I extends HomeItem>(items: I[], now: number): CourseTasks<I> {
   const row = (item: I): CourseTask<I> => ({
-    type: item.kind === 'quiz_close' ? 'quiz' : 'assignment',
+    type: item.kind === 'quiz_close' ? 'quiz' : item.kind === 'task' ? 'task' : 'assignment',
     id: item.id,
     item,
     status: displayStatus(item, now),

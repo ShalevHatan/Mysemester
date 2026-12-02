@@ -1,7 +1,7 @@
 import { zonedLocalToUtc } from '@/ical/zoned-time';
 
-/** A student-added item: an assignment, or a quiz (a Moodle quiz with a closing time). */
-export const MANUAL_KINDS = ['assignment', 'quiz_close'] as const;
+/** A student-added item: an assignment, a task they set for themself, or a quiz (a Moodle quiz with a closing time). */
+export const MANUAL_KINDS = ['assignment', 'quiz_close', 'task'] as const;
 export type ManualKind = (typeof MANUAL_KINDS)[number];
 
 export type ManualItemInput = { kind: string; title: string; courseId: string; date: string; time: string; topic?: string };

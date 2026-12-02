@@ -7,10 +7,23 @@ describe('parseAllocation', () => {
   it('accepts a target, a day and hours/minutes, with an optional start', () => {
     expect(parseAllocation({ targetKind: 'assignment', targetId: ID, day: '2026-11-03', hours: '1', minutes: '30', start: '' })).toEqual({
       ok: true,
-      value: { target: { kind: 'assignment', id: ID }, day: '2026-11-03', durationMinutes: 90, startTime: null },
+      value: { target: { kind: 'assignment', id: ID }, day: '2026-11-03', durationMinutes: 90, startTime: null, kind: 'study', note: null },
     });
     const timed = parseAllocation({ targetKind: 'sheet', targetId: ID, day: '2026-11-03', hours: '0', minutes: '45', start: '09:15' });
     expect(timed.ok && timed.value.startTime).toBe('09:15');
+  });
+
+  it('can be a lecture to catch up on, with a short detail', () => {
+    const r = parseAllocation({ targetKind: 'course', targetId: ID, day: '2026-11-03', hours: '1', minutes: '0', start: '', kind: 'lecture', note: '  הרצאה 5 ' });
+    expect(r.ok && [r.value.kind, r.value.note]).toEqual(['lecture', 'הרצאה 5']);
+    const blank = parseAllocation({ targetKind: 'course', targetId: ID, day: '2026-11-03', hours: '1', minutes: '0', start: '', kind: 'study', note: '   ' });
+    expect(blank.ok && blank.value.note).toBeNull();
+  });
+
+  it('refuses an unknown kind and a detail longer than 80 characters', () => {
+    const base = { targetKind: 'course', targetId: ID, day: '2026-11-03', hours: '1', minutes: '0', start: '' };
+    expect(parseAllocation({ ...base, kind: 'party' })).toEqual({ ok: false, errors: { kind: 'בחר מה עושים' } });
+    expect(parseAllocation({ ...base, note: 'x'.repeat(81) })).toEqual({ ok: false, errors: { note: 'עד 80 תווים' } });
   });
 
   it('names what is missing', () => {

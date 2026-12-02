@@ -26,7 +26,7 @@ export async function loadCalendarInput(supabase: Client, from: string, to: stri
     supabase.from('unavailable_exceptions').select('block_id, original_date, cancelled, new_date, new_start_time, new_end_time'),
     supabase
       .from('study_allocations')
-      .select('id, day, duration_minutes, start_time, course_id, assignment_id, practice_sheet_id')
+      .select('id, day, duration_minutes, start_time, course_id, assignment_id, practice_sheet_id, kind, note')
       .gte('day', from)
       .lte('day', to),
     supabase.from('assignments').select('id, course_id, title, kind, due_at, status, removed_at').is('removed_at', null),

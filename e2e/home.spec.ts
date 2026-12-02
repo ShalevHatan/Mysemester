@@ -301,38 +301,61 @@ test('the last practice sheet shows per course; one is recorded with a topic, an
   await expect(courses(page).getByRole('button', { name: `הוסף דף תרגול ב${course}` })).toBeVisible();
 });
 
-test('"+ תרגול": add a practice sheet with a course and a topic, and a double save adds one sheet', async ({ page }) => {
+test('"+ זמן לימוד": a lecture to catch up on, planned from the home page, shows in the calendar', async ({ page }) => {
   await signIn(page, student);
-  const opener = page.getByRole('button', { name: '+ תרגול' });
+  const opener = page.getByRole('button', { name: '+ זמן לימוד' });
   await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'הוספת תרגול' });
+  const dialog = page.getByRole('dialog', { name: 'קבע זמן למידה' });
   await expect(dialog).toBeVisible();
-
+  // Study is the default; nothing chosen is named in words.
+  await expect(dialog.getByRole('radio', { name: 'לימוד', exact: true })).toBeChecked();
   await dialog.getByRole('button', { name: 'שמור' }).click();
-  await expect(dialog.getByText('צריך שם')).toBeVisible();
-  await expect(dialog.locator('span').filter({ hasText: 'בחר קורס' })).toBeVisible();
-  await expect(dialog.getByLabel('שם')).toBeFocused();
+  await expect(dialog.getByText('בחר על מה לעבוד')).toBeVisible();
 
-  const label = `דף ${Date.now()}`;
-  await dialog.getByLabel('שם').fill(label);
-  await dialog.getByLabel('קורס').selectOption({ index: 1 });
-  const course = (await dialog.getByLabel('קורס').locator('option:checked').textContent())!;
-  await dialog.getByLabel('נושא (לא חובה)').fill('גבולות');
+  await dialog.getByText('השלמת הרצאה', { exact: true }).click();
+  const target = dialog.getByLabel('של איזה קורס');
+  const option = target.locator('optgroup[label="קורס (למידה כללית)"] option').first();
+  const course = (await option.textContent())!;
+  await target.selectOption({ value: (await option.getAttribute('value'))! });
+  const detail = `הרצאה ${Date.now() % 1000}`;
+  await dialog.getByLabel('פרטים (לא חובה)').fill(detail);
+  await dialog.getByLabel('שעות', { exact: true }).fill('1');
   await dialog.getByRole('button', { name: 'שמור' }).dblclick();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'התרגול נוסף' })).toBeVisible();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'זמן הלמידה נשמר' })).toBeVisible();
   await expect(opener).toBeFocused();
 
-  await page.goto('/courses');
-  await page.getByRole('link', { name: course, exact: true }).first().click();
-  const panel = page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true });
-  await expect(panel.getByText(label, { exact: true })).toHaveCount(1);
-  await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
+  // It is today, with no hour: the calendar lists it once, by its full name.
+  await page.goto('/calendar');
+  await expect(page.getByRole('region', { name: 'היומן השבועי' }).getByRole('button', { name: new RegExp(`^השלמת הרצאה · ${detail} · `) })).toHaveCount(1);
+  expect(course.length).toBeGreaterThan(0);
+});
+
+test('"+ משימה / מטלה": the type must be chosen, and a task shows with its tag', async ({ page }) => {
+  await signIn(page, student);
+  await page.getByRole('button', { name: '+ משימה / מטלה' }).click();
+  const dialog = page.getByRole('dialog', { name: 'פריט חדש' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(0);
+
+  const title = `לסכם פרק ${Date.now() % 1000}`;
+  await dialog.getByLabel('שם').fill(title);
+  await dialog.getByLabel('קורס').selectOption({ index: 1 });
+  await dialog.getByLabel('תאריך').fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  await dialog.getByRole('button', { name: 'שמור' }).click();
+  await expect(dialog.getByText('בחר סוג')).toBeVisible();
+
+  await dialog.getByText('משימה', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'שמור' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'המשימה נוספה' })).toBeVisible();
+  const row = card(page).getByRole('listitem').filter({ hasText: title });
+  await expect(row.getByText('משימה', { exact: true })).toBeVisible();
 });
 
 for (const [button, name] of [
-  ['+ מטלה', 'הוספת מטלה'],
-  ['+ תרגול', 'הוספת תרגול'],
+  ['+ משימה / מטלה', 'פריט חדש'],
+  ['+ זמן לימוד', 'קבע זמן למידה'],
 ] as const) {
   test(`the "${name}" dialog has no axe violations`, async ({ page }) => {
     await signIn(page, student);
@@ -351,6 +374,8 @@ test('a student with no source and no items sees the first steps', async ({ page
   await expect(start.getByRole('link', { name: 'חבר את המודל' })).toHaveAttribute('href', '/settings/sources');
   await expect(start.getByRole('link', { name: 'חבר את הידיעון' })).toHaveAttribute('href', '/settings/sources');
   await expect(page.getByRole('region', { name: 'מה על הפרק' })).toHaveCount(0);
+  // The entry animation has ended, so axe reads the settled colors.
+  await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

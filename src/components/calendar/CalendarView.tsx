@@ -4,11 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { addDays, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
-import type { CalendarEvent, CalendarWeek, UntimedStudy } from '@/domain/calendar-view';
+import type { CalendarEvent, CalendarWeek, StudyTarget, UntimedStudy } from '@/domain/calendar-view';
 import { AllocationDialog, BlockDialog, OccurrenceDialog, type AllocationEdit, type OccurrenceEdit } from './CalendarDialogs';
 import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
-
-export type StudyTarget = { kind: 'course' | 'assignment' | 'sheet'; id: string; label: string };
 
 /** The visible hours of the week grid (events outside are clamped to its edges). */
 const FIRST_HOUR = 7;

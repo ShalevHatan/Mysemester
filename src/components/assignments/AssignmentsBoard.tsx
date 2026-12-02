@@ -183,7 +183,7 @@ export function AssignmentsBoard({
                         ) : null}
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums">
-                          {item.kind === 'quiz_close' ? 'בוחן · ' : ''}
+                          {item.kind === 'quiz_close' ? 'בוחן · ' : item.kind === 'task' ? 'משימה · ' : ''}
                           {formatDue(item.due_at)}
                         </span>
                       </p>

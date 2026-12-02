@@ -10,7 +10,7 @@ import { currentTermLabel, PageHeader, TASKS_ANCHOR } from '@/components/home/Pa
 import { TasksCard } from '@/components/home/TasksCard';
 import { WeekPlanCard } from '@/components/home/WeekPlanCard';
 import { weekDays } from '@/domain/calendar';
-import { calendarWeek } from '@/domain/calendar-view';
+import { calendarWeek, studyTargets } from '@/domain/calendar-view';
 import { loadCalendarInput } from '@/server/calendar/load-week';
 import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { courseState, nextDue } from '@/domain/course-state';
@@ -94,18 +94,20 @@ async function loadHome() {
     loadCalendarInput(supabase, days[0], days[6]),
   ]);
   const week = plan.failed ? null : calendarWeek(plan.input, days, today);
-  return { now, today, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed: plan.failed };
+  // What "+ זמן לימוד" can be planned for; with the plan unread, the courses alone.
+  const targets = studyTargets(plan.failed ? { courses: plan.input.courses, assignments: [] } : plan.input, today);
+  return { now, today, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed: plan.failed, targets };
 }
 
 async function Home() {
-  const { now, today: todayDay, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed } = await loadHome();
+  const { now, today: todayDay, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed, targets } = await loadHome();
 
   const itemsFailed = Boolean(moodle.error || courses.error || items.error);
   const groups = itemsFailed ? null : homeGroups(items.data ?? [], now);
   const header = (
     <PageHeader
       termLabel={currentTermLabel(terms.data ?? [], now)}
-      action={courses.error ? null : <QuickAddButtons courses={(courses.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />}
+      action={courses.error ? null : <QuickAddButtons courses={(courses.data ?? []).map((c) => ({ id: c.id, name: c.name }))} targets={targets} today={todayDay} />}
     />
   );
 

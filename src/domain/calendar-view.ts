@@ -37,6 +37,9 @@ export type CalendarInput = {
     course_id: string | null;
     assignment_id: string | null;
     practice_sheet_id: string | null;
+    /** 'study' (default) or 'lecture': a lecture to catch up on. */
+    kind?: string;
+    note?: string | null;
   }[];
   assignments: { id: string; course_id: string; title: string; kind: string; due_at: string; status: string; removed_at: string | null }[];
   sheets: { id: string; course_id: string; label: string; done_at: string | null }[];
@@ -140,12 +143,15 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
     if (!inRange(a.day)) continue;
     const t = allocationTarget(a, input);
     loads.push({ day: a.day, duration_minutes: a.duration_minutes, done: t.done });
+    const lecture = a.kind === 'lecture';
+    // "השלמת הרצאה · הרצאה 5 · פיזיקה", or the target with the student's detail after it.
+    const title = (lecture ? ['השלמת הרצאה', a.note, t.title] : [t.title, a.note]).filter(Boolean).join(' · ');
     const slot = allocationSlot(a);
     if (!slot) {
-      untimed.push({ id: a.id, day: a.day, title: t.title, minutes: a.duration_minutes, color: t.color });
+      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color });
       continue;
     }
-    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title: t.title, meta: 'זמן למידה', color: t.color, allocationId: a.id });
+    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta: lecture ? 'השלמת הרצאה' : 'זמן למידה', color: t.color, allocationId: a.id });
   }
 
   for (const item of input.assignments) {
@@ -160,7 +166,7 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
       start: a.time,
       end: a.time,
       title: item.title,
-      meta: `${item.kind === 'quiz_close' ? 'בוחן' : 'הגשה'}${c ? ` · ${c.name}` : ''}`,
+      meta: `${item.kind === 'quiz_close' ? 'בוחן' : item.kind === 'task' ? 'משימה' : 'הגשה'}${c ? ` · ${c.name}` : ''}`,
       color: c?.color ?? null,
       done: item.status === 'done' || item.status === 'not_relevant',
     });
@@ -177,3 +183,18 @@ export function busyEvents(week: CalendarWeek): CalendarEvent[] {
 }
 
 export { hhmm };
+
+/** Something study time can be planned for: an open item, or a course. */
+export type StudyTarget = { kind: 'course' | 'assignment' | 'sheet'; id: string; label: string };
+
+/** What "קבע זמן למידה" offers: open items that are not past due (soonest first), then every course. */
+export function studyTargets(input: Pick<CalendarInput, 'courses' | 'assignments'>, today: string): StudyTarget[] {
+  const courseName = new Map(input.courses.map((c) => [c.id, c.name]));
+  return [
+    ...input.assignments
+      .filter((a) => (a.status === 'not_started' || a.status === 'in_progress') && a.kind !== 'quiz_open' && toLocalFields(a.due_at).date >= today)
+      .sort((a, b) => a.due_at.localeCompare(b.due_at))
+      .map((a) => ({ kind: 'assignment' as const, id: a.id, label: `${a.title} · ${courseName.get(a.course_id) ?? ''}` })),
+    ...input.courses.map((c) => ({ kind: 'course' as const, id: c.id, label: c.name })),
+  ];
+}
