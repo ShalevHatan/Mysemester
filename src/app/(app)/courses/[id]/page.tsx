@@ -199,7 +199,7 @@ async function Record({ params, searchParams }: { params: Params; searchParams: 
             panel: (
               <SheetsPanel
                 courseId={course.id}
-                sheets={input.sheets.map((s) => ({ id: s.id, label: s.label, done: s.done_at !== null, targetDate: (s as { target_date?: string | null }).target_date ?? null }))}
+                sheets={input.sheets.map((s) => ({ id: s.id, label: s.label, topic: s.topic ?? null, done: s.done_at !== null, targetDate: (s as { target_date?: string | null }).target_date ?? null }))}
               />
             ),
           },

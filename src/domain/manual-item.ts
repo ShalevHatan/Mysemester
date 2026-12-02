@@ -4,15 +4,26 @@ import { zonedLocalToUtc } from '@/ical/zoned-time';
 export const MANUAL_KINDS = ['assignment', 'quiz_close'] as const;
 export type ManualKind = (typeof MANUAL_KINDS)[number];
 
-export type ManualItemInput = { kind: string; title: string; courseId: string; date: string; time: string };
-export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string };
-export type ManualItemErrors = Partial<Record<'kind' | 'title' | 'courseId' | 'date' | 'time', string>>;
+export type ManualItemInput = { kind: string; title: string; courseId: string; date: string; time: string; topic?: string };
+export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string; topic: string | null };
+export type ManualItemErrors = Partial<Record<'kind' | 'title' | 'courseId' | 'date' | 'time' | 'topic', string>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export const DEFAULT_TIME = '23:59';
 export const MAX_TITLE = 200;
+/** The free-text topic of a manual item or a practice sheet. */
+export const MAX_TOPIC = 80;
+
+/** A typed topic, trimmed; null when blank, undefined when longer than MAX_TOPIC. */
+export function cleanTopic(value: unknown): string | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') return undefined;
+  const topic = value.trim();
+  if (topic.length > MAX_TOPIC) return undefined;
+  return topic.length === 0 ? null : topic;
+}
 
 function validDate(date: string): { y: number; mo: number; d: number } | null {
   const m = DATE.exec(date);
@@ -23,7 +34,7 @@ function validDate(date: string): { y: number; mo: number; d: number } | null {
 }
 
 /**
- * Checks the "פריט חדש" form and turns its Jerusalem date and time into a UTC instant.
+ * Checks the "הוספת מטלה" form and turns its Jerusalem date and time into a UTC instant.
  * Errors are in the student's words, one per field.
  */
 export function parseManualItem(input: ManualItemInput): { ok: true; value: ManualItem } | { ok: false; errors: ManualItemErrors } {
@@ -41,10 +52,12 @@ export function parseManualItem(input: ManualItemInput): { ok: true; value: Manu
   const time = input.time || DEFAULT_TIME;
   const t = TIME.exec(time);
   if (!t) errors.time = 'שעה לא תקינה';
+  const topic = cleanTopic(input.topic);
+  if (topic === undefined) errors.topic = `עד ${MAX_TOPIC} תווים`;
 
-  if (Object.keys(errors).length > 0 || !kind || !day || !t) return { ok: false, errors };
+  if (Object.keys(errors).length > 0 || !kind || !day || !t || topic === undefined) return { ok: false, errors };
   const dueAt = zonedLocalToUtc({ ...day, h: Number(t[1]), mi: Number(t[2]), s: 0 }, 'Asia/Jerusalem').toISOString();
-  return { ok: true, value: { kind, title, courseId: input.courseId, dueAt } };
+  return { ok: true, value: { kind, title, courseId: input.courseId, dueAt, topic } };
 }
 
 const localParts = new Intl.DateTimeFormat('en-CA', {

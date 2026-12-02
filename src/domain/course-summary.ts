@@ -6,7 +6,7 @@ import { normalizeCourseName } from './course-name';
 export type SummaryInput = {
   courses: { id: string; name: string; code: string | null; color: string; moodle_url: string | null }[];
   items: (HomeItem & { course_id: string })[];
-  sheets: { id: string; course_id: string; label: string; done_at: string | null; available_from: string }[];
+  sheets: { id: string; course_id: string; label: string; topic?: string | null; done_at: string | null; available_from: string }[];
   exams: { id: string; course_id: string; kind: string; moed: number | null; starts_at: string; location: string | null }[];
 };
 

@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { CoursesTable, type CourseRow } from '@/components/home/CoursesTable';
 import { Onboarding } from '@/components/home/Onboarding';
 import { AccessLostBanner } from '@/components/home/AccessLostBanner';
-import { NewItemButton } from '@/components/home/ManualItemDialog';
+import { QuickAddButtons } from '@/components/home/QuickAdd';
 import { isAccessLost } from '@/lib/sync/error-messages';
 import { PreConnectionBanner } from '@/components/home/PreConnectionBanner';
 import { currentTermLabel, PageHeader, TASKS_ANCHOR } from '@/components/home/PageHeader';
@@ -65,7 +65,7 @@ async function loadHome() {
     supabase
       .from('assignments')
       .select(
-        'id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at',
+        'id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at, topic',
       )
       .is('removed_at', null)
       .neq('kind', 'quiz_open')
@@ -86,7 +86,7 @@ async function loadHome() {
       .order('starts_on', { ascending: false }),
     supabase
       .from('practice_sheets')
-      .select('id, course_id, label, done_at, available_from, sort, created_at')
+      .select('id, course_id, label, topic, done_at, available_from, sort, created_at')
       .order('sort', { ascending: true })
       .order('created_at', { ascending: true }),
     // This week's plan, for "על מה אני עובד השבוע".
@@ -105,7 +105,7 @@ async function Home() {
     <PageHeader
       termLabel={currentTermLabel(terms.data ?? [], now)}
       counts={groups ? { overdue: groups.overdue.length, today: groups.today.length, week: groups.week.length } : null}
-      action={courses.error ? null : <NewItemButton courses={(courses.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />}
+      action={courses.error ? null : <QuickAddButtons courses={(courses.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />}
     />
   );
 
@@ -136,7 +136,7 @@ async function Home() {
       color: course.color,
       state: courseState({ items: courseItems, sheets: courseSheets, now }),
       next: next ? { title: next.title, due: formatDue(next.due_at), overdue: Date.parse(next.due_at) < now } : null,
-      sheets: courseSheets.map((s) => ({ id: s.id, label: s.label, done: s.done_at !== null })),
+      sheets: courseSheets.map((s) => ({ id: s.id, label: s.label, topic: s.topic, done: s.done_at !== null })),
       examThisMonth: (exams.data ?? []).some((e) => {
         if (e.course_id !== course.id) return false;
         const d = daysBetween(today, jerusalemDay(e.starts_at));

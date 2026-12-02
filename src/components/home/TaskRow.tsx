@@ -98,6 +98,14 @@ export function TaskRow({ item, course, checked, overdue, flags, leaving = false
               </span>
             </>
           ) : null}
+          {item.topic ? (
+            <>
+              <bdi>{item.topic}</bdi>
+              <span aria-hidden="true" className="max-sm:hidden">
+                ·
+              </span>
+            </>
+          ) : null}
           {/* On a phone the date takes its own line, so no separator dangles at a line start. */}
           <span className="tabular-nums max-sm:basis-full">
             {formatDue(item.due_at)}

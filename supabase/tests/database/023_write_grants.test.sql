@@ -46,7 +46,7 @@ select results_eq(
   $$values
     ('calendar_sources', 'kind,url_host,user_id'),
     ('notes', 'body,client_request_id,course_id'),
-    ('practice_sheets', 'available_from,client_request_id,course_id,label,sort'),
+    ('practice_sheets', 'available_from,client_request_id,course_id,label,sort,topic'),
     ('push_subscriptions', 'auth,endpoint,p256dh'),
     ('reminder_settings', 'enabled,reminder_type'),
     ('reminder_states', 'reminder_key,snooze_count,snoozed_until'),

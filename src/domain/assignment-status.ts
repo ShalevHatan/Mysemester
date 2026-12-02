@@ -12,6 +12,8 @@ export type HomeItem = {
   source: string;
   is_manual_date: boolean;
   removed_at?: string | null;
+  /** A free-text topic the student gave a manual item. */
+  topic?: string | null;
   /** The item's page in Moodle (sync writes it; null for manual items). */
   moodle_url?: string | null;
   /** For "חדש" and "המועד השתנה" (src/domain/item-flags.ts). */

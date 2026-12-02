@@ -213,7 +213,7 @@ export function TasksCard({ items, courses, source, connectedAt = null, loadFail
                 type="button"
                 onClick={() => {
                   close();
-                  setEditing({ id: item.id, kind: item.kind, title: item.title, courseId: item.course_id, dueAt: item.due_at });
+                  setEditing({ id: item.id, kind: item.kind, title: item.title, courseId: item.course_id, dueAt: item.due_at, topic: item.topic ?? null });
                 }}
                 className="pressable flex min-h-11 items-center rounded-lg px-3 text-start"
               >

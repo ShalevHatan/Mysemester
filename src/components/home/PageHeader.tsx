@@ -59,7 +59,7 @@ export function PageHeader({
 }: {
   termLabel: string | null;
   counts?: WeekCounts | null;
-  /** The page's primary action ("+ פריט חדש"), on the inline end. */
+  /** The page's quick actions ("+ תרגול", "+ מטלה"), on the inline end. */
   action?: ReactNode;
 }) {
   return (

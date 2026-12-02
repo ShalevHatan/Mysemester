@@ -5,11 +5,11 @@ import { createManualItem, deleteManualItem, updateManualItem } from '@/app/(app
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { toast } from '@/components/ui/Toaster';
-import { DEFAULT_TIME, MAX_TITLE, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
+import { DEFAULT_TIME, MAX_TITLE, MAX_TOPIC, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
 
 export type ManualCourse = { id: string; name: string };
 /** An existing manual item, for "עריכת פריט". */
-export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string };
+export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string; topic?: string | null };
 
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
 const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
@@ -20,18 +20,21 @@ const emptyForm = (courses: ManualCourse[]): ManualItemInput => ({
   courseId: courses.length === 1 ? courses[0].id : '',
   date: '',
   time: DEFAULT_TIME,
+  topic: '',
 });
 
 const fromItem = (item: ManualItemValue): ManualItemInput => ({
   kind: item.kind,
   title: item.title,
   courseId: item.courseId,
+  topic: item.topic ?? '',
   ...toLocalFields(item.dueAt),
 });
 
 /**
- * "פריט חדש" / "עריכת פריט": an assignment or a quiz with a name, a course and a Jerusalem date
- * and time (23:59 by default). The form keeps its values when a save fails; a repeated save
+ * "הוספת מטלה" / "עריכת פריט": a name, a course, an optional topic and a Jerusalem date and time
+ * (23:59 by default). A new item is always an assignment (quizzes arrive from the sync); editing
+ * keeps the kind choice, for quizzes added before. The form keeps its values when a save fails; a repeated save
  * (double click, retry) creates one row, through the client_request_id made when it opened.
  * The parent gives it a new `key` for each opening, so every opening starts from a fresh form.
  */
@@ -52,7 +55,7 @@ export function ManualItemDialog({
   // Made once per opening: the parent remounts the dialog (a new `key`) each time it opens.
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
-  const ids = { title: useId(), course: useId(), date: useId(), time: useId(), error: useId() };
+  const ids = { title: useId(), course: useId(), topic: useId(), date: useId(), time: useId(), error: useId() };
 
   const set = (key: keyof ManualItemInput) => (value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -66,14 +69,14 @@ export function ManualItemDialog({
       const result = item ? await updateManualItem(item.id, form) : await createManualItem(form, requestId);
       if (result.ok) {
         onOpenChange(false);
-        toast(item ? 'הפריט עודכן' : 'הפריט נוסף');
+        toast(item ? 'הפריט עודכן' : 'המטלה נוספה');
         return;
       }
       if (result.errors) {
         setErrors(result.errors);
         // Focus the first field with an error.
-        const first = (['title', 'courseId', 'date', 'time'] as const).find((k) => result.errors?.[k]);
-        const target = { title: ids.title, courseId: ids.course, date: ids.date, time: ids.time }[first ?? 'title'];
+        const first = (['title', 'courseId', 'topic', 'date', 'time'] as const).find((k) => result.errors?.[k]);
+        const target = { title: ids.title, courseId: ids.course, topic: ids.topic, date: ids.date, time: ids.time }[first ?? 'title'];
         requestAnimationFrame(() => document.getElementById(target)?.focus());
         return;
       }
@@ -101,24 +104,26 @@ export function ManualItemDialog({
   const describedBy = (key: keyof ManualItemErrors, id: string) => (errors[key] ? `${id}-error` : undefined);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={item ? 'עריכת פריט' : 'פריט חדש'}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={item ? 'עריכת פריט' : 'הוספת מטלה'}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={pending}>
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-medium">סוג</legend>
-          <div className="flex gap-2">
-            {(
-              [
-                ['assignment', 'מטלה'],
-                ['quiz_close', 'בוחן'],
-              ] as const
-            ).map(([value, label]) => (
-              <label key={value} className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent">
-                <input type="radio" name="kind" value={value} checked={form.kind === value} onChange={() => set('kind')(value)} className="sr-only" />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {item ? (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-medium">סוג</legend>
+            <div className="flex gap-2">
+              {(
+                [
+                  ['assignment', 'מטלה'],
+                  ['quiz_close', 'בוחן'],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value} className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent">
+                  <input type="radio" name="kind" value={value} checked={form.kind === value} onChange={() => set('kind')(value)} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
 
         <label className="flex flex-col gap-1 text-sm font-medium">
           שם
@@ -153,6 +158,21 @@ export function ManualItemDialog({
             ))}
           </select>
           {fieldError('courseId', ids.course)}
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          נושא (לא חובה)
+          <input
+            id={ids.topic}
+            value={form.topic ?? ''}
+            onChange={(e) => set('topic')(e.target.value)}
+            maxLength={MAX_TOPIC}
+            autoComplete="off"
+            aria-invalid={errors.topic ? true : undefined}
+            aria-describedby={describedBy('topic', ids.topic)}
+            className={FIELD}
+          />
+          {fieldError('topic', ids.topic)}
         </label>
 
         <div className="flex gap-3">
@@ -205,27 +225,5 @@ export function ManualItemDialog({
         </div>
       </form>
     </Dialog>
-  );
-}
-
-/** "+ פריט חדש": opens the dialog; focus returns here after saving (the dialog restores it). */
-export function NewItemButton({ courses }: { courses: ManualCourse[] }) {
-  const [open, setOpen] = useState(false);
-  const [opening, setOpening] = useState(0);
-  if (courses.length === 0) return null;
-  return (
-    <>
-      <Button
-        variant="secondary"
-        onClick={() => {
-          setOpening((n) => n + 1);
-          setOpen(true);
-        }}
-        className="px-4"
-      >
-        + פריט חדש
-      </Button>
-      <ManualItemDialog key={opening} open={open} onOpenChange={setOpen} courses={courses} />
-    </>
   );
 }

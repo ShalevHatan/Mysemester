@@ -28,7 +28,7 @@ export type CourseRow = {
   color: string;
   state: CourseState;
   next: { title: string; due: string; overdue: boolean } | null;
-  sheets: { id: string; label: string; done: boolean }[];
+  sheets: { id: string; label: string; topic?: string | null; done: boolean }[];
   examThisMonth: boolean;
 };
 
@@ -158,7 +158,10 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
                   hideLabel
                   onCheckedChange={(checked) => run(() => toggleSheet(sheet.id, checked))}
                 />
-                <bdi className={`flex-1 ${sheet.done ? 'text-text-muted line-through' : ''}`}>{sheet.label}</bdi>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <bdi className={sheet.done ? 'text-text-muted line-through' : ''}>{sheet.label}</bdi>
+                  {sheet.topic ? <bdi className="text-sm text-text-muted">{sheet.topic}</bdi> : null}
+                </span>
                 <Button variant="ghost" aria-label={`מחק ${sheet.label}`} onClick={(e) => remove(sheet, e)}>
                   מחק
                 </Button>

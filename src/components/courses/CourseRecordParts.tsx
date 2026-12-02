@@ -194,7 +194,7 @@ export function SheetsPanel({
   sheets,
 }: {
   courseId: string;
-  sheets: { id: string; label: string; done: boolean; targetDate?: string | null }[];
+  sheets: { id: string; label: string; topic?: string | null; done: boolean; targetDate?: string | null }[];
 }) {
   const router = useRouter();
   const [label, setLabel] = useState('');
@@ -257,7 +257,10 @@ export function SheetsPanel({
           {visible.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-2">
               <Checkbox checked={s.done} label={`סגור: ${s.label}`} hideLabel onCheckedChange={(c) => toggle(s.id, c)} />
-              <bdi className={`flex-1 ${s.done ? 'text-text-muted line-through' : ''}`}>{s.label}</bdi>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <bdi className={s.done ? 'text-text-muted line-through' : ''}>{s.label}</bdi>
+                {s.topic ? <bdi className="text-sm text-text-muted">{s.topic}</bdi> : null}
+              </span>
               {!s.done ? <TargetField label={s.label} value={s.targetDate ?? null} onSave={(day) => setSheetTarget(s.id, day)} /> : null}
               <Button variant="ghost" aria-label={`מחק ${s.label}`} onClick={() => remove(s)}>
                 מחק

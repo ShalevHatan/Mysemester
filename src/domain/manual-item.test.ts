@@ -9,7 +9,7 @@ describe('parseManualItem', () => {
     const r = parseManualItem(base);
     expect(r).toEqual({
       ok: true,
-      value: { kind: 'assignment', title: 'תרגיל 3', courseId: COURSE, dueAt: '2026-12-09T21:59:00.000Z' },
+      value: { kind: 'assignment', title: 'תרגיל 3', courseId: COURSE, dueAt: '2026-12-09T21:59:00.000Z', topic: null },
     });
   });
 
@@ -21,6 +21,18 @@ describe('parseManualItem', () => {
   it('defaults an empty time to 23:59', () => {
     const r = parseManualItem({ ...base, time: '' });
     expect(r.ok && r.value.dueAt).toBe('2026-12-09T21:59:00.000Z');
+  });
+
+  it('trims the topic, and treats a blank one as no topic', () => {
+    const withTopic = parseManualItem({ ...base, topic: '  רקורסיה ' });
+    expect(withTopic.ok && withTopic.value.topic).toBe('רקורסיה');
+    const blank = parseManualItem({ ...base, topic: '   ' });
+    expect(blank.ok && blank.value.topic).toBeNull();
+  });
+
+  it('refuses a topic longer than 80 characters', () => {
+    const r = parseManualItem({ ...base, topic: 'x'.repeat(81) });
+    expect(r).toEqual({ ok: false, errors: { topic: 'עד 80 תווים' } });
   });
 
   it('trims the title and accepts a quiz', () => {

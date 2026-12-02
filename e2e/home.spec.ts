@@ -306,12 +306,14 @@ test('each count in the header jumps to its own group', async ({ page }) => {
   await expect(group(page, 'באיחור')).toBeInViewport();
 });
 
-test('a manual item: add it, edit it, a double save adds one row, and delete it', async ({ page }) => {
+test('"+ מטלה": add an assignment with a topic, edit it, a double save adds one row, and delete it', async ({ page }) => {
   await signIn(page, student);
-  const opener = page.getByRole('button', { name: '+ פריט חדש' });
+  const opener = page.getByRole('button', { name: '+ מטלה' });
   await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'פריט חדש' });
+  const dialog = page.getByRole('dialog', { name: 'הוספת מטלה' });
   await expect(dialog).toBeVisible();
+  // A shortcut for assignments only: quizzes arrive from the sync.
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
 
   // Field errors, in place, and focus on the first one.
   await dialog.getByRole('button', { name: 'שמור' }).click();
@@ -323,15 +325,17 @@ test('a manual item: add it, edit it, a double save adds one row, and delete it'
   const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + 86_400_000));
   await dialog.getByLabel('שם').fill(title);
   await dialog.getByLabel('קורס').selectOption({ index: 1 });
+  await dialog.getByLabel('נושא (לא חובה)').fill('רקורסיה');
   await dialog.getByLabel('תאריך').fill(tomorrow);
   await dialog.getByRole('button', { name: 'שמור' }).dblclick();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'הפריט נוסף' })).toBeVisible();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'המטלה נוספה' })).toBeVisible();
   await expect(opener).toBeFocused();
 
   const row = card(page).getByRole('listitem').filter({ hasText: title });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('מועד ידני');
+  await expect(row).toContainText('רקורסיה');
   await page.reload();
   await expect(card(page).getByRole('listitem').filter({ hasText: title })).toHaveCount(1);
 
@@ -339,6 +343,7 @@ test('a manual item: add it, edit it, a double save adds one row, and delete it'
   await page.getByRole('button', { name: 'ערוך' }).click();
   const edit = page.getByRole('dialog', { name: 'עריכת פריט' });
   await expect(edit.getByLabel('שם')).toHaveValue(title);
+  await expect(edit.getByLabel('נושא (לא חובה)')).toHaveValue('רקורסיה');
   await edit.getByLabel('שם').fill(`${title} ב`);
   await edit.getByRole('button', { name: 'שמור' }).click();
   await expect(card(page).getByText(`${title} ב`, { exact: true })).toBeVisible();
@@ -349,14 +354,49 @@ test('a manual item: add it, edit it, a double save adds one row, and delete it'
   await expect(card(page).getByText(`${title} ב`, { exact: true })).toHaveCount(0);
 });
 
-test('the new-item dialog has no axe violations', async ({ page }) => {
+test('"+ תרגול": add a practice sheet with a course and a topic, and a double save adds one sheet', async ({ page }) => {
   await signIn(page, student);
-  await page.getByRole('button', { name: '+ פריט חדש' }).click();
-  await expect(page.getByRole('dialog', { name: 'פריט חדש' })).toBeVisible();
-  await settled(page);
-  const results = await new AxeBuilder({ page }).include('dialog').analyze();
-  expect(results.violations).toEqual([]);
+  const opener = page.getByRole('button', { name: '+ תרגול' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'הוספת תרגול' });
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'שמור' }).click();
+  await expect(dialog.getByText('צריך שם')).toBeVisible();
+  await expect(dialog.locator('span').filter({ hasText: 'בחר קורס' })).toBeVisible();
+  await expect(dialog.getByLabel('שם')).toBeFocused();
+
+  const label = `דף ${Date.now()}`;
+  await dialog.getByLabel('שם').fill(label);
+  await dialog.getByLabel('קורס').selectOption({ index: 1 });
+  const course = (await dialog.getByLabel('קורס').locator('option:checked').textContent())!;
+  await dialog.getByLabel('נושא (לא חובה)').fill('גבולות');
+  await dialog.getByRole('button', { name: 'שמור' }).dblclick();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'התרגול נוסף' })).toBeVisible();
+  await expect(opener).toBeFocused();
+
+  await page.goto('/courses');
+  await page.getByRole('link', { name: course, exact: true }).first().click();
+  await page.getByRole('tab', { name: 'תרגולים' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByText(label, { exact: true })).toHaveCount(1);
+  await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
 });
+
+for (const [button, name] of [
+  ['+ מטלה', 'הוספת מטלה'],
+  ['+ תרגול', 'הוספת תרגול'],
+] as const) {
+  test(`the "${name}" dialog has no axe violations`, async ({ page }) => {
+    await signIn(page, student);
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByRole('dialog', { name })).toBeVisible();
+    await settled(page);
+    const results = await new AxeBuilder({ page }).include('dialog').analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
 
 test('a student with no source and no items sees the first steps', async ({ page }) => {
   await signIn(page, newcomer);
