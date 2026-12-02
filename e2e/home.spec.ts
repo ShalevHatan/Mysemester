@@ -60,11 +60,10 @@ async function expandDone(page: Page) {
 
 test('the home shows the title, the three groups with their tags, and keeps quiz openings out', async ({ page }) => {
   await signIn(page, student);
-  await expect(page.getByRole('heading', { level: 1, name: 'הקורסים שלי' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'השבוע שלי' })).toBeVisible();
   await expect(page.getByRole('banner').or(page.locator('header')).getByRole('link', { name: 'לתכנון השבוע' }).first()).toHaveAttribute('href', '/calendar');
-  // The week in one line under the title, each count leading to its group in the tasks card.
-  const overdueCount = page.getByRole('link', { name: '2 באיחור', exact: true });
-  await expect(overdueCount).toHaveAttribute('href', '#tasks-overdue');
+  // No week summary under the title: the groups in the tasks card say it.
+  await expect(page.getByRole('link', { name: /^\d+ באיחור$/ })).toHaveCount(0);
 
   const overdue = group(page, 'באיחור');
   await expect(overdue.getByRole('listitem').filter({ hasText: items.overdue })).toContainText('באיחור');
@@ -299,13 +298,6 @@ test('a course without sheets offers to add one, and a deleted sheet comes back 
   await expect(courses(page).getByRole('button', { name: `הוסף דף תרגול ב${course}` })).toBeVisible();
 });
 
-test('each count in the header jumps to its own group', async ({ page }) => {
-  await signIn(page, student);
-  await page.getByRole('link', { name: /^\d+ באיחור$/ }).click();
-  await expect(page).toHaveURL(/#tasks-overdue$/);
-  await expect(group(page, 'באיחור')).toBeInViewport();
-});
-
 test('"+ מטלה": add an assignment with a topic, edit it, a double save adds one row, and delete it', async ({ page }) => {
   await signIn(page, student);
   const opener = page.getByRole('button', { name: '+ מטלה' });
@@ -378,8 +370,7 @@ test('"+ תרגול": add a practice sheet with a course and a topic, and a doub
 
   await page.goto('/courses');
   await page.getByRole('link', { name: course, exact: true }).first().click();
-  await page.getByRole('tab', { name: 'תרגולים' }).click();
-  const panel = page.getByRole('tabpanel');
+  const panel = page.getByRole('region', { name: 'משימות', exact: true });
   await expect(panel.getByText(label, { exact: true })).toHaveCount(1);
   await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
 });

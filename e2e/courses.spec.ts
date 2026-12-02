@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
-import { seedCalendar } from '../tests/integration/helpers/calendar';
+import { formatDue } from '../src/domain/format-due';
+import { seedCalendar, seedExam } from '../tests/integration/helpers/calendar';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource, seedYedionSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
@@ -12,6 +13,8 @@ let student: TestUser;
 let items: SeededHomeItems;
 let firstCourse: string;
 let sheet: string;
+let examAt: string;
+const EXAM_ROOM = 'בניין M, חדר 204';
 
 test.beforeAll(async () => {
   student = await createTestUser('e2e-courses');
@@ -21,6 +24,7 @@ test.beforeAll(async () => {
   const cal = await seedCalendar(student.id);
   firstCourse = cal.courseName;
   sheet = cal.sheet;
+  examAt = (await seedExam(student.id, 9, EXAM_ROOM)).startsAt;
 });
 
 test.afterAll(async () => {
@@ -64,42 +68,66 @@ test('the courses table searches live, sorts with aria-sort, and filters by stat
   await expect(table.getByRole('rowheader').filter({ hasText: firstCourse })).toHaveCount(1);
 });
 
-test('the course record: key fields, Moodle link editing, tabs, and marking the next item done', async ({ page }) => {
+test('the course record: every cube on one screen, the exam cell, Moodle link editing, the tasks list, and marking the next item done', async ({ page }) => {
   await signIn(page);
   await page.goto('/courses');
   await page.getByRole('table', { name: 'כל הקורסים' }).getByRole('link', { name: firstCourse }).click();
   await expect(page.getByRole('heading', { level: 1, name: firstCourse })).toBeVisible();
-  await expect(page.getByText('מטלות פתוחות').first()).toBeVisible();
+
+  // No tabs: the three cubes are on the screen together.
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  const tasks = page.getByRole('region', { name: 'משימות', exact: true });
+  await expect(tasks).toBeVisible();
+  await expect(page.getByRole('region', { name: 'הערות', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'פעילות', exact: true })).toBeVisible();
+
+  // "ימים למבחן" says when and where.
+  const examCell = page.locator('dl > div').filter({ has: page.getByText('ימים למבחן', { exact: true }) });
+  await expect(examCell).toContainText(/היום|מחר|בעוד \d+ ימים/);
+  await expect(examCell).toContainText(formatDue(examAt));
+  await expect(examCell).toContainText(EXAM_ROOM);
 
   // A link that is not Moodle's is refused in words; a Moodle link is saved and opens in a new tab.
   await page.getByRole('button', { name: /^(הוסף|ערוך) קישור$/ }).click();
   await page.getByLabel('קישור לקורס ב־Moodle').fill('https://evil.example/course');
-  await page.getByRole('button', { name: 'שמור' }).click();
+  await page.getByRole('button', { name: 'שמור', exact: true }).click();
   await expect(page.getByText('זה לא קישור ל־Moodle של בראודה.', { exact: false })).toBeVisible();
   await page.getByLabel('קישור לקורס ב־Moodle').fill('https://moodle27.braude.ac.il/course/view.php?id=123');
-  await page.getByRole('button', { name: 'שמור' }).click();
+  await page.getByRole('button', { name: 'שמור', exact: true }).click();
   const open = page.getByRole('link', { name: /פתח את הקורס ב־Moodle/ });
   await expect(open).toHaveAttribute('href', 'https://moodle27.braude.ac.il/course/view.php?id=123');
   await expect(open).toHaveAttribute('target', '_blank');
 
-  // Tabs: keyboard moves between them and the URL keeps the choice.
-  const work = page.getByRole('tab', { name: 'מטלות ומבחנים' });
-  await work.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('tab', { name: 'תרגולים' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page).toHaveURL(/tab=sheets/);
-  await expect(page.getByRole('tabpanel').getByText(sheet, { exact: true })).toBeVisible();
+  // One list: every row says what it is.
+  const list = tasks.getByRole('list', { name: 'משימות פתוחות' });
+  const taggedRow = list.getByRole('listitem').filter({ hasText: items.tagged });
+  const sheetRow = list.getByRole('listitem').filter({ hasText: sheet });
+  await expect(taggedRow.getByText('מטלה', { exact: true })).toBeVisible();
+  await expect(sheetRow.getByText('תרגול', { exact: true })).toBeVisible();
+
+  // "תרגולים" leaves only the sheets; "הכול" brings the rest back.
+  await tasks.getByRole('button', { name: /^תרגולים \d+$/ }).click();
+  await expect(sheetRow).toBeVisible();
+  await expect(taggedRow).toHaveCount(0);
+  await tasks.getByRole('button', { name: /^מטלות \d+$/ }).click();
+  await expect(taggedRow).toBeVisible();
+  await expect(sheetRow).toHaveCount(0);
+  await tasks.getByRole('button', { name: /^הכול \d+$/ }).click();
+  await expect(sheetRow).toBeVisible();
 
   // Mark the next open item done, then undo.
-  await page.getByRole('tab', { name: 'מטלות ומבחנים' }).click();
   // The earliest open item is the "next": the tagged one, due an hour before the overdue one.
-  await expect(page.getByRole('tabpanel').getByText(items.tagged, { exact: true })).toBeVisible();
+  await expect(taggedRow).toBeVisible();
   await page.getByRole('button', { name: 'סמן את הבאה כהושלמה' }).click();
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'סומנה כהושלמה' });
   await expect(toast).toBeVisible();
-  await expect(page.getByRole('tabpanel').getByRole('region', { name: /מטלות פתוחות/ }).getByText(items.tagged, { exact: true })).toHaveCount(0);
+  await expect(taggedRow).toHaveCount(0);
   await toast.getByRole('button', { name: 'בטל' }).click();
-  await expect(page.getByRole('tabpanel').getByRole('region', { name: /מטלות פתוחות/ }).getByText(items.tagged, { exact: true })).toBeVisible();
+  await expect(taggedRow).toBeVisible();
+
+  // "רשום הערה" lands in the notes cube's field.
+  await page.getByRole('button', { name: 'רשום הערה' }).click();
+  await expect(page.getByLabel('הערה חדשה')).toBeFocused();
 });
 
 test('the exams page lists upcoming exams with days until each, from the Yedion', async ({ page }) => {
@@ -125,13 +153,16 @@ for (const [path, width] of [
   });
 }
 
-test('the course record has no axe violations', async ({ page }) => {
-  await signIn(page);
-  await page.goto('/courses');
-  await page.getByRole('table', { name: 'כל הקורסים' }).getByRole('link', { name: firstCourse }).click();
-  // The record's own heading (the courses page's heading stays visible until it arrives).
-  await expect(page.getByRole('heading', { level: 1, name: firstCourse })).toBeVisible();
-  await expect(page).toHaveTitle('רשומת קורס · הסמסטר שלי');
-  await settle(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-});
+for (const width of [1280, 375]) {
+  test(`the course record has no axe violations at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
+    await page.goto('/courses');
+    await page.getByRole(width < 768 ? 'list' : 'table', { name: 'כל הקורסים' }).getByRole('link', { name: firstCourse }).click();
+    // The record's own heading (the courses page's heading stays visible until it arrives).
+    await expect(page.getByRole('heading', { level: 1, name: firstCourse })).toBeVisible();
+    await expect(page).toHaveTitle('רשומת קורס · הסמסטר שלי');
+    await settle(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}

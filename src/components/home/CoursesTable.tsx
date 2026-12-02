@@ -6,8 +6,10 @@ import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseE
 import { addSheet, deleteSheet, toggleSheet } from '@/app/(app)/practice-actions';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { FilterChip } from '@/components/ui/FilterChip';
 import { Popover } from '@/components/ui/Popover';
 import { Tag, type TagTone } from '@/components/ui/Tag';
+import { CUBE_CARD_MAX_LG, CUBE_CELL, cubeColor } from '@/components/ui/row-cube';
 import { toast } from '@/components/ui/Toaster';
 import type { CourseState } from '@/domain/course-state';
 import {
@@ -42,40 +44,6 @@ const STATE_TONE: Record<CourseState, TagTone> = {
 const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
 const DELETE_FAILED = 'לא הצלחנו למחוק את הדף. הוא חזר לרשימה.';
 const HEADING_ID = 'courses-heading';
-
-function chipClasses(on: boolean, empty: boolean) {
-  const base = 'pressable inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm';
-  if (on) return `${base} border-accent bg-accent-bg font-semibold text-accent`;
-  // Nothing to show: still read out with its count, but quiet and inert.
-  if (empty) return `${base} cursor-not-allowed border-separator bg-transparent text-text-muted`;
-  return `${base} border-checkbox-border bg-white`;
-}
-
-function FilterChip({
-  label,
-  count,
-  on,
-  onPress,
-}: {
-  label: string;
-  count: number;
-  on: boolean;
-  onPress: () => void;
-}) {
-  // The chip that is on stays pressable even at 0, so it can always be turned off.
-  const inert = count === 0 && !on;
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-disabled={inert || undefined}
-      onClick={inert ? undefined : onPress}
-      className={chipClasses(on, inert)}
-    >
-      {label} <span className="tabular-nums">{count}</span>
-    </button>
-  );
-}
 
 function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: Sheet) => void }) {
   const [label, setLabel] = useState('');
@@ -317,39 +285,35 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
           ) : null}
         </div>
       ) : (
-        <table className="w-full border-collapse text-start max-lg:block">
+        <table className="w-full border-separate border-spacing-x-0 border-spacing-y-2.5 text-start max-lg:block">
           <thead className="max-lg:sr-only">
-            <tr className="border-b border-checkbox-border/30 text-sm text-text-muted">
-              <th scope="col" className="py-2 text-start font-medium">קורס</th>
-              <th scope="col" className="py-2 text-start font-medium">מצב</th>
-              <th scope="col" className="py-2 text-start font-medium">ההגשה הבאה</th>
-              <th scope="col" className="py-2 text-start font-medium">תרגולים</th>
+            <tr className="text-sm text-text-muted">
+              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">קורס</th>
+              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">מצב</th>
+              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">ההגשה הבאה</th>
+              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">תרגולים</th>
             </tr>
           </thead>
-          <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-3">
+          <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-4">
             {shown.map((row) => (
               <tr
                 key={row.id}
-                className="border-b border-checkbox-border/20 lg:last:border-0 max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:rounded-xl max-lg:border max-lg:bg-white max-lg:p-3"
+                style={cubeColor(row.color)}
+                className={`max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:p-4 ${CUBE_CARD_MAX_LG}`}
               >
-                <td className="py-3 pe-3 max-lg:block max-lg:p-0">
-                  <div className="flex items-center gap-3">
-                    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
-                    <div>
-                      <Link
-                        href={`/courses/${row.id}`}
-                        className="block font-semibold underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current"
-                      >
-                        <bdi>{row.name}</bdi>
-                      </Link>
-                      {row.code ? <span className="text-sm text-text-muted tabular-nums">{row.code}</span> : null}
-                    </div>
-                  </div>
+                <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
+                  <Link
+                    href={`/courses/${row.id}`}
+                    className="block text-card underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current"
+                  >
+                    <bdi>{row.name}</bdi>
+                  </Link>
+                  {row.code ? <span className="text-sm text-text-muted tabular-nums">{row.code}</span> : null}
                 </td>
-                <td className="py-3 pe-3 max-lg:block max-lg:p-0">
+                <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
                   <Tag tone={STATE_TONE[row.state]}>{row.state}</Tag>
                 </td>
-                <td className="py-3 pe-3 max-lg:block max-lg:p-0">
+                <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
                   {row.next ? (
                     <div>
                       <bdi className="block font-medium">{row.next.title}</bdi>
@@ -362,7 +326,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                     <span className="text-text-muted">אין הגשות פתוחות</span>
                   )}
                 </td>
-                <td className="py-3 max-lg:block max-lg:p-0">
+                <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
                   <PracticePopover
                     row={hidden.size ? { ...row, sheets: row.sheets.filter((s) => !hidden.has(s.id)) } : row}
                     onDelete={remove}

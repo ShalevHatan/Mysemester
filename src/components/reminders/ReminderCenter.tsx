@@ -59,7 +59,7 @@ export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
               {reminders.map((r) => (
                 <li key={r.key} className="flex flex-col gap-1 px-2 py-2">
                   <Link
-                    href={`/courses/${r.courseId}?tab=${r.itemKind === 'sheet' ? 'sheets' : 'work'}`}
+                    href={`/courses/${r.courseId}#tasks`}
                     onClick={close}
                     className="font-medium underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current"
                   >

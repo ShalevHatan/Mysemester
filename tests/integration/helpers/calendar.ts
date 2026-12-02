@@ -50,3 +50,16 @@ export async function seedCalendar(userId: string, now: Date = new Date()): Prom
   if (s.error) throw new Error(`seed calendar sheet: ${s.error.message}`);
   return { days, assignment, sheet, courseName: course.data.name };
 }
+
+/** An exam (moed A) in the student's first course, `daysAhead` days from today at 09:00, with a location. */
+export async function seedExam(userId: string, daysAhead: number, location: string, now: Date = new Date()): Promise<{ startsAt: string }> {
+  const db = admin();
+  const course = await db.from('courses').select('id').eq('user_id', userId).order('name').limit(1).single();
+  if (course.error || !course.data) throw new Error(`seed exam: no course (${course.error?.message})`);
+  const startsAt = slotInstant(addDays(jerusalemDay(now), daysAhead), '09:00').toISOString();
+  const e = await db
+    .from('exams')
+    .insert({ user_id: userId, course_id: course.data.id, source: 'manual', kind: 'moed_a', moed: 1, starts_at: startsAt, location });
+  if (e.error) throw new Error(`seed exam: ${e.error.message}`);
+  return { startsAt };
+}
