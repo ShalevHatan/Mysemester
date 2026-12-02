@@ -1,7 +1,8 @@
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CalendarView, type StudyTarget } from '@/components/calendar/CalendarView';
-import { weekDays } from '@/domain/calendar';
+import { MonthView } from '@/components/calendar/MonthView';
+import { monthDays, weekDays } from '@/domain/calendar';
 import { calendarWeek } from '@/domain/calendar-view';
 import { jerusalemDay } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
@@ -12,16 +13,26 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'יומן' };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await connection();
   await requireUser();
   const today = jerusalemDay(new Date());
-  const asked = (await searchParams).week;
+  const params = await searchParams;
+  const supabase = await createSupabaseServerClient();
+
+  if (params.view === 'month') {
+    const month = typeof params.month === 'string' && MONTH.test(params.month) ? params.month : today.slice(0, 7);
+    const days = monthDays(month);
+    const { input, failed } = await loadCalendarInput(supabase, days[0], days[days.length - 1]);
+    return <MonthView month={month} data={calendarWeek(input, days, today)} today={today} legend={input.courses} loadFailed={failed} />;
+  }
+
+  const asked = params.week;
   const anchor = typeof asked === 'string' && DATE.test(asked) && !Number.isNaN(Date.parse(asked)) ? asked : today;
   const days = weekDays(anchor);
 
-  const supabase = await createSupabaseServerClient();
   const { input, failed } = await loadCalendarInput(supabase, days[0], days[6]);
   const week = calendarWeek(input, days, today);
 
@@ -37,7 +48,7 @@ async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string
     ...input.courses.map((c) => ({ kind: 'course' as const, id: c.id, label: c.name })),
   ];
 
-  return <CalendarView week={week} today={today} targets={targets} loadFailed={failed} />;
+  return <CalendarView week={week} today={today} targets={targets} legend={input.courses} loadFailed={failed} />;
 }
 
 export default function CalendarPage(props: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {

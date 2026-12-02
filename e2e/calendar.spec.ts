@@ -170,6 +170,43 @@ test('the week plan shows on the home page with its total', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'לתכנון השבוע' }).first()).toHaveAttribute('href', '/calendar');
 });
 
+test('the week shows each course in its own color, with a legend, and a due label at its hour', async ({ page }) => {
+  await signIn(page, student);
+  await openWeek(page);
+  await expect(page.getByRole('list', { name: 'צבעי הקורסים' }).getByText(seed.courseName, { exact: true })).toBeVisible();
+  const due = grid(page).getByRole('listitem', { name: new RegExp(`^${seed.assignment}, הגשה`) });
+  await expect(due).toBeVisible();
+  await expect(due).toContainText('הגשה');
+  await expect(due).toContainText('23:59');
+});
+
+test('the month view shows the due date on its day, and a day opens its week', async ({ page }) => {
+  await signIn(page, student);
+  await openWeek(page);
+  const thu = seed.days[4];
+  await page.getByRole('navigation', { name: 'תצוגת היומן' }).getByRole('link', { name: 'חודש', exact: true }).click();
+  await expect(page).toHaveURL(/view=month/);
+  await page.goto(`/calendar?view=month&month=${thu.slice(0, 7)}`);
+  const month = page.getByRole('region', { name: 'היומן החודשי' });
+  await expect(month.locator(`[data-day="${thu}"]`).getByRole('listitem', { name: new RegExp(`^${seed.assignment}, הגשה`) })).toBeVisible();
+  await month.locator(`[data-day="${thu}"]`).getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`week=${thu}`));
+  await expect(grid(page)).toBeVisible();
+});
+
+for (const width of [1280, 375]) {
+  test(`the month view has no axe violations at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page, student);
+    await page.goto(`/calendar?view=month&month=${seed.days[4].slice(0, 7)}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'יומן' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'מעבר בין חודשים' })).toBeVisible();
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
+  });
+}
+
 for (const width of [1280, 375]) {
   test(`the calendar has no axe violations at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

@@ -5,6 +5,7 @@ import {
   expandBlocks,
   findOverlaps,
   slotInstant,
+  monthDays,
   weekDays,
   type BlockRow,
   type ExceptionRow,
@@ -132,5 +133,24 @@ describe('weekDays', () => {
       '2026-11-06',
       '2026-11-07',
     ]);
+  });
+});
+
+describe('monthDays', () => {
+  it('lists whole weeks, Sunday to Saturday, that cover the month', () => {
+    const days = monthDays('2026-12'); // 1 December 2026 is a Tuesday
+    expect(days[0]).toBe('2026-11-29');
+    expect(days[days.length - 1]).toBe('2027-01-02');
+    expect(days).toHaveLength(35);
+  });
+
+  it('needs no extra week when the month starts on Sunday and ends on Saturday', () => {
+    const days = monthDays('2026-02'); // 1 February 2026 is a Sunday, 28 days
+    expect(days[0]).toBe('2026-02-01');
+    expect(days).toHaveLength(28);
+  });
+
+  it('takes six weeks when it has to', () => {
+    expect(monthDays('2026-08')).toHaveLength(42); // starts on Saturday, 31 days
   });
 });
