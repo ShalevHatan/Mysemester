@@ -138,3 +138,13 @@ test('a sign-out request from another origin is refused and the session survives
   await page.getByRole('button', { name: 'יציאה' }).first().click();
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test('robots.txt is served to a signed-out visitor as text, not as a redirect to the login page', async ({ request }) => {
+  const response = await request.get('/robots.txt', { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('text/plain');
+  const body = await response.text();
+  expect(body).toMatch(/User-Agent: \*/i);
+  expect(body).toContain('Allow: /demo');
+  expect(body).toContain('Disallow: /');
+});
