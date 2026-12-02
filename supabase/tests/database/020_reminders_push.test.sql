@@ -20,7 +20,7 @@ select column_privs_are('public', 'practice_sheets', 'target_date', 'authenticat
 select column_privs_are('public', 'assignments', 'target_date', 'authenticated', array['SELECT', 'UPDATE'], 'an item''s personal target is updatable');
 
 insert into public.push_subscriptions (id, user_id, endpoint, p256dh, auth) values
-  ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'https://push.example/b', 'k', 'a');
+  ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'https://fcm.googleapis.com/fcm/send/b', 'k', 'a');
 
 -- Impersonate A --------------------------------------------------------------------------------
 set local role authenticated;
@@ -31,8 +31,8 @@ select lives_ok($$insert into public.reminder_states (reminder_key, snoozed_unti
 select throws_ok($$insert into public.reminder_states (reminder_key) values ('overdue_open:x:2026-12-01')$$, '23505', null, 'one state per reminder');
 select lives_ok($$insert into public.reminder_settings (reminder_type, enabled) values ('target_passed', false)$$, 'A turns a reminder type off');
 select throws_ok($$insert into public.reminder_settings (reminder_type, enabled) values ('anything', false)$$, '23514', null, 'only known types');
-select lives_ok($$insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/a', 'key', 'secret')$$, 'A subscribes a device');
-select throws_ok($$insert into public.push_subscriptions (endpoint, p256dh, auth) values ('http://push.example/x', 'key', 'secret')$$, '23514', null, 'an http endpoint is refused');
+select lives_ok($$insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://fcm.googleapis.com/fcm/send/a', 'key', 'secret')$$, 'A subscribes a device');
+select throws_ok($$insert into public.push_subscriptions (endpoint, p256dh, auth) values ('http://fcm.googleapis.com/fcm/send/x', 'key', 'secret')$$, '23514', null, 'an http endpoint is refused');
 select is((select count(*)::int from public.push_subscriptions), 1, 'A sees only own devices');
 delete from public.push_subscriptions where id = '50000000-0000-0000-0000-00000000000b';
 reset role;

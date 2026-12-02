@@ -18,3 +18,4 @@
 | [0012](0012-reminders-and-web-push.md) | תזכורות מחושבות, Web Push עם VAPID, ודוחות להדפסה | התקבל |
 | [0013](0013-account-deletion-and-privacy.md) | מחיקת חשבון במפל, ובדיקת catalog שמבטיחה אותה | התקבל |
 | [0014](0014-demo-account.md) | חשבון הדגמה בכניסה אנונימית, ומחיקה אחרי 24 שעות | התקבל |
+| [0015](0015-threat-model-and-hardening.md) | מודל איומים והקשחה: CSP עם nonce, הרשאות מינימום, תקרות ורשימת היתר ל־Push | התקבל |

@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
+import { hardenCookie } from './cookie-options';
 
 // The service worker and the manifest are fetched by the browser itself, signed in or not.
 export const PUBLIC_PATHS = ['/login', '/privacy', '/demo', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/api/cron/demo-cleanup', '/sw.js', '/manifest.webmanifest'];
@@ -25,7 +26,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, hardenCookie(options, publicEnv.siteUrl)));
         cacheHeaders = { ...cacheHeaders, ...headers };
         Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
       },

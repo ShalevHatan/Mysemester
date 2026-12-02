@@ -21,28 +21,43 @@ export class EnvError extends Error {
   }
 }
 
-function isHttpUrl(value: string): boolean {
+/** The URL's origin (no path, no trailing slash, default port dropped), or null if it is not http(s). */
+function httpOrigin(value: string): string | null {
   try {
-    const { protocol } = new URL(value);
-    return protocol === 'http:' || protocol === 'https:';
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : null;
   } catch {
-    return false;
+    return null;
   }
 }
+
+const HOSTNAME = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
 
 export function parsePublicEnv(raw: Record<string, string | undefined>): PublicEnv {
   const urlKey = 'NEXT_PUBLIC_SUPABASE_URL';
   const keyKey = 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY';
   const siteKey = 'NEXT_PUBLIC_SITE_URL';
+  const branchKey = 'NEXT_PUBLIC_VERCEL_BRANCH_URL';
 
-  const missing = [urlKey, keyKey, siteKey].filter((name) => !raw[name]);
-  const invalid = [urlKey, siteKey].filter((name) => raw[name] && !isHttpUrl(raw[name]));
+  // A Vercel preview deployment is its own site: the OAuth round trip must come back to the
+  // branch URL (a bare host that Vercel sets), not to the production URL.
+  const branchHost = raw.NEXT_PUBLIC_VERCEL_ENV === 'preview' ? raw[branchKey] : undefined;
+  const siteName = branchHost ? branchKey : siteKey;
+  const siteOrigin = branchHost
+    ? HOSTNAME.test(branchHost) ? httpOrigin(`https://${branchHost}`) : null
+    : raw[siteKey] ? httpOrigin(raw[siteKey]) : null;
+
+  const missing = [urlKey, keyKey, ...(branchHost ? [] : [siteKey])].filter((name) => !raw[name]);
+  const invalid: string[] = [];
+  if (raw[urlKey] && !httpOrigin(raw[urlKey])) invalid.push(urlKey);
+  if (raw[siteName] && !siteOrigin) invalid.push(siteName);
   if (missing.length || invalid.length) throw new EnvError(missing, invalid);
 
   return {
     supabaseUrl: raw[urlKey]!,
     supabasePublishableKey: raw[keyKey]!,
-    siteUrl: raw[siteKey]!,
+    // Normalized: `${siteUrl}/auth/callback` must not get a double slash or a stray path.
+    siteUrl: siteOrigin!,
     enablePasswordLogin: raw.NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN === 'true',
   };
 }
@@ -55,6 +70,8 @@ function readPublicEnv(): PublicEnv {
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN: process.env.NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN,
+    NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
+    NEXT_PUBLIC_VERCEL_BRANCH_URL: process.env.NEXT_PUBLIC_VERCEL_BRANCH_URL,
   });
 }
 

@@ -14,7 +14,6 @@ insert into public.calendar_sources (id, user_id, kind, url_host) values
   ('50000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'moodle', 'moodle27.braude.ac.il'),
   ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'moodle', 'moodle27.braude.ac.il');
 
--- A's secret is inserted by A below (A's own insert is one of the assertions).
 insert into public.calendar_source_secrets (source_id, user_id, ciphertext, iv, auth_tag, key_version) values
   ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'ct', 'iv', 'tag', 1);
 
@@ -60,16 +59,16 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","r
 -- courses
 select results_eq('select name from public.courses', $$values ('Course A2'::text)$$, 'A selects only own courses');
 select is_empty($$select 1 from public.courses where user_id = '00000000-0000-0000-0000-00000000000b'$$, 'A cannot select B''s courses');
-select lives_ok(
-  $$insert into public.courses (id, user_id, name, color) values ('c0000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', 'Extra', '#000000')$$,
-  'A inserts own course');
+-- Since stage 12 the student only sets a course's Moodle link; courses are created, renamed
+-- and removed by the sync and the definer functions.
 select throws_ok(
-  $$insert into public.courses (user_id, name, color) values ('00000000-0000-0000-0000-00000000000b', 'Evil', '#000000')$$,
-  '42501', null, 'A cannot insert a course for B');
-select is_empty($$update public.courses set name = 'x' where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot update B''s courses');
-select isnt_empty($$update public.courses set name = 'Extra2' where id = 'c0000000-0000-0000-0000-0000000000a2' returning 1$$, 'A updates own course');
-select is_empty($$delete from public.courses where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot delete B''s courses');
-select isnt_empty($$delete from public.courses where id = 'c0000000-0000-0000-0000-0000000000a2' returning 1$$, 'A deletes own course');
+  $$insert into public.courses (user_id, name, color) values ('00000000-0000-0000-0000-00000000000a', 'Extra', '#000000')$$,
+  '42501', null, 'A cannot insert a course');
+select throws_ok($$update public.courses set name = 'x' where id = 'c0000000-0000-0000-0000-00000000000a'$$, '42501', null, 'A cannot rename an own course');
+select is_empty($$update public.courses set moodle_url = null where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot update B''s courses');
+select isnt_empty($$update public.courses set moodle_url = null where id = 'c0000000-0000-0000-0000-00000000000a' returning 1$$, 'A sets the Moodle link of an own course');
+select throws_ok($$delete from public.courses where user_id = '00000000-0000-0000-0000-00000000000b'$$, '42501', null, 'A cannot delete B''s courses');
+select throws_ok($$delete from public.courses where id = 'c0000000-0000-0000-0000-00000000000a'$$, '42501', null, 'A cannot delete an own course');
 
 -- calendar_sources
 select results_eq('select count(*)::int from public.calendar_sources', $$values (1)$$, 'A selects only own sources');
@@ -120,10 +119,10 @@ select isnt_empty($$update public.calendar_sources set status = 'active' where i
 select is_empty($$delete from public.calendar_sources where user_id = '00000000-0000-0000-0000-00000000000b' returning 1$$, 'A cannot delete B''s sources');
 select isnt_empty($$delete from public.calendar_sources where kind = 'yedion' returning 1$$, 'A deletes own source');
 
--- calendar_source_secrets: no select policy AND no select privilege
-select lives_ok(
+-- calendar_source_secrets: no privilege at all since stage 12 (written through put_source_secret, 004)
+select throws_ok(
   $$insert into public.calendar_source_secrets (source_id, user_id, ciphertext, iv, auth_tag, key_version) values ('50000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'ct', 'iv', 'tag', 1)$$,
-  'A inserts own secret');
+  '42501', null, 'A cannot insert an own secret directly');
 select throws_ok($$select 1 from public.calendar_source_secrets$$, '42501', null, 'A cannot select any secret, not even their own');
 select throws_ok($$select ciphertext from public.calendar_source_secrets$$, '42501', null, 'A cannot read ciphertext');
 select throws_ok(
@@ -131,14 +130,14 @@ select throws_ok(
   '42501', null, 'A cannot insert a secret for B');
 select throws_ok(
   $$insert into public.calendar_source_secrets (source_id, user_id, ciphertext, iv, auth_tag, key_version) values ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a', 'ct', 'iv', 'tag', 1)$$,
-  '23505', null, 'A cannot overwrite B''s secret row (primary key)');
+  '42501', null, 'A cannot probe B''s secret row through the primary key');
 select throws_ok($$update public.calendar_source_secrets set key_version = 2 returning ciphertext$$, '42501', null, 'A cannot read secrets back through update returning');
 select throws_ok($$delete from public.calendar_source_secrets returning ciphertext$$, '42501', null, 'A cannot read secrets back through delete returning');
-select lives_ok($$update public.calendar_source_secrets set key_version = 3$$, 'A updates own secrets (no where, no returning)');
-select lives_ok($$delete from public.calendar_source_secrets$$, 'A deletes own secrets (no where, no returning)');
+select throws_ok($$update public.calendar_source_secrets set key_version = 3$$, '42501', null, 'A cannot update secrets');
+select throws_ok($$delete from public.calendar_source_secrets$$, '42501', null, 'A cannot delete secrets');
 reset role;
-select is((select count(*) from public.calendar_source_secrets where user_id = '00000000-0000-0000-0000-00000000000a'), 0::bigint, 'A''s own secrets were deleted');
-select is((select key_version from public.calendar_source_secrets where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'A''s update and delete did not touch B''s secret');
+select is((select count(*) from public.calendar_source_secrets where user_id = '00000000-0000-0000-0000-00000000000a'), 0::bigint, 'A has no secret row');
+select is((select key_version from public.calendar_source_secrets where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'B''s secret is untouched');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 
@@ -151,8 +150,8 @@ select throws_ok(
 select throws_ok(
   $$insert into public.sync_runs (user_id, source_id, outcome) values ('00000000-0000-0000-0000-00000000000b', '50000000-0000-0000-0000-00000000000b', 'success')$$,
   '42501', null, 'A cannot insert a sync run for B');
-select is_empty($$update public.sync_runs set outcome = 'error' returning 1$$, 'A cannot update sync runs');
-select is_empty($$delete from public.sync_runs returning 1$$, 'A cannot delete sync runs');
+select throws_ok($$update public.sync_runs set outcome = 'error'$$, '42501', null, 'A cannot update sync runs');
+select throws_ok($$delete from public.sync_runs$$, '42501', null, 'A cannot delete sync runs');
 
 -- assignments
 select results_eq('select title from public.assignments', $$values ('Task A'::text)$$, 'A selects only own assignments');

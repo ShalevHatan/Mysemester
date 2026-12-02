@@ -40,7 +40,7 @@ beforeAll(async () => {
     .select('id')
     .single();
   itemId = a.data!.id;
-  await admin.from('push_subscriptions').insert({ user_id: user.id, endpoint: `https://push.example/${NOW}`, p256dh: 'k', auth: 'a' });
+  await admin.from('push_subscriptions').insert({ user_id: user.id, endpoint: `https://fcm.googleapis.com/fcm/send/test-${NOW}`, p256dh: 'k', auth: 'a' });
 });
 
 afterAll(async () => {
