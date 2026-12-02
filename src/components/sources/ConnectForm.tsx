@@ -14,7 +14,17 @@ const COPY = {
   yedion: { label: 'קישור היומן מתחנת המידע', done: 'הידיעון חובר והסנכרון הושלם.' },
 } as const;
 
-export function ConnectForm({ kind = 'moodle' }: { kind?: 'moodle' | 'yedion' }) {
+export function ConnectForm({
+  kind = 'moodle',
+  submitLabel = 'חבר',
+  primary = false,
+}: {
+  kind?: 'moodle' | 'yedion';
+  /** The button's text ("חבר והמשך" in the first sign-in guide). */
+  submitLabel?: string;
+  /** The main action of its screen. */
+  primary?: boolean;
+}) {
   const announce = useAnnounce();
   const copy = COPY[kind];
   const [, action, pending] = useActionState(async (prev: ConnectState, formData: FormData) => {
@@ -41,16 +51,16 @@ export function ConnectForm({ kind = 'moodle' }: { kind?: 'moodle' | 'yedion' })
           dir="ltr"
           autoComplete="off"
           spellCheck={false}
-          className="min-h-11 rounded-md border border-neutral-500 px-3 font-normal"
+          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal"
         />
       </label>
       <button
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className={buttonClasses('secondary', 'self-start px-6')}
+        className={buttonClasses(primary ? 'primary' : 'secondary', 'self-start px-6')}
       >
-        חבר
+        {submitLabel}
       </button>
       {pending ? (
         <p role="status" className="text-sm text-text-muted">

@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { CoursesTable, type CourseRow } from '@/components/home/CoursesTable';
@@ -38,7 +39,7 @@ const EXAM_MONTH_DAYS = 30;
 /** Everything the home shows, read through the student's RLS client at request time. */
 async function loadHome() {
   await connection();
-  await requireUser();
+  const claims = await requireUser();
   const now = Date.now();
   const supabase = await createSupabaseServerClient();
   // Exams feed only the courses table's "מבחן בחודש הקרוב" filter: a day of slack on each side.
@@ -59,7 +60,7 @@ async function loadHome() {
       .limit(1)
       .maybeSingle();
   const days = weekDays(today);
-  const [moodle, yedion, courses, items, exams, terms, sheets, plan] = await Promise.all([
+  const [moodle, yedion, courses, items, exams, terms, sheets, plan, profile] = await Promise.all([
     firstSource('moodle'),
     firstSource('yedion'),
     supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
@@ -92,15 +93,21 @@ async function loadHome() {
       .order('created_at', { ascending: true }),
     // This week's plan, for "על מה אני עובד השבוע".
     loadCalendarInput(supabase, days[0], days[6]),
+    // Whether the student has been through (or skipped) the first sign-in guide.
+    supabase.from('profiles').select('welcome_seen_at').maybeSingle(),
   ]);
+  // A first sign-in with nothing connected goes to the guide. Never a demo account, never when
+  // anything failed to load (the guide is a help, not a gate).
+  const welcomePending =
+    claims.is_anonymous !== true && !profile.error && profile.data !== null && profile.data.welcome_seen_at === null;
   const week = plan.failed ? null : calendarWeek(plan.input, days, today);
   // What "+ זמן לימוד" can be planned for; with the plan unread, the courses alone.
   const targets = studyTargets(plan.failed ? { courses: plan.input.courses, assignments: [] } : plan.input, today);
-  return { now, today, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed: plan.failed, targets };
+  return { now, today, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed: plan.failed, targets, welcomePending };
 }
 
 async function Home() {
-  const { now, today: todayDay, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed, targets } = await loadHome();
+  const { now, today: todayDay, moodle, yedion, courses, items, exams, terms, sheets, week, planFailed, targets, welcomePending } = await loadHome();
 
   const itemsFailed = Boolean(moodle.error || courses.error || items.error);
   const groups = itemsFailed ? null : homeGroups(items.data ?? [], now);
@@ -113,6 +120,7 @@ async function Home() {
 
   // No source and nothing synced: the first steps instead of empty cards.
   if (!itemsFailed && !yedion.error && !moodle.data && !yedion.data && (items.data ?? []).length === 0) {
+    if (welcomePending) redirect('/welcome');
     return (
       <div className="flex flex-col gap-6">
         <Area delay="[--enter-delay:0ms]">{header}</Area>

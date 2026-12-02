@@ -28,6 +28,9 @@ export function Onboarding() {
           </li>
         ))}
       </ol>
+      <Link href="/welcome" className="inline-flex min-h-11 items-center self-start font-medium text-accent underline underline-offset-4">
+        להדרכה צעד אחר צעד
+      </Link>
     </Card>
   );
 }
