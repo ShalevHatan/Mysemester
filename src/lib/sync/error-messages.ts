@@ -80,6 +80,10 @@ export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'mo
 /** Skips that mean no sync happened for a reason the student should hear about. */
 export const REPORTED_SKIPS = new Set(['cooldown', 'host_busy']);
 
+/** Codes that mean the link stopped working (only a new link fixes them): often lost institutional access. */
+const ACCESS_LOST = new Set(['auth_or_moved', 'bad_content_type', 'decrypt', 'no_secret', 'invalid_url', 'http_4xx']);
+export const isAccessLost = (code: string | null | undefined) => Boolean(code && ACCESS_LOST.has(code));
+
 export type SyncResultView = { sourceId: string; outcome: string; code?: string; kind?: 'moodle' | 'yedion' };
 
 /** The one line shown after "רענן עכשיו": the first problem, or success, or nothing to refresh. */

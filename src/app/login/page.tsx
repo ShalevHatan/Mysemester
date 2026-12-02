@@ -6,7 +6,14 @@ import { PasswordForm } from './password-form';
 
 // searchParams is request-time data, so it is read inside a Suspense boundary.
 async function LoginError({ searchParams }: { searchParams: PageProps<'/login'>['searchParams'] }) {
-  const { error } = await searchParams;
+  const { error, deleted } = await searchParams;
+  if (deleted === '1') {
+    return (
+      <p role="status" className="text-sm">
+        החשבון וכל הנתונים שבו נמחקו.
+      </p>
+    );
+  }
   const message = loginErrorMessage(typeof error === 'string' ? error : null);
   return message ? (
     <p role="alert" className="text-sm text-red-700">
@@ -30,6 +37,12 @@ export default function LoginPage(props: PageProps<'/login'>) {
           כניסה עם Google
         </button>
       </form>
+      <p className="text-sm text-text-muted">
+        מומלץ להתחבר עם חשבון Google אישי.{' '}
+        <a href="/privacy" className="font-medium text-accent underline underline-offset-4">
+          מדיניות הפרטיות
+        </a>
+      </p>
       {publicEnv.enablePasswordLogin ? (
         <section className="flex flex-col gap-3 border-t border-neutral-300 pt-6">
           <h2 className="text-sm font-medium">כניסה לבדיקות (סביבה מקומית בלבד)</h2>

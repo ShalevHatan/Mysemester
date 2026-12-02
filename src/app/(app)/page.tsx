@@ -3,7 +3,9 @@ import { Suspense, type ReactNode } from 'react';
 import { CoursesTable, type CourseRow } from '@/components/home/CoursesTable';
 import { NEAREST_EXAM_ID, NearestExamCard, NearestExamLine } from '@/components/home/NearestExamCard';
 import { Onboarding } from '@/components/home/Onboarding';
+import { AccessLostBanner } from '@/components/home/AccessLostBanner';
 import { NewItemButton } from '@/components/home/ManualItemDialog';
+import { isAccessLost } from '@/lib/sync/error-messages';
 import { PreConnectionBanner } from '@/components/home/PreConnectionBanner';
 import { currentTermLabel, PageHeader, TASKS_ANCHOR } from '@/components/home/PageHeader';
 import { TasksCard } from '@/components/home/TasksCard';
@@ -155,6 +157,7 @@ async function Home() {
     <div className="flex flex-col gap-6">
       <Area delay="[--enter-delay:0ms]" className="flex flex-col gap-3">
         {header}
+        {isAccessLost(moodle.data?.last_error_code) ? <AccessLostBanner /> : null}
         <div className="lg:hidden">
           <NearestExamLine {...examProps} />
         </div>
