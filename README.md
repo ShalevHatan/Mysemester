@@ -1,111 +1,73 @@
-# הסמסטר שלי
+# My Semester (הסמסטר שלי)
 
-CRM אישי לסמסטר, בעברית ומימין לשמאל, שבו הקורס הוא הרשומה. המערכת מושכת מטלות ובחנים מ־Moodle, ושיעורים ומבחנים מהידיעון של בראודה, ומציגה במקום אחד:
-- מה צריך להגיש השבוע.
-- מה כבר באיחור.
-- איך מתקדמים בדפי התרגול.
-- מתי המבחן הבא.
+A personal CRM for a university semester, in Hebrew and right-to-left: it pulls assignments from Moodle and classes and exams from the college calendar, and answers one question, "what do I do this week?"
 
-מבחן ההצלחה: להבין תוך שניות מה עושים השבוע, ולהגיע בלחיצה אחת למקום הנכון ב־Moodle.
+**[Live site](https://mysemester-iota.vercel.app)** · **[Try the demo, no sign-up](https://mysemester-iota.vercel.app/demo)**
 
-הפרויקט משמש גם ככלי אמיתי במהלך הסמסטר וגם כפרויקט תיק עבודות לתפקידי Full-Stack ו־Backend. לכל החלטה ארכיטקטונית יש [ADR](docs/decisions/README.md).
+![Home: this week's tasks and study plan](docs/screenshots/home-desktop.png)
 
-![מסך הבית](docs/screenshots/home-desktop.png)
+## Why I built it
 
-## מה יש בגרסה 1
+I'm a fourth-year software engineering student, and my deadlines lived in three places: Moodle, the college's schedule system, and my head. I built the tool I wanted and I use it every week, with my real data. It is also where I practiced building a full product end to end: database, sync, security, tests and deployment.
 
-| | |
-|---|---|
-| **השבוע שלי** | באיחור, היום, השבוע, הושלמו. שם המטלה מקשר ל־Moodle. סימון השלמה עם "בטל". תגיות "חדש" ו"המועד השתנה". הוספה ידנית של מטלה או בוחן. |
-| **יומן** | שיעורים ומבחנים מהידיעון, זמני למידה, חסימות שבועיות עם חריגים, בדיקת חפיפות, וסיכום שעות יומי. |
-| **קורסים** | טבלה עם חיפוש, מיון וסינון. רשומת קורס עם הלשוניות פעילות, מטלות ומבחנים, תרגולים והערות. |
-| **מטלות** | לוח לפי סטטוס: גרירה בעכבר, או בחירת מצב בכל כרטיס. |
-| **דוחות** | דוח קורס ודוח מסכם לסמסטר, להדפסה ולשמירה כ־PDF. |
-| **תזכורות** | פעמון עם תזכורות על פיגור בלבד: דחה למחר, כבה סוג. Web Push כשהאפליקציה סגורה. |
-| **פרטיות** | מדיניות פרטיות בעברית, ומחיקת חשבון מלאה. |
-| **חשבון הדגמה** | `/demo`: סמסטר בדוי, בלי להתחבר, שנמחק אחרי 24 שעות. |
+## What it does
+
+- **My week:** overdue, today and this week in one list. Each item links to its page in Moodle, and marking it done can be undone.
+- **Automatic sync:** assignments and quizzes from Moodle, classes and exams from the college calendar, both through private iCal links.
+- **Course page:** days until the exam, open tasks and practice sheets in one list, notes and an activity log.
+- **Weekly calendar:** classes, exams, planned study time and recurring busy blocks, with overlap checks.
+- **Reminders and reports:** reminders only when something is falling behind (in the app and by Web Push), and printable course and semester reports.
+- **Privacy:** full account deletion, and a demo account with made-up data that deletes itself after 24 hours.
 
 <table><tr>
-<td><img src="docs/screenshots/calendar-desktop.png" alt="יומן שבועי" width="420"></td>
-<td><img src="docs/screenshots/course-desktop.png" alt="רשומת קורס" width="420"></td>
-</tr><tr>
-<td><img src="docs/screenshots/reports-desktop.png" alt="דוח מסכם" width="420"></td>
-<td><img src="docs/screenshots/home-phone.png" alt="מסך הבית בטלפון" width="200"> <img src="docs/screenshots/calendar-phone.png" alt="יומן בטלפון" width="200"></td>
+<td><img src="docs/screenshots/course-desktop.png" alt="Course page: exam countdown, tasks, notes" width="420"></td>
+<td><img src="docs/screenshots/calendar-desktop.png" alt="Weekly calendar" width="420"></td>
 </tr></table>
 
-## ארכיטקטורה
+## Tech stack
+
+- **App:** Next.js 16 (App Router, React Server Components, Server Actions), React 19, TypeScript, Tailwind CSS 4
+- **Data:** Supabase: Postgres with row-level security, Auth (Google sign-in, anonymous demo), pg_cron
+- **Hosting:** Vercel
+- **Tests:** Vitest, pgTAP, Playwright with axe
+- **CI:** GitHub Actions
+
+## Engineering highlights
+
+- **Data isolation is enforced by the database.** Every table has row-level security, and foreign keys include the user id, so a row cannot point at another user's data even if a policy is wrong. A test over the Postgres catalog fails when a new table is added without protection. ([ADR-0001](docs/decisions/0001-architecture.md))
+- **A sync pipeline that is safe to rerun.** Calendar links are fetched only from allowlisted hosts, without following redirects (SSRF protection), and are stored encrypted with AES-256-GCM. A sync never overwrites fields the student edited, and items that disappear upstream are flagged, not deleted. ([ADR-0004](docs/decisions/0004-sync-pipeline.md))
+- **Time is handled on purpose.** "Today" and "this week" are computed in Jerusalem time, with the week starting on Sunday. Recurring blocks are stored as local time, so they stay put across daylight-saving changes. ([ADR-0009](docs/decisions/0009-calendar-local-time-and-overlaps.md))
+- **Security starts from a written threat model.** A per-request CSP nonce with no inline scripts, least-privilege grants checked by a test, row caps per user, and logs that go through an allowlist of keys so links and tokens never reach them. ([ADR-0015](docs/decisions/0015-threat-model-and-hardening.md))
+- **Four layers of tests, all in CI.** About 490 unit tests on pure domain logic, 545 pgTAP assertions on the database (two users per table), 41 integration tests against a local Supabase, and about 80 Playwright tests, with axe accessibility checks at desktop and phone widths. ([ADR-0002](docs/decisions/0002-local-supabase.md))
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    UI["React Server Components<br/>+ Server Actions"]
-    SW["Service worker<br/>(Web Push)"]
-  end
-  subgraph Next["Next.js 16 (Vercel)"]
-    RSC["Pages · src/app"]
-    Domain["src/domain<br/>pure, tested"]
-    Sync["src/sync<br/>fetch · parse · apply"]
-    Cron["/api/cron/*<br/>sync · reminders · demo-cleanup"]
+  UI["Browser<br/>Server Components + Server Actions"]
+  subgraph Next["Next.js on Vercel"]
+    Pages["Pages"]
+    Domain["Domain logic<br/>pure functions"]
+    Sync["Sync<br/>fetch, parse, apply"]
   end
   subgraph Supabase
     PG[("Postgres<br/>RLS on every table")]
-    Auth["Auth<br/>Google · anonymous demo"]
-    PgCron["pg_cron + pg_net<br/>secrets in Vault"]
+    Cron["pg_cron"]
   end
-  Moodle["moodle27.braude.ac.il<br/>iCal export"]
-  Yedion["info.braude.ac.il<br/>personal calendar"]
-  Push["Browser push service"]
+  Sources["Moodle + college calendar<br/>iCal"]
 
-  UI -->|session cookie| RSC
-  RSC --> Domain
-  RSC -->|student's RLS client| PG
-  PgCron -->|Bearer CRON_SECRET| Cron
-  Cron --> Sync
-  Sync -->|allowlisted fetch| Moodle
-  Sync -->|allowlisted fetch| Yedion
-  Sync -->|service role| PG
-  Cron -->|VAPID| Push --> SW
-  Auth --- PG
+  UI --> Pages --> Domain
+  Pages -->|"user's own session"| PG
+  Cron -->|"scheduled, with a secret"| Sync
+  Sync -->|"allowlisted fetch"| Sources
+  Sync -->|"service role"| PG
 ```
 
-- **הכול ב־TypeScript, בריפו אחד.** ‏Supabase מחזיק את הנתונים, את ההתחברות ואת התזמון ([ADR-0001](docs/decisions/0001-architecture.md)).
-- **כל קריאה וכתיבה של הסטודנט עוברת דרך הלקוח של Supabase עם החיבור שלו**, ולכן RLS נאכף בכל פעם. מפתח השירות מותר רק בארבעה מקומות: הסנכרון, נתיבי cron, מחיקת חשבון וחשבון ההדגמה. כלל ESLint אוכף את זה.
-- **החישובים** (סטטוס, קבוצות, מצב קורס, יומן, תזכורות, דוחות) הם פונקציות טהורות ב־`src/domain`. השעה מתקבלת כפרמטר, וכל פונקציה נבדקת ב־TDD.
-- **זמן:** כל "יום" ו"השבוע" מחושבים לפי שעון ירושלים, והשבוע מתחיל ביום ראשון. חסימות שבועיות נשמרות כשעה מקומית, ולכן הן לא זזות במעבר שעון ([ADR-0009](docs/decisions/0009-calendar-local-time-and-overlaps.md)).
+Everything is TypeScript in one repository. Every read and write by a student goes through their own session, so row-level security applies each time. The service-role key is allowed in four folders only (sync, cron routes, account deletion, demo), and a lint rule enforces it. Calculations such as statuses, course state and reminders are pure functions that take the current time as a parameter.
 
-## פרטיות ואבטחה
+## Run it locally
 
-- **איסוף מינימלי:** מייל מ־Google, מה שמגיע מהקישורים, ומה שהסטודנט הזין. בלי מעקב. ([מדיניות הפרטיות](src/app/privacy/page.tsx))
-- **RLS בכל טבלה,** ומפתחות זרים מורכבים `(user_id, …)`. כך המסד עצמו מונע קישור לשורה של משתמש אחר, גם אם מדיניות RLS שגויה.
-  - בדיקות pgTAP עם שני משתמשים לכל טבלה.
-  - בדיקה על ה־catalog נכשלת אם יש טבלה עם `user_id` בלי RLS, או בלי מחיקה במפל.
-- **הרשאות ברמת עמודה:** הסטודנט מעדכן רק את מה ששלו, למשל `status`. הסנכרון לא דורס שדה של הסטודנט.
-- **הצפנת הקישורים:** AES-256-GCM באפליקציה. למשתמש המחובר אין הרשאת קריאה על הטבלה המוצפנת ([ADR-0005](docs/decisions/0005-token-encryption.md)).
-- **הרשאות מינימום:** בדיקה על ה־catalog נכשלת על כל הרשאת כתיבה שלא ברשימה מפורשת, ולכל משתמש יש תקרת שורות בכל טבלה שהוא כותב אליה ([ADR-0015](docs/decisions/0015-threat-model-and-hardening.md)).
-- **הגנה מ־SSRF:** רק https, רק המארחים המותרים, בלי מעקב אחרי הפניות, זמן קצוב וגודל מקסימלי. גם כתובות Push מוגבלות לשירותי ה־Push של הדפדפנים, באפליקציה ובמסד.
-- **בדפדפן:** CSP עם nonce לכל בקשה (בלי סקריפטים inline), ‏HSTS, ‏`frame-ancestors 'none'`. עוגיות הסשן הן `httpOnly`, ‏`Secure` ו־`SameSite=Lax`, והיציאה בודקת `Origin`.
-- **מודל איומים** כתוב: נכסים, תוקפים, מה מגן על כל נכס ואילו סיכונים התקבלו ([ADR-0015](docs/decisions/0015-threat-model-and-hardening.md)).
-- **לוגים** דרך רשימת מפתחות מותרת. כתובות וטוקנים לא מגיעים ללוג. כשלי כניסה נרשמים עם קוד בלבד, בלי מייל.
-- **ציר פעילות** שנכתב רק בטריגרים. הסטודנט יכול לקרוא אותו, אבל לא לכתוב אליו ([ADR-0011](docs/decisions/0011-activity-log-by-triggers.md)).
-- **מחיקת חשבון** היא קריאה אחת ומחיקה במפל, ובדיקה מוודאת שלא נשארה אף שורה ([ADR-0013](docs/decisions/0013-account-deletion-and-privacy.md)).
-- **Push:** במסך הנעילה מופיעה הודעה כללית בלבד. אין שליחה כפולה, גם כשהעבודה רצה פעמיים ([ADR-0012](docs/decisions/0012-reminders-and-web-push.md)).
-
-## בדיקות
-
-| שכבה | כלי | מה נבדק |
-|---|---|---|
-| חישובים ופרסרים | Vitest, ‏TDD | `src/domain`, ‏`src/ical`, אזורי זמן ומעבר שעון, SSRF, הצפנה, לוגים |
-| מסד הנתונים | pgTAP | RLS עם שני משתמשים, אילוצים, הרשאות עמודה, טריגרים, מחיקה במפל |
-| אינטגרציה | Vitest מול Supabase מקומי | סנכרון מלא מ־fixture, מסירת Push, מחיקת חשבון, חשבון הדגמה |
-| קבלה | Playwright ו־axe | תרחישי הקבלה 2–10 ו־12 מהאפיון, ‏axe ברוחב שולחן עבודה ובטלפון |
-
-**בדיקות ידניות:** תרחיש 1 (כניסה עם Google משני מכשירים) ותרחיש 13 (Push אמיתי). רשימת הבדיקה ב־[docs/stages/09-reports-reminders.md](docs/stages/09-reports-reminders.md).
-
-**ביצועים:** מסך הבית נטען עם שלושה סמסטרים של נתונים, ברוחב 390px, ‏slow 4G, ‏CPU מואט פי 4 ובלי מטמון. התוצאה: LCP של כ־0.2 שניות מול שרת ומסד מקומיים (`PERF=1 CI=true npx playwright test e2e/perf.spec.ts` אחרי `npm run build:test`). מדידת Lighthouse מול הפריסה המתארחת עוד לא נעשתה.
-
-## הרצה מקומית
-
-דרישות: Node 22 ומעלה, ו־Docker או OrbStack.
+Requires Node 22 or newer and Docker.
 
 ```bash
 npm ci
@@ -114,45 +76,13 @@ npm run db:env
 npm run dev
 ```
 
-- **כתובת:** האפליקציה עולה ב־http://localhost:3000.
-- **`npm run db:env`:** כותב את המפתחות ל־`.env.local`. הוא מייצר את `ICAL_TOKEN_KEY`, ‏`CRON_SECRET` ומפתחות VAPID רק אם הם חסרים. אל תחליפו אותם אחרי שנשמרו נתונים.
-- **בלי Google OAuth:** אפשר להיכנס ב־`/demo`.
+The app runs at http://localhost:3000. Without Google OAuth set up, enter through `/demo`. Tests run on a second, separate Supabase stack so they never touch development data: `npm run db:test:start && npm run db:test:env`, then `npm test`, `npm run test:db`, `npm run test:integration` and `npm run test:e2e`.
 
-### בדיקות על מסד נפרד
+## How I worked with AI
 
-הבדיקות לא נוגעות ב־Supabase של הפיתוח. הן רצות על stack שני, בפורטים 55320–55324, עם `.env.test` משלו:
+The product spec, the architecture decisions and the acceptance of every stage are mine. The code was written together with Claude Code: a short plan before each stage, and a failing test before each change. What I did not take on trust: Moodle and calendar behavior (checked against real exports), data isolation (pgTAP with two users on every table), and accessibility (axe on every page).
 
-```bash
-npm run db:test:start
-npm run db:test:env
-npm run test:db && npm test && npm run test:integration && npm run test:e2e
-```
+## More
 
-## סקריפטים
-
-| פקודה | מה היא עושה |
-|---|---|
-| `npm run dev` / `build` / `start` | פיתוח, בנייה והרצה |
-| `npm run lint` / `typecheck` | ESLint, ו־`tsc` עם הטיפוסים של Next |
-| `npm test` | בדיקות יחידה |
-| `npm run test:integration` | בדיקות אינטגרציה מול stack הבדיקות |
-| `npm run test:db` | בדיקות pgTAP |
-| `npm run test:e2e` | בדיקות Playwright מול שרת בפורט 3300 |
-| `npm run db:env` / `db:test:env` | כתיבת `.env.local` / ‏`.env.test` |
-| `npm run db:test:start` / `stop` / `reset` | ניהול stack הבדיקות |
-| `npm run db:types` | יצירת `database.types.ts` |
-
-## איך השתמשתי ב־AI בפיתוח
-
-- **כל הקוד נכתב בשיתוף עם Claude Code.** האפיון, ההחלטות והקבלה היו שלי. התהליך:
-  1. האפיון והדרישות נכתבו קודם ב־[product-spec](docs/product-spec.md), ומהם נגזר [מסמך העיצוב](docs/superpowers/specs/2026-11-30-hasemester-design.md).
-  2. לכל שלב נכתבה תוכנית קצרה ב־`docs/superpowers/plans`, ורק אחר כך נכתב קוד.
-  3. חישובים נכתבו ב־TDD: קודם בדיקה שנכשלת, ואז מימוש.
-- **כל החלטה שנויה במחלוקת קיבלה ADR,** עם האפשרויות שנשקלו. למשל: ספריית גרירה מול select נגיש, או קישורי Moodle שנגזרים מה־UID.
-- **ביקורת עיצוב** נעשתה עם סקיל ייעודי (`impeccable`): שני סוכנים נפרדים, אחד לסקירה ואחד לגלאי אוטומטי. הממצאים תוקנו בשלב 4.
-- **מה לא סמכתי עליו בלי לבדוק:** התנהגות של Moodle והידיעון (נבדקה מול קבצים אמיתיים), RLS (נבדק ב־pgTAP עם שני משתמשים), ונגישות (axe בכל עמוד).
-
-## תיעוד
-
-- [אפיון המוצר](docs/product-spec.md) · [מסמך העיצוב](docs/superpowers/specs/2026-11-30-hasemester-design.md) · [החלטות ארכיטקטורה](docs/decisions/README.md)
-- סיכומי שלבים: [1](docs/stages/01-infrastructure.md) · [2](docs/stages/02-moodle-sync.md) · [3](docs/stages/03-yedion-sync.md) · [4](docs/stages/04a-home.md) · [5](docs/stages/05-calendar.md) · [6](docs/stages/06-courses.md) · [7](docs/stages/07-board.md) · [8](docs/stages/08-activity.md) · [9](docs/stages/09-reports-reminders.md) · [10](docs/stages/10-privacy.md) · [11](docs/stages/11-polish.md)
+- [Product spec](docs/product-spec.md) (Hebrew)
+- [Architecture decision records](docs/decisions/README.md) (Hebrew), 15 so far
