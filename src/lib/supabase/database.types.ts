@@ -305,14 +305,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string
+                    "created_at": string,"email": string | null,"id": string,"welcome_seen_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id": string
+                    "created_at"?: string,"email"?: string | null,"id": string,"welcome_seen_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"welcome_seen_at"?: string | null
                   }
                   Relationships: [
                     
@@ -567,6 +567,9 @@ isOneToOne: false
                            },
 "log_activity":
 { Args: { "p_course_id": string,"p_details": Json,"p_kind": string,"p_title": string,"p_user_id": string }; Returns: undefined
+                           },
+"mark_welcome_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "merge_courses":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined

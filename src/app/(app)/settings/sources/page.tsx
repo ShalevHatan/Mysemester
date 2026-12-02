@@ -8,6 +8,7 @@ import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
 import { SourcesAnnouncement, SourcesAnnouncer } from '@/components/sources/SourcesAnnouncer';
 import { isEmptyExport } from '@/lib/sync/empty-export';
 import { isStale } from '@/lib/sync/freshness';
+import { MOODLE_EXPORT_PAGE, YEDION_PAGE } from '@/lib/sync/source-pages';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
@@ -18,8 +19,6 @@ export const metadata = { title: 'מקורות' };
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
-const MOODLE_EXPORT_PAGE = 'https://moodle27.braude.ac.il/calendar/export.php';
-const YEDION_PAGE = 'https://info.braude.ac.il/yedion/fireflyweb.aspx';
 
 /** A link out to the page the export link is copied from (opens in a new tab). */
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {

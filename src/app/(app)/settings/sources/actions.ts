@@ -19,6 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function revalidateSourceViews(): void {
   revalidatePath('/settings/sources');
+  revalidatePath('/welcome');
   revalidatePath('/');
 }
 

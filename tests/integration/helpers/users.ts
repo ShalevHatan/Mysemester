@@ -37,7 +37,12 @@ export function createAnonClient(): SupabaseClient<Database> {
   });
 }
 
-export async function createTestUser(label: string): Promise<TestUser> {
+/**
+ * A confirmed test student, signed in. By default they have already seen the first sign-in guide
+ * (`/welcome`), so a test that opens the home page stays there; pass `welcomed: false` for a
+ * student who signs in for the very first time.
+ */
+export async function createTestUser(label: string, { welcomed = true }: { welcomed?: boolean } = {}): Promise<TestUser> {
   const safeLabel = label.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
   const email = `rls-${safeLabel}-${randomBytes(6).toString('hex')}@example.test`;
   const password = randomUUID();
@@ -48,6 +53,10 @@ export async function createTestUser(label: string): Promise<TestUser> {
     email_confirm: true,
   });
   if (error || !data.user) throw new Error(`createTestUser failed: ${error?.message ?? 'no user'}`);
+  if (welcomed) {
+    const seen = await adminClient().from('profiles').update({ welcome_seen_at: new Date().toISOString() }).eq('id', data.user.id);
+    if (seen.error) throw new Error(`createTestUser failed: ${seen.error.message}`);
+  }
 
   const client = createAnonClient();
   const signIn = await client.auth.signInWithPassword({ email, password });
