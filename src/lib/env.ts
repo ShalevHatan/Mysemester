@@ -3,6 +3,8 @@ export type PublicEnv = {
   supabasePublishableKey: string;
   siteUrl: string;
   enablePasswordLogin: boolean;
+  /** Cloudflare Turnstile site key for the demo's CAPTCHA, or null when the CAPTCHA is off. */
+  turnstileSiteKey: string | null;
 };
 
 /** Lists variable names only. Values are never included in the message. */
@@ -31,6 +33,8 @@ function httpOrigin(value: string): string | null {
   }
 }
 
+// What a Turnstile site key looks like (e.g. 0x4AAAA...). It is written into the page.
+const TURNSTILE_KEY = /^[0-9A-Za-z_-]{10,100}$/;
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
 
 export function parsePublicEnv(raw: Record<string, string | undefined>): PublicEnv {
@@ -51,6 +55,9 @@ export function parsePublicEnv(raw: Record<string, string | undefined>): PublicE
   const invalid: string[] = [];
   if (raw[urlKey] && !httpOrigin(raw[urlKey])) invalid.push(urlKey);
   if (raw[siteName] && !siteOrigin) invalid.push(siteName);
+  const turnstileKey = 'NEXT_PUBLIC_TURNSTILE_SITE_KEY';
+  const turnstile = raw[turnstileKey]?.trim() || null;
+  if (turnstile && !TURNSTILE_KEY.test(turnstile)) invalid.push(turnstileKey);
   if (missing.length || invalid.length) throw new EnvError(missing, invalid);
 
   return {
@@ -59,6 +66,7 @@ export function parsePublicEnv(raw: Record<string, string | undefined>): PublicE
     // Normalized: `${siteUrl}/auth/callback` must not get a double slash or a stray path.
     siteUrl: siteOrigin!,
     enablePasswordLogin: raw.NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN === 'true',
+    turnstileSiteKey: turnstile,
   };
 }
 
@@ -72,6 +80,7 @@ function readPublicEnv(): PublicEnv {
     NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN: process.env.NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN,
     NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
     NEXT_PUBLIC_VERCEL_BRANCH_URL: process.env.NEXT_PUBLIC_VERCEL_BRANCH_URL,
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   });
 }
 
@@ -85,4 +94,5 @@ export const publicEnv: PublicEnv = {
   get supabasePublishableKey() { return field('supabasePublishableKey'); },
   get siteUrl() { return field('siteUrl'); },
   get enablePasswordLogin() { return field('enablePasswordLogin'); },
+  get turnstileSiteKey() { return field('turnstileSiteKey'); },
 };

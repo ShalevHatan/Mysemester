@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { TurnstileField } from '@/components/demo/TurnstileField';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { publicEnv } from '@/lib/env';
 import { startDemo } from './actions';
 
 export const metadata: Metadata = { title: 'חשבון הדגמה' };
@@ -10,7 +12,7 @@ async function DemoError({ searchParams }: { searchParams: PageProps<'/demo'>['s
   const { error } = await searchParams;
   return error ? (
     <p role="alert" className="text-sm font-medium text-danger">
-      לא הצלחנו לפתוח את ההדגמה. נסה שוב בעוד רגע.
+      {error === 'captcha' ? 'לא הצלחנו לוודא שאינך רובוט. המתן שהבדיקה תסתיים ונסה שוב.' : 'לא הצלחנו לפתוח את ההדגמה. נסה שוב בעוד רגע.'}
     </p>
   ) : null;
 }
@@ -28,7 +30,8 @@ export default function DemoPage(props: PageProps<'/demo'>) {
       <Suspense fallback={null}>
         <DemoError searchParams={props.searchParams} />
       </Suspense>
-      <form action={startDemo}>
+      <form action={startDemo} className="flex flex-col gap-3">
+        {publicEnv.turnstileSiteKey ? <TurnstileField siteKey={publicEnv.turnstileSiteKey} /> : null}
         <SubmitButton pendingLabel="פותח את חשבון ההדגמה…" className="w-full">
           כניסה לחשבון הדגמה
         </SubmitButton>

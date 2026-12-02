@@ -35,6 +35,22 @@ describe('buildCsp', () => {
   });
 });
 
+describe('buildCsp with the CAPTCHA widget', () => {
+  it('names no frame source and no outside script host by default', () => {
+    const csp = parse(buildCsp({ nonce: 'n', supabaseUrl: 'https://proj.supabase.co', isDev: false }));
+    expect(csp['frame-src']).toBeUndefined();
+    expect(csp['script-src']).not.toContain('https://challenges.cloudflare.com');
+  });
+
+  it('lets the Turnstile script and its frame in when asked, and nothing else', () => {
+    const csp = parse(buildCsp({ nonce: 'n', supabaseUrl: 'https://proj.supabase.co', isDev: false, turnstile: true }));
+    expect(csp['frame-src']).toEqual(['https://challenges.cloudflare.com']);
+    expect(csp['script-src']).toEqual(["'self'", "'nonce-n'", "'strict-dynamic'", 'https://challenges.cloudflare.com']);
+    expect(csp['connect-src']).toEqual(["'self'"]);
+    expect(csp['frame-ancestors']).toEqual(["'none'"]);
+  });
+});
+
 describe('SECURITY_HEADERS', () => {
   const headers = Object.fromEntries(SECURITY_HEADERS.map((h) => [h.key, h.value]));
 
