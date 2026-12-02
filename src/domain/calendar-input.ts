@@ -1,0 +1,73 @@
+import { toMinutes } from './calendar';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const validDate = (d: string) => {
+  if (!DATE.test(d)) return false;
+  const [y, m, day] = d.split('-').map(Number);
+  const p = new Date(Date.UTC(y, m - 1, day));
+  return p.getUTCFullYear() === y && p.getUTCMonth() === m - 1 && p.getUTCDate() === day;
+};
+
+export const TARGET_KINDS = ['course', 'assignment', 'sheet'] as const;
+export type TargetKind = (typeof TARGET_KINDS)[number];
+export type Target = { kind: TargetKind; id: string };
+
+type Result<T, K extends string> = { ok: true; value: T } | { ok: false; errors: Partial<Record<K, string>> };
+
+export type AllocationInput = { targetKind: string; targetId: string; day: string; hours: string; minutes: string; start: string };
+export type Allocation = { target: Target; day: string; durationMinutes: number; startTime: string | null };
+
+/** "קבע זמן למידה": a target, a Jerusalem day, a duration (5 minutes to 12 hours), and optionally a start. */
+export function parseAllocation(input: AllocationInput): Result<Allocation, 'target' | 'day' | 'duration' | 'start'> {
+  const errors: Partial<Record<'target' | 'day' | 'duration' | 'start', string>> = {};
+  const kind = TARGET_KINDS.find((k) => k === input.targetKind);
+  if (!kind || !UUID.test(input.targetId)) errors.target = 'בחר על מה לעבוד';
+  if (!validDate(input.day)) errors.day = 'בחר יום';
+  const h = Number(input.hours || 0);
+  const m = Number(input.minutes || 0);
+  const duration = Number.isInteger(h) && Number.isInteger(m) && h >= 0 && m >= 0 ? h * 60 + m : NaN;
+  if (!(duration >= 5 && duration <= 12 * 60)) errors.duration = 'כמה זמן? לפחות 5 דקות';
+  const start = input.start ? input.start : null;
+  if (start !== null && !TIME.test(start)) errors.start = 'שעה לא תקינה';
+  else if (start !== null && duration > 0 && toMinutes(start) + duration > 24 * 60) errors.start = 'המפגש חייב להסתיים עד חצות';
+  if (Object.keys(errors).length > 0 || !kind) return { ok: false, errors };
+  return { ok: true, value: { target: { kind, id: input.targetId }, day: input.day, durationMinutes: duration, startTime: start } };
+}
+
+export type BlockInput = { title: string; date: string; start: string; end: string; repeatsWeekly: boolean; repeatUntil: string };
+export type Block = { title: string; date: string; start: string; end: string; repeatsWeekly: boolean; repeatUntil: string | null };
+
+/** "חסום זמן אישי": a title ("תפוס" by default), a day and hours, once or weekly until a date. */
+export function parseBlock(input: BlockInput): Result<Block, 'title' | 'date' | 'start' | 'end' | 'repeatUntil'> {
+  const errors: Partial<Record<'title' | 'date' | 'start' | 'end' | 'repeatUntil', string>> = {};
+  const title = input.title.trim() || 'תפוס';
+  if (title.length > 80) errors.title = 'עד 80 תווים';
+  if (!validDate(input.date)) errors.date = 'בחר יום';
+  if (!TIME.test(input.start)) errors.start = 'בחר שעת התחלה';
+  if (!TIME.test(input.end)) errors.end = 'בחר שעת סיום';
+  else if (TIME.test(input.start) && toMinutes(input.end) <= toMinutes(input.start)) errors.end = 'שעת הסיום אחרי שעת ההתחלה';
+  const repeatUntil = input.repeatsWeekly ? input.repeatUntil : '';
+  if (input.repeatsWeekly && (!validDate(repeatUntil) || repeatUntil < input.date)) errors.repeatUntil = 'בחר עד מתי, מהיום הראשון והלאה';
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { title, date: input.date, start: input.start, end: input.end, repeatsWeekly: input.repeatsWeekly, repeatUntil: repeatUntil || null },
+  };
+}
+
+/** Moving one occurrence of a weekly block. */
+export function parseOccurrenceMove(input: { date: string; start: string; end: string }): Result<
+  { date: string; start: string; end: string },
+  'date' | 'start' | 'end'
+> {
+  const errors: Partial<Record<'date' | 'start' | 'end', string>> = {};
+  if (!validDate(input.date)) errors.date = 'בחר יום';
+  if (!TIME.test(input.start)) errors.start = 'בחר שעת התחלה';
+  if (!TIME.test(input.end)) errors.end = 'בחר שעת סיום';
+  else if (TIME.test(input.start) && toMinutes(input.end) <= toMinutes(input.start)) errors.end = 'שעת הסיום אחרי שעת ההתחלה';
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { date: input.date, start: input.start, end: input.end } };
+}

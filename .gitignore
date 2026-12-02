@@ -52,3 +52,7 @@ playwright-report/
 # raw personal exports (never commit)
 private/
 .vitest/
+
+# separate test stack (npm run db:test:env) and the E2E dev server build directory
+.env.test
+/.next-test/

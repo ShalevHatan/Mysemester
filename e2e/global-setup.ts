@@ -1,11 +1,12 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createTestUser } from '../tests/integration/helpers/users';
+import { applyTestEnv } from '../tests/test-env.mjs';
 import { CREDENTIALS_PATH, type SeededUsers } from './credentials';
 
 export default async function globalSetup() {
-  // Locally the keys live in .env.local; in CI they come from the environment.
-  if (existsSync('.env.local')) process.loadEnvFile('.env.local');
+  // The keys of the separate test stack live in .env.test (never .env.local).
+  applyTestEnv();
 
   const [a, b, c] = await Promise.all([createTestUser('e2e-a'), createTestUser('e2e-b'), createTestUser('e2e-c')]);
   const users: SeededUsers = {

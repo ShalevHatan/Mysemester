@@ -4,11 +4,12 @@ import { useState, useTransition } from 'react';
 import { keepCourseSeparate, mergeCourse } from '@/app/(app)/settings/sources/actions';
 import { MATCH_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
+import { buttonClasses } from '@/components/ui/Button';
 
 export type PendingCourse = { courseId: string; name: string };
 export type MatchOption = { id: string; name: string };
 
-const button = 'pressable min-h-11 rounded-md border border-neutral-900 px-6 font-medium disabled:opacity-60';
+const button = buttonClasses('secondary', 'px-6');
 
 /**
  * Courses from the Yedion whose name matched no Moodle course. The student either joins

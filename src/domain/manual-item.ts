@@ -1,0 +1,65 @@
+import { zonedLocalToUtc } from '@/ical/zoned-time';
+
+/** A student-added item: an assignment, or a quiz (a Moodle quiz with a closing time). */
+export const MANUAL_KINDS = ['assignment', 'quiz_close'] as const;
+export type ManualKind = (typeof MANUAL_KINDS)[number];
+
+export type ManualItemInput = { kind: string; title: string; courseId: string; date: string; time: string };
+export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string };
+export type ManualItemErrors = Partial<Record<'kind' | 'title' | 'courseId' | 'date' | 'time', string>>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+export const DEFAULT_TIME = '23:59';
+export const MAX_TITLE = 200;
+
+function validDate(date: string): { y: number; mo: number; d: number } | null {
+  const m = DATE.exec(date);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const probe = new Date(Date.UTC(y, mo - 1, d));
+  return probe.getUTCFullYear() === y && probe.getUTCMonth() === mo - 1 && probe.getUTCDate() === d ? { y, mo, d } : null;
+}
+
+/**
+ * Checks the "פריט חדש" form and turns its Jerusalem date and time into a UTC instant.
+ * Errors are in the student's words, one per field.
+ */
+export function parseManualItem(input: ManualItemInput): { ok: true; value: ManualItem } | { ok: false; errors: ManualItemErrors } {
+  const errors: ManualItemErrors = {};
+  const title = (input.title ?? '').trim();
+  const kind = MANUAL_KINDS.find((k) => k === input.kind);
+  if (!kind) errors.kind = 'בחר סוג';
+  if (title.length === 0) errors.title = 'צריך שם';
+  else if (title.length > MAX_TITLE) errors.title = `עד ${MAX_TITLE} תווים`;
+  if (!input.courseId) errors.courseId = 'בחר קורס';
+  else if (!UUID.test(input.courseId)) errors.courseId = 'בחר קורס';
+  const day = input.date ? validDate(input.date) : null;
+  if (!input.date) errors.date = 'בחר תאריך';
+  else if (!day) errors.date = 'תאריך לא תקין';
+  const time = input.time || DEFAULT_TIME;
+  const t = TIME.exec(time);
+  if (!t) errors.time = 'שעה לא תקינה';
+
+  if (Object.keys(errors).length > 0 || !kind || !day || !t) return { ok: false, errors };
+  const dueAt = zonedLocalToUtc({ ...day, h: Number(t[1]), mi: Number(t[2]), s: 0 }, 'Asia/Jerusalem').toISOString();
+  return { ok: true, value: { kind, title, courseId: input.courseId, dueAt } };
+}
+
+const localParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jerusalem',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** A stored instant as the form's Jerusalem date and time (for editing). */
+export function toLocalFields(iso: string): { date: string; time: string } {
+  const p: Record<string, string> = {};
+  for (const part of localParts.formatToParts(new Date(iso))) p[part.type] = part.value;
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}

@@ -5,6 +5,7 @@ import { refreshSources } from '@/app/(app)/settings/sources/actions';
 import { refreshMessage } from '@/lib/sync/error-messages';
 import { CARD_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
+import { buttonClasses } from '@/components/ui/Button';
 
 /** Syncs every active source; the result is announced and focus goes to `focusId` (this card's heading). */
 export function RefreshButton({ focusId = CARD_HEADING_ID }: { focusId?: string }) {
@@ -25,7 +26,7 @@ export function RefreshButton({ focusId = CARD_HEADING_ID }: { focusId?: string 
         onClick={onClick}
         disabled={pending}
         aria-busy={pending}
-        className="pressable min-h-11 rounded-md border border-neutral-900 px-6 font-medium disabled:opacity-60"
+        className={buttonClasses('secondary', 'px-6')}
       >
         רענן עכשיו
       </button>

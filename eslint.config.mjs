@@ -9,9 +9,13 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // The E2E dev server's build directory (NEXT_DIST_DIR in playwright.config.ts).
+    ".next-test/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent worktrees and tooling live under .claude/ and have their own builds.
+    ".claude/**",
   ]),
   {
     // The secret key is read in exactly one file: the admin client.
@@ -29,9 +33,9 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // And the admin client is imported only by the sync service and cron routes.
+    // And the admin client is imported only by the sync service, cron routes and account deletion.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/sync/**", "src/app/api/cron/**", "src/server/supabase/admin.ts"],
+    ignores: ["src/sync/**", "src/app/api/cron/**", "src/server/supabase/admin.ts", "src/server/account/**", "src/server/demo/**"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -40,7 +44,7 @@ const eslintConfig = defineConfig([
             {
               group: ["@/server/supabase/admin", "**/server/supabase/admin", "**/supabase/admin"],
               message:
-                "The admin client bypasses RLS; import it only from src/sync/** or src/app/api/cron/** (ADR-0001).",
+                "The admin client bypasses RLS; import it only from src/sync/**, src/app/api/cron/**, src/server/account/** or src/server/demo/** (ADR-0001, ADR-0014).",
             },
           ],
         },

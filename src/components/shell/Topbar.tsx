@@ -1,6 +1,10 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SignOutForm } from "@/components/shell/SignOutForm";
+import { ReminderCenter } from "@/components/reminders/ReminderCenter";
 import { requireUser } from "@/server/auth/require-user";
+import { loadReminders } from "@/server/reminders/load";
+import { createSupabaseServerClient } from "@/server/supabase/server";
 
 // Reading the session is request-time work, so it sits inside Suspense.
 async function Email() {
@@ -8,23 +12,30 @@ async function Email() {
   await connection();
   const claims = await requireUser();
   const email = typeof claims.email === "string" ? claims.email : null;
-  return email ? <bdi className="text-sm text-text-muted">{email}</bdi> : null;
+  return email ? <bdi className="truncate text-sm text-text-muted">{email}</bdi> : null;
+}
+
+// The reminder count is request-time data too.
+async function Reminders() {
+  await connection();
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const reminders = await loadReminders(supabase);
+  return reminders ? <ReminderCenter reminders={reminders} /> : null;
 }
 
 export function Topbar() {
   return (
-    <header className="flex min-h-14 items-center justify-between gap-4 border-b border-neutral-300 px-4">
+    <header className="material flex min-h-14 print:hidden items-center justify-between gap-4 px-4 py-1.5">
       <Suspense fallback={null}>
         <Email />
       </Suspense>
-      <form action="/auth/signout" method="post" className="ms-auto">
-        <button
-          type="submit"
-          className="pressable min-h-11 rounded-md border border-neutral-900 px-4 font-medium"
-        >
-          יציאה
-        </button>
-      </form>
+      <div className="ms-auto">
+        <Suspense fallback={null}>
+          <Reminders />
+        </Suspense>
+      </div>
+      <SignOutForm />
     </header>
   );
 }

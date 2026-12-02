@@ -31,6 +31,8 @@ export async function connectSource(kind: SourceKind, _prev: ConnectState, formD
   const claims = await requireUser();
   const userId = claims.sub;
   if (!KINDS.includes(kind)) return { error: 'invalid' };
+  // A demo account never connects real sources (design §9).
+  if (claims.is_anonymous === true) return { error: 'demo' };
 
   const raw = formData.get('url');
   if (typeof raw !== 'string' || !raw.trim()) return { error: 'invalid' };

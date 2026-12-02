@@ -1,0 +1,66 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { activeReminders } from '@/domain/reminders';
+import type { Database } from '@/lib/supabase/database.types';
+import { loadReminderInput } from '@/server/reminders/load';
+
+export type PushSubscriptionRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
+export type PushPayload = { title: string; body: string; url: string; tag: string };
+/** Sends one push; resolves to 'ok', 'gone' (the subscription expired: 404/410) or 'failed'. */
+export type SendPush = (sub: PushSubscriptionRow, payload: PushPayload) => Promise<'ok' | 'gone' | 'failed'>;
+
+export type DeliveryTally = { users: number; sent: number; gone: number; failed: number; skipped: number };
+
+/**
+ * Pushes every active reminder once per device: the delivery row (unique per delivery key and
+ * subscription) is claimed before sending, so a repeated or concurrent run never sends twice. A
+ * failed send gives the claim back for the next run; an expired subscription is marked and skipped.
+ * Reminders are recomputed here, right before sending (still open, past due, not snoozed).
+ */
+export async function deliverReminders(db: SupabaseClient<Database>, now: number, send: SendPush): Promise<DeliveryTally> {
+  const tally: DeliveryTally = { users: 0, sent: 0, gone: 0, failed: 0, skipped: 0 };
+  const subs = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').is('expired_at', null);
+  if (subs.error) throw new Error('load subscriptions');
+  const byUser = new Map<string, PushSubscriptionRow[]>();
+  for (const s of subs.data) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
+
+  for (const [userId, devices] of byUser) {
+    tally.users++;
+    const input = await loadReminderInput(db, userId);
+    if (!input) {
+      tally.failed++;
+      continue;
+    }
+    for (const reminder of activeReminders(input, now)) {
+      for (const device of devices) {
+        const claim = await db
+          .from('push_deliveries')
+          .insert({ user_id: userId, delivery_key: reminder.deliveryKey, subscription_id: device.id })
+          .select('id')
+          .maybeSingle();
+        if (claim.error || !claim.data) {
+          // Already delivered to this device (unique conflict), or not claimable now.
+          tally.skipped++;
+          continue;
+        }
+        const result = await send(device, {
+          title: 'הסמסטר שלי',
+          body: 'יש פריט לימודים שדורש תשומת לב',
+          url: `/courses/${reminder.courseId}?tab=${reminder.itemKind === 'sheet' ? 'sheets' : 'work'}`,
+          tag: reminder.key,
+        });
+        if (result === 'ok') {
+          tally.sent++;
+          await db.from('push_subscriptions').update({ last_success_at: new Date(now).toISOString() }).eq('id', device.id);
+        } else {
+          await db.from('push_deliveries').delete().eq('id', claim.data.id);
+          if (result === 'gone') {
+            tally.gone++;
+            await db.from('push_subscriptions').update({ expired_at: new Date(now).toISOString() }).eq('id', device.id);
+            devices.splice(devices.indexOf(device), 1);
+          } else tally.failed++;
+        }
+      }
+    }
+  }
+  return tally;
+}

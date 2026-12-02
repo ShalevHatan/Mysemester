@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
 import { seedMoodleSource, seedYedionSource } from '../tests/integration/helpers/sources';
 import { readUsers, type Credentials } from './credentials';
@@ -30,9 +31,8 @@ test('an http Yedion link shows the Yedion message and saves nothing', async ({ 
   await signIn(page, userB);
   await page.goto('/settings/sources');
   const section = yedionSection(page);
-  await expect(
-    section.getByText('בתחנת המידע, העתק את הקישור לסנכרון היומן האישי (הקישור שמוסיפים ליומן Google) והדבק אותו כאן.'),
-  ).toBeVisible();
+  await expect(section.getByText('ודא שאתה מחובר לתחנת המידע', { exact: false })).toBeVisible();
+  await expect(section.getByRole('link', { name: /תחנת המידע/ })).toHaveAttribute('href', 'https://info.braude.ac.il/yedion/fireflyweb.aspx');
   await section
     .getByLabel(YEDION_LABEL)
     .fill('http://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=1&Google_Token=x');
@@ -59,6 +59,7 @@ test('a synced student sees the Yedion card with session and exam counts', async
   for (const secret of ['Google_Token', 'Google_InnerID', 'seedyedion', 'fireflyweb']) {
     expect(content).not.toContain(secret);
   }
+  await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   // Disconnect asks first, with the Yedion copy; cancel keeps the source.
@@ -85,6 +86,7 @@ test('a course waiting for a match is merged into its Moodle twin', async ({ pag
   await expect(page.getByRole('status').filter({ hasText: 'הקורסים חוברו' })).toHaveCount(1);
   await expect(row).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'קורסים לאישור התאמה' })).toBeFocused();
+  await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -101,7 +103,8 @@ test('a course kept separate leaves the list', async ({ page }) => {
 
 test('home lists upcoming exams with an unset location and the not-registered tag', async ({ page }) => {
   await signIn(page, userC);
-  const exams = page.getByRole('region', { name: 'מבחנים קרובים' });
+  // The nearest exam is the card's headline; the rest are its compact list.
+  const exams = page.getByRole('region', { name: 'המבחן הקרוב' });
   await expect(exams).toBeVisible();
   // The Yedion's own freshness, separate from Moodle's line on the list below.
   await expect(exams.getByText('עודכן לאחרונה:')).toBeVisible();
@@ -111,5 +114,6 @@ test('home lists upcoming exams with an unset location and the not-registered ta
   await expect(midterm2).toContainText('לא רשום');
   // Moed A exams are over 60 days after the fixture's export day.
   await expect(exams.getByText('מועד א׳')).toHaveCount(0);
+  await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

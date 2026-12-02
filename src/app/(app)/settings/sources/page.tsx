@@ -1,8 +1,9 @@
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { ConnectForm } from '@/components/sources/ConnectForm';
 import { CourseMatchList, type MatchOption, type PendingCourse } from '@/components/sources/CourseMatchList';
 import { SourceCard, SOURCE_HEADING_ID, SOURCE_TITLE, type SourceView } from '@/components/sources/SourceCard';
+import { SettingsNav } from '@/components/settings/SettingsNav';
 import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
 import { SourcesAnnouncement, SourcesAnnouncer } from '@/components/sources/SourcesAnnouncer';
 import { isEmptyExport } from '@/lib/sync/empty-export';
@@ -13,9 +14,22 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 // Applies to the Server Actions used on this page: connect and refresh run a sync.
 export const maxDuration = 300;
 
-export const metadata = { title: 'מקורות · הסמסטר שלי' };
+export const metadata = { title: 'מקורות' };
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+const MOODLE_EXPORT_PAGE = 'https://moodle27.braude.ac.il/calendar/export.php';
+const YEDION_PAGE = 'https://info.braude.ac.il/yedion/fireflyweb.aspx';
+
+/** A link out to the page the export link is copied from (opens in a new tab). */
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-4">
+      {children}
+      <span className="sr-only"> (בחלון חדש)</span>
+    </a>
+  );
+}
 
 function Instructions() {
   return (
@@ -24,12 +38,18 @@ function Instructions() {
         איך מוצאים את הקישור
       </h2>
       <ol className="list-decimal ps-6 leading-8">
-        <li>לוח שנה</li>
-        <li>ייצוא לוח שנה</li>
-        <li>״כל האירועים״ + ״אירועים אחרונים וקרובים״</li>
-        <li>קבל כתובת לוח שנה</li>
+        <li>
+          ודא שאתה מחובר למודל: <ExternalLink href="https://moodle27.braude.ac.il/">moodle27.braude.ac.il</ExternalLink>
+        </li>
+        <li>
+          פתח את עמוד ייצוא לוח השנה: <ExternalLink href={MOODLE_EXPORT_PAGE}>ייצוא לוח שנה במודל</ExternalLink>
+        </li>
+        <li>בחר ״כל האירועים״ ו״אירועים אחרונים וקרובים״</li>
+        <li>לחץ ״קבל כתובת לוח שנה״, העתק את הקישור שמופיע והדבק אותו כאן</li>
       </ol>
-      <p className="text-sm text-text-muted">יש לאמת את שמות התפריטים מול המודל</p>
+      <p className="text-sm text-text-muted">
+        אם העמוד מבקש להתחבר, התחבר למודל ופתח אותו שוב. הקישור מתחיל ב־<span dir="ltr">moodle27.braude.ac.il/calendar/export_execute.php</span>.
+      </p>
     </section>
   );
 }
@@ -106,7 +126,10 @@ async function loadMatches(supabase: Supabase): Promise<{ pending: PendingCourse
 async function Sources() {
   // Request-time data: the session and the student's rows.
   await connection();
-  await requireUser();
+  const claims = await requireUser();
+  if (claims.is_anonymous === true) {
+    return <p className="material p-5">בחשבון הדגמה אין חיבור למודל או לידיעון. הנתונים שמוצגים בדויים.</p>;
+  }
   const supabase = await createSupabaseServerClient();
   const [moodle, yedion, matches] = await Promise.all([
     loadSource(supabase, 'moodle'),
@@ -134,8 +157,15 @@ async function Sources() {
           <h2 id={SOURCE_HEADING_ID.yedion} tabIndex={-1} className="text-lg font-semibold">
             {SOURCE_TITLE.yedion}
           </h2>
-          <p>
-            בתחנת המידע, העתק את הקישור לסנכרון היומן האישי (הקישור שמוסיפים ליומן Google) והדבק אותו כאן.
+          <ol className="list-decimal ps-6 leading-8">
+            <li>
+              ודא שאתה מחובר לתחנת המידע: <ExternalLink href={YEDION_PAGE}>תחנת המידע</ExternalLink>
+            </li>
+            <li>פתח את היומן האישי ובחר בסנכרון ליומן Google</li>
+            <li>העתק את הקישור שמופיע והדבק אותו כאן</li>
+          </ol>
+          <p className="text-sm text-text-muted">
+            הקישור מתחיל ב־<span dir="ltr">info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours</span>. שמות התפריטים בתחנת המידע עשויים להשתנות.
           </p>
           <ConnectForm kind="yedion" />
         </section>
@@ -152,6 +182,7 @@ export default function SourcesPage() {
         <h1 id={PAGE_HEADING_ID} tabIndex={-1} className="text-2xl font-semibold">
           מקורות
         </h1>
+        <SettingsNav current="sources" />
         <SourcesAnnouncement />
         <Suspense fallback={<p role="status" className="text-text-muted">טוען…</p>}>
           <Sources />

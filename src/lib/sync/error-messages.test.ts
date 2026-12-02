@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { refreshMessage, sourceErrorMessage } from './error-messages';
+import { isAccessLost, refreshMessage, sourceErrorMessage } from './error-messages';
 
 const INVALID = 'זה לא קישור ייצוא של לוח השנה במודל. העתק את הקישור מ״ייצוא לוח שנה״ ← ״קבל כתובת לוח שנה״.';
 
@@ -95,5 +95,15 @@ describe('refreshMessage', () => {
         { sourceId: 'y', outcome: 'error', code: 'timeout', kind: 'yedion' },
       ]),
     ).toEqual({ text: 'תחנת המידע לא זמינה כרגע. ננסה שוב אוטומטית.', isError: true });
+  });
+});
+
+
+describe('isAccessLost', () => {
+  it('is true only for codes that need a new link', () => {
+    expect(isAccessLost('auth_or_moved')).toBe(true);
+    expect(isAccessLost('http_4xx')).toBe(true);
+    expect(isAccessLost('timeout')).toBe(false);
+    expect(isAccessLost(null)).toBe(false);
   });
 });

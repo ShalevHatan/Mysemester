@@ -1,15 +1,54 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { buttonClasses } from "@/components/ui/Button";
 import { NAV_ITEMS } from "./nav-items";
 
-const ROW = "flex min-h-11 items-center rounded-md px-3";
+const ROW = "flex min-h-11 items-center rounded-[10px] px-3";
 
+/** The current section: "/" only on the home page, any other item for its own path and below. */
+export function isCurrent(href: string, pathname: string | null): boolean {
+  if (pathname === null) return false;
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The items, marking the current section. */
+function NavItems({ pathname }: { pathname: string | null }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {NAV_ITEMS.map((item) => (
+        <li key={item.label}>
+          {item.available ? (
+            <a
+              href={item.href}
+              aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
+              className={`${ROW} pressable font-medium aria-[current=page]:bg-accent-bg aria-[current=page]:text-accent`}
+            >
+              {item.label}
+            </a>
+          ) : (
+            <span aria-disabled="true" className={`${ROW} text-text-muted`}>
+              {item.label} (בקרוב)
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CurrentNavItems() {
+  return <NavItems pathname={usePathname()} />;
+}
+
+/**
+ * The navigation. The current path is request data, so only the item list waits for it (inside
+ * <Suspense>, with no current item as the fallback): the toggle never remounts and keeps focus.
+ */
 export function Sidebar() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
 
   useEffect(() => {
     if (!open) return;
@@ -23,14 +62,15 @@ export function Sidebar() {
   }, [open]);
 
   return (
-    <div className="border-b border-neutral-300 p-2 md:w-60 md:shrink-0 md:border-b-0 md:border-e md:p-4">
+    // The heavier sidebar material: a strip on phones, a floating inset panel from md up.
+    <div className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-2xl md:border md:p-3">
       <button
         ref={toggleRef}
         type="button"
         aria-controls="site-nav"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={`${ROW} pressable border border-neutral-900 font-medium md:hidden`}
+        className={buttonClasses("secondary", "md:hidden")}
       >
         תפריט
       </button>
@@ -39,25 +79,9 @@ export function Sidebar() {
         aria-label="ראשי"
         className={`${open ? "block" : "hidden"} mt-2 md:mt-0 md:block`}
       >
-        <ul className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.label}>
-              {item.available ? (
-                <a
-                  href={item.href}
-                  aria-current={item.href === pathname ? "page" : undefined}
-                  className={`${ROW} pressable font-medium aria-[current=page]:bg-neutral-100`}
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <span aria-disabled="true" className={`${ROW} text-text-muted`}>
-                  {item.label} (בקרוב)
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<NavItems pathname={null} />}>
+          <CurrentNavItems />
+        </Suspense>
       </nav>
     </div>
   );

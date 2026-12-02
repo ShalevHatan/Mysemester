@@ -1,0 +1,367 @@
+'use client';
+
+import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react';
+import {
+  cancelOccurrence,
+  createAllocation,
+  createBlock,
+  deleteAllocation,
+  deleteBlock,
+  moveOccurrence,
+  updateAllocation,
+  type CalendarResult,
+  type Conflict,
+} from '@/app/(app)/calendar/actions';
+import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
+import { toast } from '@/components/ui/Toaster';
+import type { StudyTarget } from './CalendarView';
+
+const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
+const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
+
+const shortDate = (day: string) => {
+  const [, m, d] = day.split('-').map(Number);
+  return `${d}.${m}`;
+};
+
+/** A labelled field with its error underneath, tied by aria-describedby. */
+function Field({
+  label,
+  error,
+  children,
+  className = '',
+}: {
+  label: string;
+  error?: string;
+  children: (props: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode;
+  className?: string;
+}) {
+  const id = useId();
+  return (
+    <label htmlFor={id} className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
+      {label}
+      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined })}
+      {error ? (
+        <span id={`${id}-error`} className="text-sm font-medium text-danger">
+          {error}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
+/** "חופף ל־…": what the slot overlaps, with "שמור בכל זאת" and "ערוך". */
+function Conflicts({ conflicts, onForce, onEdit, pending }: { conflicts: Conflict[]; onForce: () => void; onEdit: () => void; pending: boolean }) {
+  const shown = conflicts.slice(0, 5);
+  return (
+    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-bg p-3">
+      <p className="font-semibold text-warning">הזמן הזה חופף ל:</p>
+      <ul className="flex flex-col gap-1 text-sm">
+        {shown.map((c, i) => (
+          <li key={i}>
+            <bdi>{c.title}</bdi>
+            <span className="tabular-nums text-text-muted">
+              {' '}
+              · {shortDate(c.date)}{' '}
+              <span dir="ltr">
+                {c.start}–{c.end}
+              </span>
+            </span>
+            <span className="text-text-muted"> · {c.meta}</span>
+          </li>
+        ))}
+        {conflicts.length > shown.length ? <li className="text-text-muted">ועוד {conflicts.length - shown.length}</li> : null}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" onClick={onForce} disabled={pending}>
+          שמור בכל זאת
+        </Button>
+        <Button type="button" variant="ghost" onClick={onEdit}>
+          ערוך
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Shared state for a dialog that saves through a CalendarResult action. */
+function useSave(onClose: () => void, savedText: string) {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [conflicts, setConflicts] = useState<Conflict[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const run = (action: () => Promise<CalendarResult>, text = savedText) => {
+    if (pending) return;
+    startTransition(async () => {
+      const r = await action();
+      if (r.ok) {
+        onClose();
+        toast(text);
+        return;
+      }
+      setErrors(r.errors ?? {});
+      setConflicts(r.conflicts ?? null);
+      setFailed(Boolean(r.failed));
+    });
+  };
+  const clearConflicts = () => setConflicts(null);
+  return { errors, conflicts, failed, pending, run, clearConflicts };
+}
+
+// Study time -------------------------------------------------------------------------------
+
+export type AllocationEdit =
+  | { mode: 'new'; day: string }
+  | { mode: 'edit'; id: string; title: string; day: string; start: string; minutes: number };
+
+/** "קבע זמן למידה" / editing a session: target (new only), day, duration and an optional start. */
+export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationEdit | null; onClose: () => void; targets: StudyTarget[] }) {
+  const isEdit = edit?.mode === 'edit';
+  const [target, setTarget] = useState('');
+  const [day, setDay] = useState(edit?.day ?? '');
+  const [hours, setHours] = useState(isEdit ? String(Math.floor(edit.minutes / 60)) : '1');
+  const [minutes, setMinutes] = useState(isEdit ? String(edit.minutes % 60) : '0');
+  const [start, setStart] = useState(isEdit ? edit.start : '');
+  const [requestId] = useState(() => crypto.randomUUID());
+  const s = useSave(onClose, isEdit ? 'זמן הלמידה עודכן' : 'זמן הלמידה נשמר');
+
+  const save = (force: boolean) => {
+    if (!edit) return;
+    if (edit.mode === 'edit') {
+      s.run(() => updateAllocation(edit.id, { day, hours, minutes, start }, force));
+    } else {
+      const [kind, id] = target.split(':');
+      s.run(() => createAllocation({ targetKind: kind ?? '', targetId: id ?? '', day, hours, minutes, start }, requestId, force));
+    }
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save(false);
+  };
+  const groups: { kind: StudyTarget['kind']; label: string }[] = [
+    { kind: 'assignment', label: 'מטלות פתוחות' },
+    { kind: 'sheet', label: 'דפי תרגול פתוחים' },
+    { kind: 'course', label: 'קורס (למידה כללית)' },
+  ];
+
+  return (
+    <Dialog open={edit !== null} onOpenChange={(o) => !o && onClose()} title={isEdit ? 'זמן למידה' : 'קבע זמן למידה'} description={isEdit ? edit.title : undefined}>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={s.pending}>
+        {!isEdit ? (
+          <Field label="על מה לעבוד" error={s.errors.target}>
+            {(p) => (
+              <select {...p} value={target} onChange={(e) => setTarget(e.target.value)} className={FIELD}>
+                <option value="">בחר מטלה, דף תרגול או קורס</option>
+                {groups.map((g) => {
+                  const items = targets.filter((t) => t.kind === g.kind);
+                  return items.length > 0 ? (
+                    <optgroup key={g.kind} label={g.label}>
+                      {items.map((t) => (
+                        <option key={t.id} value={`${t.kind}:${t.id}`}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null;
+                })}
+              </select>
+            )}
+          </Field>
+        ) : null}
+        <Field label="יום" error={s.errors.day}>
+          {(p) => <input {...p} type="date" value={day} onChange={(e) => setDay(e.target.value)} className={`${FIELD} tabular-nums`} />}
+        </Field>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-1 text-sm font-medium">משך</legend>
+          <div className="flex gap-3">
+            <Field label="שעות" className="flex-1">
+              {(p) => (
+                <input {...p} type="number" inputMode="numeric" min={0} max={12} value={hours} onChange={(e) => setHours(e.target.value)} className={`${FIELD} tabular-nums`} />
+              )}
+            </Field>
+            <Field label="דקות" className="flex-1">
+              {(p) => (
+                <select {...p} value={minutes} onChange={(e) => setMinutes(e.target.value)} className={`${FIELD} tabular-nums`}>
+                  {['0', '15', '30', '45'].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                  {!['0', '15', '30', '45'].includes(minutes) ? <option value={minutes}>{minutes}</option> : null}
+                </select>
+              )}
+            </Field>
+          </div>
+          {s.errors.duration ? <span className="text-sm font-medium text-danger">{s.errors.duration}</span> : null}
+        </fieldset>
+        <Field label="שעת התחלה (לא חובה)" error={s.errors.start}>
+          {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} w-40 tabular-nums`} />}
+        </Field>
+        <p className="-mt-2 text-sm text-text-muted">בלי שעה, הזמן נשמר תחת ״טרם נקבעה שעה״ ונספר בסיכום היומי.</p>
+
+        {s.conflicts ? <Conflicts conflicts={s.conflicts} pending={s.pending} onForce={() => save(true)} onEdit={s.clearConflicts} /> : null}
+        {s.failed ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {SAVE_FAILED}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="primary" disabled={s.pending} className="px-6">
+            שמור
+          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            ביטול
+          </Button>
+          {edit?.mode === 'edit' ? (
+            <Button type="button" variant="ghost" className="ms-auto text-danger" disabled={s.pending} onClick={() => s.run(() => deleteAllocation(edit.id), 'זמן הלמידה הוסר')}>
+              הסר
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+// Busy blocks ---------------------------------------------------------------------------------
+
+/** "חסום זמן אישי": a title ("תפוס" by default), a day, hours, and optionally weekly until a date. */
+export function BlockDialog({ open, day, onClose }: { open: boolean; day: string; onClose: () => void }) {
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState(day);
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [weekly, setWeekly] = useState(false);
+  const [until, setUntil] = useState('');
+  const [requestId] = useState(() => crypto.randomUUID());
+  const s = useSave(onClose, 'החסימה נשמרה');
+  const save = (force: boolean) =>
+    s.run(() => createBlock({ title, date, start, end, repeatsWeekly: weekly, repeatUntil: until }, requestId, force));
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="חסום זמן אישי">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(false);
+        }}
+        noValidate
+        className="flex flex-col gap-4"
+        aria-busy={s.pending}
+      >
+        <Field label="כותרת (לא חובה)" error={s.errors.title}>
+          {(p) => <input {...p} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="תפוס" maxLength={80} autoComplete="off" className={FIELD} />}
+        </Field>
+        <Field label="יום" error={s.errors.date}>
+          {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
+        </Field>
+        <div className="flex gap-3">
+          <Field label="משעה" error={s.errors.start} className="flex-1">
+            {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          </Field>
+          <Field label="עד שעה" error={s.errors.end} className="flex-1">
+            {(p) => <input {...p} type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          </Field>
+        </div>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+          <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} className="size-5 accent-[var(--color-accent)]" />
+          חוזר כל שבוע
+        </label>
+        {weekly ? (
+          <Field label="עד תאריך" error={s.errors.repeatUntil}>
+            {(p) => <input {...p} type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          </Field>
+        ) : null}
+
+        {s.conflicts ? <Conflicts conflicts={s.conflicts} pending={s.pending} onForce={() => save(true)} onEdit={s.clearConflicts} /> : null}
+        {s.failed ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {SAVE_FAILED}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="primary" disabled={s.pending} className="px-6">
+            שמור
+          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            ביטול
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+export type OccurrenceEdit = { blockId: string; originalDate: string; title: string; date: string; start: string; end: string; repeats: boolean };
+
+/** One busy-block occurrence: move it, cancel it (weekly), or delete the whole block. */
+export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | null; onClose: () => void }) {
+  const [date, setDate] = useState(edit?.date ?? '');
+  const [start, setStart] = useState(edit?.start ?? '');
+  const [end, setEnd] = useState(edit?.end ?? '');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const s = useSave(onClose, 'המופע הוזז');
+  const save = (force: boolean) => edit && s.run(() => moveOccurrence(edit.blockId, edit.originalDate, { date, start, end }, force));
+
+  return (
+    <Dialog
+      open={edit !== null}
+      onOpenChange={(o) => !o && onClose()}
+      title={edit?.title ?? ''}
+      description={edit ? (edit.repeats ? `חסימה שבועית · המופע של ${shortDate(edit.originalDate)}` : 'חסימה חד־פעמית') : undefined}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(false);
+        }}
+        noValidate
+        className="flex flex-col gap-4"
+        aria-busy={s.pending}
+      >
+        <p className="text-sm text-text-muted">{edit?.repeats ? 'שינוי כאן חל על המופע הזה בלבד. שאר הסדרה נשארת בשעות שלה.' : 'הזז את החסימה ליום או לשעות אחרים.'}</p>
+        <Field label="יום" error={s.errors.date}>
+          {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
+        </Field>
+        <div className="flex gap-3">
+          <Field label="משעה" error={s.errors.start} className="flex-1">
+            {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          </Field>
+          <Field label="עד שעה" error={s.errors.end} className="flex-1">
+            {(p) => <input {...p} type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          </Field>
+        </div>
+
+        {s.conflicts ? <Conflicts conflicts={s.conflicts} pending={s.pending} onForce={() => save(true)} onEdit={s.clearConflicts} /> : null}
+        {s.failed ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {SAVE_FAILED}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="primary" disabled={s.pending} className="px-6">
+            {edit?.repeats ? 'הזז את המופע' : 'שמור'}
+          </Button>
+          {edit?.repeats ? (
+            <Button type="button" variant="secondary" disabled={s.pending} onClick={() => s.run(() => cancelOccurrence(edit.blockId, edit.originalDate), 'המופע בוטל')}>
+              בטל את המופע
+            </Button>
+          ) : null}
+          {confirmDelete ? (
+            <Button type="button" variant="ghost" className="ms-auto text-danger" disabled={s.pending} onClick={() => edit && s.run(() => deleteBlock(edit.blockId), 'החסימה נמחקה')}>
+              {edit?.repeats ? 'כן, מחק את כל הסדרה' : 'כן, מחק'}
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" className="ms-auto text-danger" onClick={() => setConfirmDelete(true)}>
+              {edit?.repeats ? 'מחק את הסדרה' : 'מחק'}
+            </Button>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  );
+}

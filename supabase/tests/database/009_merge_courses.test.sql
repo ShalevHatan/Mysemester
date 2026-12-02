@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(33);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
@@ -36,6 +36,9 @@ insert into public.class_sessions (id, user_id, source_id, source_uid, course_id
 
 insert into public.exams (id, user_id, source, source_uid, course_id, kind, moed, starts_at) values
   ('b0000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'yedion', 'ex-1', 'c0000000-0000-0000-0000-0000000000a1', 'moed_a', 1, '2027-02-10 07:00Z');
+
+insert into public.practice_sheets (id, user_id, course_id, label) values
+  ('d0000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-0000000000a1', 'דף תרגול 1');
 
 -- privileges ------------------------------------------------------------------
 select function_privs_are('public', 'merge_courses', array['uuid', 'uuid'], 'anon', array[]::text[], 'anon cannot execute merge_courses');
@@ -74,6 +77,8 @@ select is((select course_id from public.class_sessions where id = 'f0000000-0000
   'c0000000-0000-0000-0000-0000000000a2'::uuid, 'the class session moved');
 select is((select course_id from public.exams where id = 'b0000000-0000-0000-0000-0000000000a1'),
   'c0000000-0000-0000-0000-0000000000a2'::uuid, 'the exam moved');
+select is((select course_id from public.practice_sheets where id = 'd0000000-0000-0000-0000-0000000000a1'),
+  'c0000000-0000-0000-0000-0000000000a2'::uuid, 'the practice sheet moved');
 select results_eq(
   $$select source, confirmed from public.course_aliases where course_id = 'c0000000-0000-0000-0000-0000000000a2' order by source$$,
   $$values ('moodle'::text, true), ('yedion'::text, true)$$,

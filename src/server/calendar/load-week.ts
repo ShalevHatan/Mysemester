@@ -1,0 +1,50 @@
+import 'server-only';
+import { addDays, slotInstant } from '@/domain/calendar';
+import type { CalendarInput } from '@/domain/calendar-view';
+import type { createSupabaseServerClient } from '@/server/supabase/server';
+
+type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/**
+ * Everything the calendar needs between two Jerusalem days (inclusive), read with the student's
+ * own client (RLS). Blocks, exceptions, assignments and sheets are read whole: a block's series,
+ * an allocation's target and a moved occurrence may all lie outside the range.
+ */
+export async function loadCalendarInput(supabase: Client, from: string, to: string): Promise<{ input: CalendarInput; failed: boolean }> {
+  const start = slotInstant(from, '00:00').toISOString();
+  const end = slotInstant(addDays(to, 1), '00:00').toISOString();
+
+  const [courses, sessions, exams, blocks, exceptions, allocations, assignments, sheets] = await Promise.all([
+    supabase.from('courses').select('id, name, color').is('archived_at', null).order('name'),
+    supabase
+      .from('class_sessions')
+      .select('id, course_id, starts_at, ends_at, session_type, room, cancelled')
+      .gte('starts_at', start)
+      .lt('starts_at', end),
+    supabase.from('exams').select('id, course_id, kind, moed, starts_at, ends_at, location').gte('starts_at', start).lt('starts_at', end),
+    supabase.from('unavailable_blocks').select('id, title, start_date, start_time, end_time, repeats_weekly, repeat_until'),
+    supabase.from('unavailable_exceptions').select('block_id, original_date, cancelled, new_date, new_start_time, new_end_time'),
+    supabase
+      .from('study_allocations')
+      .select('id, day, duration_minutes, start_time, course_id, assignment_id, practice_sheet_id')
+      .gte('day', from)
+      .lte('day', to),
+    supabase.from('assignments').select('id, course_id, title, kind, due_at, status, removed_at').is('removed_at', null),
+    supabase.from('practice_sheets').select('id, course_id, label, done_at'),
+  ]);
+
+  const failed = [courses, sessions, exams, blocks, exceptions, allocations, assignments, sheets].some((r) => r.error);
+  return {
+    failed,
+    input: {
+      courses: courses.data ?? [],
+      sessions: sessions.data ?? [],
+      exams: exams.data ?? [],
+      blocks: blocks.data ?? [],
+      exceptions: exceptions.data ?? [],
+      allocations: allocations.data ?? [],
+      assignments: assignments.data ?? [],
+      sheets: sheets.data ?? [],
+    },
+  };
+}

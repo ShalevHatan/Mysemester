@@ -48,7 +48,7 @@ test('a student signs in and sees their email isolated in bdi', async ({ page })
 
 test('an unknown route shows the Hebrew not-found page', async ({ page }) => {
   await signIn(page, userA);
-  await page.goto('/courses');
+  await page.goto('/no-such-page');
   await expect(page.getByRole('heading', { name: 'הדף לא נמצא' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'חזרה ללוח הבקרה' })).toHaveAttribute('href', '/');
 });
@@ -83,10 +83,10 @@ test.describe('mobile', () => {
     await signIn(page, userA);
     const toggle = page.getByRole('button', { name: 'תפריט' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'הקורסים שלי', exact: true })).toBeHidden();
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('link', { name: 'לוח בקרה' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'הקורסים שלי', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();
@@ -102,3 +102,25 @@ test('login and home have no axe violations', async ({ page }) => {
   await expect(page).toHaveTitle('הסמסטר שלי');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// The material design language: every color pair over the gradient and the materials passes axe,
+// on desktop and on a phone with the menu open.
+for (const width of [1280, 375]) {
+  test.describe(`axe at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    for (const path of ['/', '/settings/sources']) {
+      test(`${path} has no axe violations at ${width}px`, async ({ page }) => {
+        await signIn(page, userA);
+        await page.goto(path);
+        await expect(page).toHaveTitle(/הסמסטר שלי/);
+        await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);
+        if (width < 768) {
+          await page.getByRole('button', { name: 'תפריט' }).click();
+          await expect(page.getByRole('link', { name: 'הקורסים שלי', exact: true })).toBeVisible();
+        }
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      });
+    }
+  });
+}

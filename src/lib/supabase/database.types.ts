@@ -23,16 +23,42 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "assignments": {
+            "activity_log": {
                   Row: {
-                    "client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"due_at": string,"due_changed_at": string | null,"est_remaining_minutes": number | null,"first_seen_at": string,"id": string,"is_manual_date": boolean,"kind": string,"missing_since": string | null,"pre_connection": boolean,"previous_due_at": string | null,"removed_at": string | null,"seen_at": string | null,"source": string,"source_uid": string | null,"status": string,"target_date": string | null,"title": string,"updated_at": string,"user_id": string,"weight": number | null
+                    "actor": string,"course_id": string,"created_at": string,"details": NonNullable<Json>,"id": string,"kind": string,"title": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"due_at": string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind": string,"missing_since"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source": string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title": string,"updated_at"?: string,"user_id": string,"weight"?: number | null
+                    "actor": string,"course_id": string,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: string,"kind": string,"title"?: string | null,"user_id": string
                   }
                   Update: {
-                    "client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"due_at"?: string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind"?: string,"missing_since"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source"?: string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"weight"?: number | null
+                    "actor"?: string,"course_id"?: string,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: string,"kind"?: string,"title"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "activity_log_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "activity_log_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assignments": {
+                  Row: {
+                    "client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"due_at": string,"due_changed_at": string | null,"est_remaining_minutes": number | null,"first_seen_at": string,"id": string,"is_manual_date": boolean,"kind": string,"missing_since": string | null,"moodle_url": string | null,"pre_connection": boolean,"previous_due_at": string | null,"removed_at": string | null,"seen_at": string | null,"source": string,"source_uid": string | null,"status": string,"target_date": string | null,"title": string,"updated_at": string,"user_id": string,"weight": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"due_at": string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind": string,"missing_since"?: string | null,"moodle_url"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source": string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title": string,"updated_at"?: string,"user_id": string,"weight"?: number | null
+                  }
+                  Update: {
+                    "client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"due_at"?: string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind"?: string,"missing_since"?: string | null,"moodle_url"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source"?: string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"weight"?: number | null
                   }
                   Relationships: [
                     {
@@ -225,6 +251,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notes": {
+                  Row: {
+                    "body": string,"client_request_id": string | null,"course_id": string,"created_at": string,"id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "body"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notes_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "notes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"practice_sheets": {
+                  Row: {
+                    "available_from": string,"client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"id": string,"label": string,"sort": number,"target_date": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label": string,"sort"?: number,"target_date"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label"?: string,"sort"?: number,"target_date"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "practice_sheets_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "practice_sheets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string | null,"id": string
@@ -238,6 +316,130 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"push_deliveries": {
+                  Row: {
+                    "delivery_key": string,"id": string,"sent_at": string,"subscription_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivery_key": string,"id"?: string,"sent_at"?: string,"subscription_id": string,"user_id": string
+                  }
+                  Update: {
+                    "delivery_key"?: string,"id"?: string,"sent_at"?: string,"subscription_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_deliveries_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_deliveries_user_id_subscription_id_fkey"
+      columns: ["user_id","subscription_id"]
+isOneToOne: false
+      referencedRelation: "push_subscriptions"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"expired_at": string | null,"id": string,"last_success_at": string | null,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"expired_at"?: string | null,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"expired_at"?: string | null,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminder_settings": {
+                  Row: {
+                    "enabled": boolean,"id": string,"reminder_type": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"id"?: string,"reminder_type": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "enabled"?: boolean,"id"?: string,"reminder_type"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_settings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminder_states": {
+                  Row: {
+                    "created_at": string,"id": string,"reminder_key": string,"snooze_count": number,"snoozed_until": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"reminder_key": string,"snooze_count"?: number,"snoozed_until"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"reminder_key"?: string,"snooze_count"?: number,"snoozed_until"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_states_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"study_allocations": {
+                  Row: {
+                    "assignment_id": string | null,"client_request_id": string | null,"course_id": string | null,"created_at": string,"day": string,"duration_minutes": number,"id": string,"practice_sheet_id": string | null,"start_time": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day": string,"duration_minutes": number,"id"?: string,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day"?: string,"duration_minutes"?: number,"id"?: string,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "study_allocations_user_id_assignment_id_fkey"
+      columns: ["user_id","assignment_id"]
+isOneToOne: false
+      referencedRelation: "assignments"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "study_allocations_user_id_course_id_fkey"
+      columns: ["user_id","course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "study_allocations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "study_allocations_user_id_practice_sheet_id_fkey"
+      columns: ["user_id","practice_sheet_id"]
+isOneToOne: false
+      referencedRelation: "practice_sheets"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"sync_runs": {
                   Row: {
@@ -285,6 +487,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"unavailable_blocks": {
+                  Row: {
+                    "client_request_id": string | null,"created_at": string,"end_time": string,"id": string,"repeat_until": string | null,"repeats_weekly": boolean,"start_date": string,"start_time": string,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_request_id"?: string | null,"created_at"?: string,"end_time": string,"id"?: string,"repeat_until"?: string | null,"repeats_weekly"?: boolean,"start_date": string,"start_time": string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "client_request_id"?: string | null,"created_at"?: string,"end_time"?: string,"id"?: string,"repeat_until"?: string | null,"repeats_weekly"?: boolean,"start_date"?: string,"start_time"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unavailable_blocks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"unavailable_exceptions": {
+                  Row: {
+                    "block_id": string,"cancelled": boolean,"created_at": string,"id": string,"new_date": string | null,"new_end_time": string | null,"new_start_time": string | null,"original_date": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_id": string,"cancelled"?: boolean,"created_at"?: string,"id"?: string,"new_date"?: string | null,"new_end_time"?: string | null,"new_start_time"?: string | null,"original_date": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "block_id"?: string,"cancelled"?: boolean,"created_at"?: string,"id"?: string,"new_date"?: string | null,"new_end_time"?: string | null,"new_start_time"?: string | null,"original_date"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unavailable_exceptions_user_id_block_id_fkey"
+      columns: ["user_id","block_id"]
+isOneToOne: false
+      referencedRelation: "unavailable_blocks"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "unavailable_exceptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -308,14 +556,32 @@ isOneToOne: false
 "course_name_key":
 { Args: { "p_name": string }; Returns: string
                            },
+"create_manual_item":
+{ Args: { "p_client_request_id": string,"p_course_id": string,"p_due_at": string,"p_kind": string,"p_title": string }; Returns: string
+                           },
+"delete_manual_item":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"log_activity":
+{ Args: { "p_course_id": string,"p_details": Json,"p_kind": string,"p_title": string,"p_user_id": string }; Returns: undefined
+                           },
 "merge_courses":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
+                           },
+"moodle_link":
+{ Args: { "p_url": string }; Returns: string
                            },
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
                            },
+"trigger_reminders":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "trigger_sync":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"update_manual_item":
+{ Args: { "p_course_id": string,"p_due_at": string,"p_id": string,"p_kind": string,"p_title": string }; Returns: undefined
                            }
           }
           Enums: {

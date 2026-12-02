@@ -1,4 +1,7 @@
+import { useId } from 'react';
+import { Tag } from '@/components/ui/Tag';
 import { formatDue } from '@/domain/format-due';
+import { jerusalemDay } from '@/domain/jerusalem-day';
 import { isStale } from '@/lib/sync/freshness';
 
 export type UpcomingExam = {
@@ -21,6 +24,8 @@ export type UpcomingExamsProps = {
   source?: { lastSuccessAt: string | null; lastErrorCode: string | null } | null;
   /** For tests; defaults to the current time. */
   now?: number;
+  /** An exam already shown above (the nearest-exam card): left out of the list. */
+  skipId?: string;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,14 +45,6 @@ export function examLabel({ kind, moed }: { kind: string; moed: number | null })
   return 'מבחן';
 }
 
-// en-CA formats as YYYY-MM-DD, so local dates compare as strings.
-const localDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Jerusalem',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 /** The ISO range to query, a day wider on each side than the window upcomingExams keeps. */
 export function examWindow(now: number = Date.now()): { from: string; to: string } {
   return {
@@ -61,34 +58,37 @@ export function examWindow(now: number = Date.now()): { from: string; to: string
  * from the latest Yedion export stay listed (they are tagged, never hidden).
  */
 export function upcomingExams(exams: UpcomingExam[], now: number = Date.now()): UpcomingExam[] {
-  const today = localDate.format(now);
+  const today = jerusalemDay(new Date(now));
   const until = now + UPCOMING_DAYS * DAY_MS;
   return exams
     .filter((e) => {
       const at = Date.parse(e.starts_at);
-      return localDate.format(at) >= today && at <= until;
+      return jerusalemDay(new Date(at)) >= today && at <= until;
     })
     .toSorted((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 
-export function UpcomingExams({ exams, courses, loadFailed, source, now }: UpcomingExamsProps) {
+export function UpcomingExams({ exams, courses, loadFailed, source, now, skipId }: UpcomingExamsProps) {
+  // Generated: the home renders the exam card twice (phone and desktop order), one hidden.
+  const titleId = useId();
   if (loadFailed) {
     return (
-      <p role="alert" className="text-accent">
+      <p role="alert" className="text-danger">
         לא הצלחנו לטעון את המבחנים.
       </p>
     );
   }
-  const list = upcomingExams(exams, now);
+  const all = upcomingExams(exams, now);
+  const list = all.filter((e) => e.id !== skipId);
   // With a Yedion source the section stays, so its freshness is always visible.
   if (list.length === 0 && !source) return null;
   const names = new Map(courses.map((c) => [c.id, c.name]));
 
   return (
-    <section aria-labelledby="upcoming-exams-title" className="flex max-w-prose flex-col gap-2">
-      <h2 id="upcoming-exams-title" className="text-lg font-semibold">
+    <section aria-labelledby={titleId} className="flex flex-col gap-1">
+      <h3 id={titleId} className="text-sm font-semibold">
         מבחנים קרובים
-      </h2>
+      </h3>
       {source ? (
         <p className="text-sm text-text-muted">
           {source.lastSuccessAt ? `עודכן לאחרונה: ${formatDue(source.lastSuccessAt)}` : 'עדיין לא סונכרן'}
@@ -97,31 +97,33 @@ export function UpcomingExams({ exams, courses, loadFailed, source, now }: Upcom
           ) : null}
         </p>
       ) : null}
-      {list.length === 0 ? <p className="text-text-muted">אין מבחנים ב־60 הימים הקרובים.</p> : null}
-      <ul className="divide-y divide-neutral-200">
-        {list.map((e) => (
-          <li key={e.id} className="flex flex-col gap-0.5 py-2">
-            <span className="font-medium">
-              <bdi>{names.get(e.course_id) ?? ''}</bdi> · {examLabel(e)}
-              {e.registered === false ? (
-                <>
-                  {' '}
-                  <span className="ms-1 text-sm font-semibold">לא רשום</span>
-                </>
-              ) : null}
-              {e.missing_since !== null ? (
-                <>
-                  {' '}
-                  <span className="ms-1 text-sm font-semibold">{MISSING_TAG}</span>
-                </>
-              ) : null}
-            </span>
-            <span className="text-sm text-text-muted">
-              {formatDue(e.starts_at)} · {e.location ? <bdi>{e.location}</bdi> : 'מיקום טרם נקבע'}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {all.length === 0 ? <p className="text-sm text-text-muted">אין מבחנים ב־60 הימים הקרובים.</p> : null}
+      {list.length > 0 ? (
+        <ul className="divide-y divide-separator text-sm">
+          {list.map((e) => (
+            <li key={e.id} className="flex flex-col gap-0.5 py-2">
+              <span className="font-medium">
+                <bdi>{names.get(e.course_id) ?? ''}</bdi> · {examLabel(e)}
+                {e.registered === false ? (
+                  <>
+                    {' '}
+                    <Tag>לא רשום</Tag>
+                  </>
+                ) : null}
+                {e.missing_since !== null ? (
+                  <>
+                    {' '}
+                    <Tag>{MISSING_TAG}</Tag>
+                  </>
+                ) : null}
+              </span>
+              <span className="text-text-muted tabular-nums">
+                {formatDue(e.starts_at)} · {e.location ? <bdi>{e.location}</bdi> : 'מיקום טרם נקבע'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

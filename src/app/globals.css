@@ -1,16 +1,70 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+/*
+ * Design language (stage 4a plan, "שפת העיצוב"): Apple-style translucent materials over a soft
+ * blue-teal gradient, Emil Kowalski motion rules. Only transform and opacity are ever animated,
+ * always with transitions on named properties (a unit test rejects the catch-all keyword).
+ */
+
+/* Hover only where a real pointer can hover; touch taps never leave a stuck hover state. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
 }
 
-/* Contrast on white: muted 7.0:1, accent 6.5:1 (both above the 4.5:1 minimum). */
+:root {
+  --background: #ffffff;
+  --foreground: #10232b;
+  --app-gradient: linear-gradient(160deg, #e8f1fb 0%, #e6f4f4 55%, #e3f2ee 100%);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 160ms;
+  --dur-ui: 200ms;
+  --dur-sheet: 300ms;
+  /* Exit is faster than enter. */
+  --dur-exit: 150ms;
+  --dur-sheet-exit: 200ms;
+}
+
+/*
+ * Colors (each pair is checked by axe). Contrast on white: text 15.9:1, muted 6.6:1,
+ * accent 7.5:1, danger 6.5:1 (5.6:1 on its bg), warning 7.0:1 (5.6:1 on its bg).
+ */
 @theme {
-  --color-text-muted: #595959;
-  --color-accent: #b42318;
+  --color-text-muted: #4a5e66;
+  --color-accent: #0f5f63;
+  --color-accent-strong: #0a4a4d;
+  --color-accent-bg: #e1efef;
+  --color-danger: #b42318;
+  --color-danger-bg: #fde8e6;
+  --color-warning: #9a4a00;
+  --color-warning-bg: #fdf0dd;
+  /* Opaque fills and hairlines for elements inside a material (never translucent on translucent). */
+  --color-fill: #eef3f4;
+  --color-fill-strong: #e2eaec;
+  --color-separator: #d5e0e3;
+  /* Secondary-button hairline (decorative; the label identifies the button). */
+  --color-control-border: #8ea2aa;
+  /* Unchecked checkbox outline, WCAG 1.4.11: 3.9:1 on white, 3.7:1 on the card material. */
+  --color-checkbox-border: #6f858d;
+
+  /* Typography: size-specific tracking, hierarchy by weight + size + leading. */
+  --text-page: 2.25rem;
+  --text-page--line-height: 1.1;
+  --text-page--letter-spacing: -0.02em;
+  --text-page--font-weight: 600;
+  --text-card: 1.125rem;
+  --text-card--line-height: 1.4;
+  --text-card--font-weight: 600;
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.03em;
+  --text-hero--font-weight: 600;
 }
 
 @theme inline {
@@ -23,9 +77,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
-/* Neutral focus ring (17.9:1 on white): the accent is reserved for urgency. */
+/* Neutral focus ring (15.9:1 on white, 13.5:1 on the gradient). */
 :focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
@@ -36,33 +92,287 @@ body {
   outline: none;
 }
 
-/* Press feedback: only transform, opacity and color are animated. */
-.pressable {
-  transition:
-    transform 160ms var(--ease-out),
-    color 150ms var(--ease-out),
-    background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out),
-    opacity 150ms var(--ease-out);
+/* Card material. Use the bare class: the transparency and contrast fallbacks below match `.material`. */
+@utility material {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgba(16, 40, 48, 0.06),
+    0 8px 24px rgba(16, 40, 48, 0.06);
 }
 
-.pressable:active:not(:focus-visible) {
-  transform: scale(0.97);
+/* Sidebar material: thinner fill, heavier blur. */
+@utility material-heavy {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pressable:hover {
-    background-color: #f5f5f5;
+@layer components {
+  /* The app canvas: a fixed, subtle blue-teal gradient. */
+  .app-canvas {
+    background: var(--app-gradient);
+    background-attachment: fixed;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
+  /* Press feedback: only transform and opacity animate; color changes are instant. */
   .pressable {
-    transition: opacity 150ms var(--ease-out);
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      opacity var(--dur-press) var(--ease-out);
   }
 
-  .pressable:active:not(:focus-visible) {
+  .pressable:active:not(:focus-visible):not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pressable:hover {
+      background-color: var(--color-fill);
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material,
+  .material-heavy {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .app-canvas {
+    background: #fff;
+  }
+
+  .material,
+  .material-heavy {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid #17313a;
+  }
+}
+
+/*
+ * Checkbox: the check appears in 160ms (opacity + scale from 0.95, never from 0).
+ * A keyboard toggle sets data-instant and the change is immediate.
+ */
+.ui-check {
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity var(--dur-press) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+[aria-checked="true"] .ui-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+[data-instant] .ui-check {
+  transition: none;
+}
+
+/* A checked row fades out in 200ms, then moves to "הושלמו" (a keyboard check skips the fade). */
+.task-row {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+
+.task-row[data-leaving] {
+  opacity: 0;
+}
+
+/*
+ * Home entry: the main areas rise in with a 0/40/70/90ms stagger. @starting-style applies only
+ * when an element is first rendered, so updates and actions never replay it.
+ */
+.home-enter {
+  transition:
+    opacity var(--dur-ui) var(--ease-out),
+    transform var(--dur-ui) var(--ease-out);
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+@starting-style {
+  .home-enter {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/*
+ * Popover (popover API): grows from the trigger (transform-origin is set from the trigger's
+ * position), 200ms ease-out in, 150ms out. display/overlay are discrete, kept only for the exit.
+ */
+.ui-popover {
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity var(--dur-exit) var(--ease-out),
+    transform var(--dur-exit) var(--ease-out),
+    overlay var(--dur-exit) allow-discrete,
+    display var(--dur-exit) allow-discrete;
+}
+
+.ui-popover:popover-open {
+  opacity: 1;
+  transform: scale(1);
+  transition-duration: var(--dur-ui);
+}
+
+@starting-style {
+  .ui-popover:popover-open {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/*
+ * Dialog (<dialog> + showModal): centered, scale 0.96 + opacity in 200ms; below 768px a bottom
+ * sheet that slides up in --dur-sheet on --ease-drawer. The ::backdrop is the scrim.
+ */
+.ui-dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--dur-exit) var(--ease-out),
+    transform var(--dur-exit) var(--ease-out),
+    overlay var(--dur-exit) allow-discrete,
+    display var(--dur-exit) allow-discrete;
+}
+
+.ui-dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--dur-ui);
+}
+
+@starting-style {
+  .ui-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.ui-dialog::backdrop {
+  background: rgba(16, 35, 43, 0.32);
+  opacity: 0;
+  transition:
+    opacity var(--dur-exit) var(--ease-out),
+    overlay var(--dur-exit) allow-discrete,
+    display var(--dur-exit) allow-discrete;
+}
+
+.ui-dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--dur-ui);
+}
+
+@starting-style {
+  .ui-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The sheet leaves in 200ms and enters in 300ms (exit faster than enter). */
+  .ui-dialog {
+    transform: translateY(100%);
+    opacity: 1;
+    transition:
+      transform var(--dur-sheet-exit) var(--ease-drawer),
+      overlay var(--dur-sheet-exit) allow-discrete,
+      display var(--dur-sheet-exit) allow-discrete;
+  }
+
+  .ui-dialog[open] {
+    transform: none;
+    transition-duration: var(--dur-sheet);
+  }
+
+  @starting-style {
+    .ui-dialog[open] {
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* Keyboard-opened overlays appear without motion. */
+.ui-popover[data-instant],
+.ui-dialog[data-instant],
+.ui-dialog[data-instant]::backdrop {
+  transition: none;
+}
+
+/* Toasts (sonner): our font, a 44px "בטל" button in the accent color. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--foreground);
+  border-radius: 12px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  height: auto;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  background: var(--color-accent);
+  color: #fff;
+}
+
+/*
+ * Reduced motion, globally: keep opacity fades only, drop every transform motion and keyframe.
+ * Resting transforms used for layout (e.g. centering) are untouched; only movement is removed.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pressable:active:not(:focus-visible):not(:disabled):not([aria-disabled="true"]) {
     transform: none;
     opacity: 0.7;
+  }
+
+  .ui-check,
+  .ui-popover,
+  .ui-dialog,
+  .home-enter {
+    transform: none !important;
+  }
+}
+
+/* Reports print as a plain Hebrew page: white, no shell, no motion. */
+@media print {
+  html,
+  body,
+  .app-canvas {
+    background: #fff !important;
+  }
+  .material,
+  .material-heavy {
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .home-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

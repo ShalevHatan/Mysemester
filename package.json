@@ -5,14 +5,19 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:test": "NEXT_DIST_DIR=.next-test node scripts/with-test-env.mjs next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "db:env": "node scripts/local-env.mjs",
+    "db:test:start": "supabase start --workdir supabase-test -x studio,imgproxy,vector,logflare,edge-runtime,supavisor",
+    "db:test:stop": "supabase stop --workdir supabase-test",
+    "db:test:reset": "supabase db reset --workdir supabase-test",
+    "db:test:env": "node scripts/local-env.mjs --target test",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
-    "test:db": "supabase test db",
+    "test:db": "supabase test db --workdir supabase-test",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -21,7 +26,9 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.8",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -30,6 +37,7 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "supabase": "^3.4.0",

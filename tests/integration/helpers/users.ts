@@ -9,7 +9,7 @@ function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
     throw new Error(
-      `Missing ${name}. Start local Supabase and write .env.local: npx supabase start && npm run db:env`,
+      `Missing ${name}. Start the test stack and write .env.test: npm run db:test:start && npm run db:test:env`,
     );
   }
   return value;
