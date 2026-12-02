@@ -48,7 +48,7 @@ const HEADING_ID = 'courses-heading';
 const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3';
 
 /**
- * "דף תרגול אחרון": the name and topic of the last practice done in the course. Pressing it opens
+ * "דף תרגול אחרון שנעשה": the name and topic of the last practice done in the course. Pressing it opens
  * the course's practice log, with a short form that records one more.
  */
 function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: Sheet) => void }) {
@@ -94,7 +94,7 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
             trigger: (
               <span className="flex flex-col items-start">
                 <span>
-                  <span className="sr-only">דף תרגול אחרון ב{row.name}: </span>
+                  <span className="sr-only">דף תרגול אחרון שנעשה ב{row.name}: </span>
                   <bdi className="font-medium">{last.label}</bdi>
                 </span>
                 {last.topic ? <bdi className="text-sm text-text-muted">{last.topic}</bdi> : null}
@@ -278,7 +278,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">קורס</th>
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">מצב</th>
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">ההגשה הבאה</th>
-              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">דף תרגול אחרון</th>
+              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">דף תרגול אחרון שנעשה</th>
             </tr>
           </thead>
           <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-4">
@@ -315,7 +315,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                 </td>
                 <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
                   <span aria-hidden="true" className="block text-sm text-text-muted lg:hidden">
-                    דף תרגול אחרון
+                    דף תרגול אחרון שנעשה
                   </span>
                   <PracticePopover
                     row={hidden.size ? { ...row, sheets: row.sheets.filter((s) => !hidden.has(s.id)) } : row}

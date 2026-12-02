@@ -262,12 +262,12 @@ test('the state chips and the exam toggle combine, and a chip press keeps the UR
 
 test('the last practice sheet shows per course; one is recorded with a topic, and a deleted one comes back with "בטל"', async ({ page }) => {
   await signIn(page, student);
-  await expect(courses(page).getByRole('columnheader', { name: 'דף תרגול אחרון' })).toBeVisible();
+  await expect(courses(page).getByRole('columnheader', { name: 'דף תרגול אחרון שנעשה' })).toBeVisible();
   const add = courses(page).getByRole('button', { name: /^הוסף דף תרגול ב/ }).first();
   const course = (await add.getAttribute('aria-label'))!.slice('הוסף דף תרגול ב'.length);
   const label = `תרגול ${Date.now() % 1000}`;
   const dialog = page.getByRole('dialog', { name: `מעקב תרגולים שנעשו · ${course}` });
-  const last = courses(page).getByRole('button', { name: `דף תרגול אחרון ב${course}: ${label}` });
+  const last = courses(page).getByRole('button', { name: `דף תרגול אחרון שנעשה ב${course}: ${label}` });
 
   await add.click();
   await dialog.getByLabel('שם התרגול').fill(label);

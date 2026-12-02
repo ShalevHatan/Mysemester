@@ -1,11 +1,12 @@
 import { isDone, isOverdue, type HomeItem } from './assignment-status';
 import { examLabel } from './course-summary';
 import { daysBetween, jerusalemDay } from './jerusalem-day';
+import { practiceLog } from './practice-log';
 
 export type ReportInput = {
   course: { id: string; name: string; code: string | null };
   items: (HomeItem & { course_id: string })[];
-  sheets: { id: string; done_at: string | null }[];
+  sheets: { id: string; label: string; topic?: string | null; done_at: string | null }[];
   exams: { kind: string; moed: number | null; starts_at: string }[];
   allocations: { duration_minutes: number }[];
 };
@@ -18,6 +19,8 @@ export type CourseReport = {
   overdueOpen: { id: string; title: string; dueAt: string }[];
   /** Practice sheets the student recorded as done. */
   sheetsDone: number;
+  /** Which ones: name and topic, newest first. */
+  practice: { label: string; topic: string | null }[];
   plannedMinutes: number;
   nextDeadline: { title: string; dueAt: string } | null;
   nextExam: { label: string; startsAt: string; days: number } | null;
@@ -53,7 +56,8 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     .filter((e) => jerusalemDay(e.starts_at) >= today)
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
   const nextExam = exam ? { label: examLabel(exam), startsAt: exam.starts_at, days: daysBetween(today, jerusalemDay(exam.starts_at)) } : null;
-  const sheetsDone = input.sheets.filter((s) => s.done_at !== null).length;
+  const practice = practiceLog(input.sheets).map((s) => ({ label: s.label, topic: s.topic ?? null }));
+  const sheetsDone = practice.length;
   return {
     courseId: input.course.id,
     name: input.course.name,
@@ -61,6 +65,7 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     byStatus,
     overdueOpen: items.filter((i) => isOverdue(i, now)).map((i) => ({ id: i.id, title: i.title, dueAt: i.due_at })),
     sheetsDone,
+    practice,
     plannedMinutes: input.allocations.reduce((s, a) => s + a.duration_minutes, 0),
     nextDeadline: next ? { title: next.title, dueAt: next.due_at } : null,
     nextExam,

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ReportMeta } from '@/components/reports/ReportMeta';
+import { PracticeList } from '@/components/reports/PracticeList';
 import { PrintButton } from '@/components/reports/ReportParts';
 import { formatHours } from '@/domain/calendar';
 import { daysUntilText } from '@/domain/course-summary';
@@ -67,7 +68,10 @@ async function CourseReportView({ params }: { params: Params }) {
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-sm text-text-muted">תרגולים שנעשו</dt>
-            <dd className="tabular-nums">{practiceText(r.sheetsDone)}</dd>
+            <dd className="flex flex-col gap-1">
+              <span className="tabular-nums">{practiceText(r.sheetsDone)}</span>
+              <PracticeList practice={r.practice} />
+            </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-sm text-text-muted">שעות למידה שתוכננו</dt>
