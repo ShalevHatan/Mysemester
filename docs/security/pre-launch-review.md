@@ -273,6 +273,8 @@ FAIL  old access token against the API      status=200 rows=1 (expires in 59 min
 
 ## שחזור
 
+**מאז:** בדיקת ה־IDOR ובדיקות המרוצים נכנסו לריפו כבדיקות אינטגרציה שרצות ב־CI: `tests/integration/access-matrix.test.ts` (135 בדיקות; נכשלת גם כשנוספת טבלה או פונקציה שלא נמצאת במטריצה) ו־`tests/integration/concurrency.test.ts`.
+
 סקריפטי הבדיקה (`idor.mjs`, ‏`browser.mjs`, ‏`session.mjs`, ‏`race.mjs`, ‏`storage.mjs`, ‏`redos.test.ts`) לא נכנסו לריפו. כולם מסרבים לרוץ מול כל יעד שאינו `127.0.0.1:55321` ו־`localhost:3300`. הממצאים ניתנים לשחזור גם בלעדיהם:
 
 ```bash
