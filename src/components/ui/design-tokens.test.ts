@@ -51,4 +51,17 @@ describe('design tokens', () => {
     expect(ms(token('dur-sheet'))).toBe(300);
     expect(ms(token('dur-sheet-exit'))).toBeLessThan(ms(token('dur-sheet')));
   });
+
+  it('brings the sign-in card in with opacity and transform only, and stills it under reduced motion', () => {
+    const rule = css.match(/\.welcome-enter\s*\{([^}]*)\}/)?.[1] ?? '';
+    const moved = [...rule.matchAll(/(?:^|,|:)\s*([a-z-]+)\s+var\(--dur-/g)].map((m) => m[1]);
+    expect(moved.sort()).toEqual(['opacity', 'transform']);
+    expect(rule).toContain('var(--ease-out)');
+    // An entry, so no longer than the sheet's 300ms.
+    expect(rule).toContain('var(--dur-sheet)');
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'), css.indexOf('@media print'));
+    for (const name of ['.welcome-enter', '.welcome-dot', '.lift', '.nudge']) expect(reduced).toContain(name);
+    // Nothing loops: the project animates with transitions only.
+    expect(css).not.toContain('@keyframes');
+  });
 });

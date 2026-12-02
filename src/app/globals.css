@@ -150,6 +150,20 @@ body {
     .pressable:hover {
       background-color: var(--color-fill);
     }
+
+    /* A main action answers the pointer: it rises a little, and its arrow leans forward (RTL: left). */
+    .lift:hover {
+      transform: translateY(-2px);
+    }
+
+    .lift:hover .nudge {
+      transform: translateX(-4px);
+    }
+  }
+
+  .nudge {
+    display: inline-block;
+    transition: transform var(--dur-press) var(--ease-out);
   }
 }
 
@@ -221,6 +235,38 @@ body {
   .home-enter {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+/*
+ * Sign-in and demo entry. These first screens are seen rarely, so they get a little more than
+ * the home: the card rises and settles, its parts follow with the home stagger (.home-enter and
+ * --enter-delay), and each point's dot grows in just after its line.
+ */
+.welcome-enter {
+  transition:
+    opacity var(--dur-sheet) var(--ease-out),
+    transform var(--dur-sheet) var(--ease-out);
+}
+
+@starting-style {
+  .welcome-enter {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.welcome-dot {
+  transition:
+    opacity var(--dur-ui) var(--ease-out),
+    transform var(--dur-ui) var(--ease-out);
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+@starting-style {
+  .welcome-dot {
+    opacity: 0;
+    transform: scale(0.4);
   }
 }
 
@@ -367,7 +413,11 @@ body {
   .ui-check,
   .ui-popover,
   .ui-dialog,
-  .home-enter {
+  .home-enter,
+  .welcome-enter,
+  .welcome-dot,
+  .lift:hover,
+  .lift:hover .nudge {
     transform: none !important;
   }
 }
