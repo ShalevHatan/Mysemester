@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { buttonClasses } from '@/components/ui/Button';
 import { startDemo } from './actions';
 
 export const metadata: Metadata = { title: 'חשבון הדגמה' };
@@ -17,7 +18,8 @@ async function DemoError({ searchParams }: { searchParams: PageProps<'/demo'>['s
 /** For interviewers: a private copy of made-up data, no sign-in needed (design §9). */
 export default function DemoPage(props: PageProps<'/demo'>) {
   return (
-    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-prose flex-col gap-5 px-4 py-16">
+    <div className="app-canvas flex min-h-screen items-center justify-center px-4 py-10">
+      <main id="main" tabIndex={-1} className="material flex w-full max-w-md flex-col gap-5 p-7 max-sm:p-5">
       <h1 className="text-page">חשבון הדגמה</h1>
       <p>
         כאן אפשר לנסות את ״הסמסטר שלי״ עם סמסטר בדוי: מטלות לשבוע, מבחן קרוב, דפי תרגול ויומן. כל מבקר מקבל עותק פרטי, והוא נמחק אחרי 24 שעות.
@@ -27,13 +29,14 @@ export default function DemoPage(props: PageProps<'/demo'>) {
         <DemoError searchParams={props.searchParams} />
       </Suspense>
       <form action={startDemo}>
-        <button type="submit" className="pressable min-h-11 rounded-[10px] bg-accent px-6 font-medium text-white hover:bg-accent-strong">
+        <button type="submit" className={buttonClasses('primary', 'w-full')}>
           כניסה לחשבון הדגמה
         </button>
       </form>
       <Link href="/login" className="self-start text-sm font-medium text-accent underline underline-offset-4">
         כניסה עם חשבון אמיתי
       </Link>
-    </main>
+      </main>
+    </div>
   );
 }

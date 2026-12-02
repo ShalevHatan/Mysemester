@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
 import { readUsers, type Credentials } from './credentials';
 
@@ -40,6 +41,35 @@ test('login page is Hebrew RTL with a skip link and a Google button', async ({ p
   await expect(page.getByRole('link', { name: 'דלג לתוכן' })).toBeAttached();
   await expect(page.getByRole('button', { name: 'כניסה עם Google' })).toBeVisible();
 });
+
+test('the login page tells a new visitor what the site does, who it is for, and offers the demo', async ({ page }) => {
+  await page.goto('/login');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1, name: 'הסמסטר שלי' })).toBeVisible();
+  await expect(main.getByText('כל מה שצריך לעשות השבוע בלימודים, במקום אחד.')).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveText([
+    'מטלות ובחנים מגיעים לבד מה־Moodle.',
+    'שיעורים ומבחנים מגיעים מהידיעון.',
+    'רואים מה באיחור, מה להיום ומה השבוע.',
+  ]);
+  await expect(main.getByText('מיועד לסטודנטים במכללת בראודה.', { exact: false })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'לנסות בלי להתחבר: חשבון הדגמה' })).toHaveAttribute('href', '/demo');
+  await expect(main.getByRole('link', { name: 'מדיניות הפרטיות' })).toHaveAttribute('href', '/privacy');
+});
+
+// The two screens a visitor sees before signing in, on the site's canvas.
+for (const width of [1280, 375]) {
+  for (const path of ['/login', '/demo']) {
+    test(`${path} (signed out) has no axe violations at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await settle(page);
+      await expect(page.locator('.app-canvas')).toHaveCount(1);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+  }
+}
 
 test('a student signs in and sees their email isolated in bdi', async ({ page }) => {
   await signIn(page, userA);

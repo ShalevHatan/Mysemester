@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { buttonClasses } from '@/components/ui/Button';
 import { loginErrorMessage } from '@/lib/auth/messages';
 import { signInWithPassword, type PasswordLoginState } from './actions';
 
@@ -19,7 +20,7 @@ export function PasswordForm() {
           name="email"
           required
           autoComplete="email"
-          className="min-h-11 rounded-md border border-neutral-400 px-3"
+          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -29,18 +30,18 @@ export function PasswordForm() {
           name="password"
           required
           autoComplete="current-password"
-          className="min-h-11 rounded-md border border-neutral-400 px-3"
+          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3"
         />
       </label>
       {message ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm font-medium text-danger">
           {message}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="pressable min-h-11 rounded-md border border-neutral-900 px-4 font-medium disabled:opacity-60"
+        className={buttonClasses('secondary')}
       >
         כניסה
       </button>
