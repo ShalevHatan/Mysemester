@@ -8,7 +8,7 @@ import { Tag } from '@/components/ui/Tag';
 import type { DisplayStatus } from '@/domain/assignment-status';
 
 export type TaskRow = {
-  type: 'assignment' | 'quiz';
+  type: 'assignment' | 'quiz' | 'task';
   id: string;
   title: string;
   /** The item's page in Moodle, when there is one. */
@@ -20,8 +20,10 @@ export type TaskRow = {
 };
 
 type Filter = 'all' | 'assignment' | 'quiz';
+/** A task the student set counts with the assignments. */
+const group = (r: TaskRow): Exclude<Filter, 'all'> => (r.type === 'quiz' ? 'quiz' : 'assignment');
 
-const TYPE_LABEL: Record<TaskRow['type'], string> = { assignment: 'מטלה', quiz: 'בוחן' };
+const TYPE_LABEL: Record<TaskRow['type'], string> = { assignment: 'מטלה', quiz: 'בוחן', task: 'משימה' };
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'הכול' },
   { key: 'assignment', label: 'מטלות' },
@@ -41,7 +43,7 @@ export function CourseTasks({ open, done }: { open: TaskRow[]; done: TaskRow[] }
   const [filter, setFilter] = useState<Filter>('all');
   const quizzes = open.filter((r) => r.type === 'quiz').length;
   const counts: Record<Filter, number> = { all: open.length, assignment: open.length - quizzes, quiz: quizzes };
-  const shown = open.filter((r) => filter === 'all' || r.type === filter);
+  const shown = open.filter((r) => filter === 'all' || group(r) === filter);
   const row = (r: TaskRow, isDone: boolean) => (
       <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
         <TypeTag type={r.type} />

@@ -80,7 +80,7 @@ export async function createAllocation(input: AllocationInput, clientRequestId: 
   const parsed = parseAllocation(input);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
   if (!isUuid(clientRequestId)) return fail(claims.sub, 'alloc.create', 'request_id');
-  const { target, day, durationMinutes, startTime } = parsed.value;
+  const { target, day, durationMinutes, startTime, kind, note } = parsed.value;
   const supabase = await createSupabaseServerClient();
 
   if (startTime && !force) {
@@ -97,6 +97,8 @@ export async function createAllocation(input: AllocationInput, clientRequestId: 
     day,
     duration_minutes: durationMinutes,
     start_time: startTime,
+    kind,
+    ...(note ? { note } : {}),
     client_request_id: clientRequestId,
   });
   // A repeated request (same client_request_id) already saved it.

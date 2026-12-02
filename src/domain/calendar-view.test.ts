@@ -63,6 +63,29 @@ describe('calendarWeek', () => {
     }
   });
 
+  it('names a lecture to catch up on, with its detail and course', () => {
+    const w = calendarWeek(
+      {
+        ...base,
+        allocations: [
+          { id: 'l1', day: '2026-12-08', duration_minutes: 60, start_time: '18:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, kind: 'lecture', note: 'הרצאה 5' },
+          { id: 'l2', day: '2026-12-09', duration_minutes: 60, start_time: null, course_id: 'c1', assignment_id: null, practice_sheet_id: null, kind: 'lecture', note: null },
+          { id: 'n1', day: '2026-12-10', duration_minutes: 60, start_time: '10:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, kind: 'study', note: 'פרק 3' },
+        ],
+      },
+      days,
+      '2026-12-07',
+    );
+    expect(w.events.find((e) => e.allocationId === 'l1')).toMatchObject({ title: 'השלמת הרצאה · הרצאה 5 · פיזיקה', meta: 'השלמת הרצאה' });
+    expect(w.untimed.find((u) => u.id === 'l2')?.title).toBe('השלמת הרצאה · פיזיקה');
+    expect(w.events.find((e) => e.allocationId === 'n1')).toMatchObject({ title: 'פיזיקה · פרק 3', meta: 'זמן למידה' });
+  });
+
+  it('calls the due date of a task "משימה"', () => {
+    const w = calendarWeek({ ...base, assignments: [{ ...base.assignments[0], kind: 'task' }] }, days, '2026-12-07');
+    expect(w.events.find((e) => e.kind === 'due')!.meta).toBe('משימה · פיזיקה');
+  });
+
   it('works for any run of days, such as a whole month', () => {
     const month = calendarWeek(base, monthDays('2026-12'), '2026-12-07');
     expect(month.days).toHaveLength(35);

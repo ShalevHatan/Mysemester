@@ -405,14 +405,14 @@ isOneToOne: false
                   ]
                 },"study_allocations": {
                   Row: {
-                    "assignment_id": string | null,"client_request_id": string | null,"course_id": string | null,"created_at": string,"day": string,"duration_minutes": number,"id": string,"practice_sheet_id": string | null,"start_time": string | null,"updated_at": string,"user_id": string
+                    "assignment_id": string | null,"client_request_id": string | null,"course_id": string | null,"created_at": string,"day": string,"duration_minutes": number,"id": string,"kind": string,"note": string | null,"practice_sheet_id": string | null,"start_time": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day": string,"duration_minutes": number,"id"?: string,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day": string,"duration_minutes": number,"id"?: string,"kind"?: string,"note"?: string | null,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day"?: string,"duration_minutes"?: number,"id"?: string,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day"?: string,"duration_minutes"?: number,"id"?: string,"kind"?: string,"note"?: string | null,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -555,6 +555,9 @@ isOneToOne: false
                            },
 "course_name_key":
 { Args: { "p_name": string }; Returns: string
+                           },
+"course_palette":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "create_manual_item":
 { Args: { "p_client_request_id": string,"p_course_id": string,"p_due_at": string,"p_kind": string,"p_title": string,"p_topic"?: string }; Returns: string

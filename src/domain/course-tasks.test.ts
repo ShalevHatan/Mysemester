@@ -66,6 +66,12 @@ describe('courseTasks', () => {
     expect(counts).toEqual({ all: 2, assignments: 1, quizzes: 1 });
   });
 
+  it('tags a task the student set for themself, and counts it with the assignments', () => {
+    const { open, counts } = courseTasks([item('t', '2026-12-05T10:00:00Z', { kind: 'task' })], NOW);
+    expect(open[0].type).toBe('task');
+    expect(counts).toEqual({ all: 1, assignments: 1, quizzes: 0 });
+  });
+
   it('is empty for a course with nothing', () => {
     expect(courseTasks([], NOW)).toEqual({ open: [], done: [], counts: { all: 0, assignments: 0, quizzes: 0 } });
   });

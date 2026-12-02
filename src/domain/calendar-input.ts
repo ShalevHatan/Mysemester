@@ -17,12 +17,21 @@ export type Target = { kind: TargetKind; id: string };
 
 type Result<T, K extends string> = { ok: true; value: T } | { ok: false; errors: Partial<Record<K, string>> };
 
-export type AllocationInput = { targetKind: string; targetId: string; day: string; hours: string; minutes: string; start: string };
-export type Allocation = { target: Target; day: string; durationMinutes: number; startTime: string | null };
+/** What study time is for: studying, or catching up on a lecture. */
+export const ALLOCATION_KINDS = ['study', 'lecture'] as const;
+export type AllocationKind = (typeof ALLOCATION_KINDS)[number];
+export const MAX_NOTE = 80;
 
-/** "קבע זמן למידה": a target, a Jerusalem day, a duration (5 minutes to 12 hours), and optionally a start. */
-export function parseAllocation(input: AllocationInput): Result<Allocation, 'target' | 'day' | 'duration' | 'start'> {
-  const errors: Partial<Record<'target' | 'day' | 'duration' | 'start', string>> = {};
+export type AllocationInput = { targetKind: string; targetId: string; day: string; hours: string; minutes: string; start: string; kind?: string; note?: string };
+export type Allocation = { target: Target; day: string; durationMinutes: number; startTime: string | null; kind: AllocationKind; note: string | null };
+type AllocationField = 'target' | 'day' | 'duration' | 'start' | 'kind' | 'note';
+
+/**
+ * "קבע זמן למידה": a target, a Jerusalem day, a duration (5 minutes to 12 hours), and optionally a
+ * start, what the time is for (study by default) and a short detail.
+ */
+export function parseAllocation(input: AllocationInput): Result<Allocation, AllocationField> {
+  const errors: Partial<Record<AllocationField, string>> = {};
   const kind = TARGET_KINDS.find((k) => k === input.targetKind);
   if (!kind || !UUID.test(input.targetId)) errors.target = 'בחר על מה לעבוד';
   if (!validDate(input.day)) errors.day = 'בחר יום';
@@ -33,8 +42,15 @@ export function parseAllocation(input: AllocationInput): Result<Allocation, 'tar
   const start = input.start ? input.start : null;
   if (start !== null && !TIME.test(start)) errors.start = 'שעה לא תקינה';
   else if (start !== null && duration > 0 && toMinutes(start) + duration > 24 * 60) errors.start = 'המפגש חייב להסתיים עד חצות';
-  if (Object.keys(errors).length > 0 || !kind) return { ok: false, errors };
-  return { ok: true, value: { target: { kind, id: input.targetId }, day: input.day, durationMinutes: duration, startTime: start } };
+  const what = ALLOCATION_KINDS.find((k) => k === (input.kind ?? 'study'));
+  if (!what) errors.kind = 'בחר מה עושים';
+  const note = (input.note ?? '').trim();
+  if (note.length > MAX_NOTE) errors.note = `עד ${MAX_NOTE} תווים`;
+  if (Object.keys(errors).length > 0 || !kind || !what) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { target: { kind, id: input.targetId }, day: input.day, durationMinutes: duration, startTime: start, kind: what, note: note || null },
+  };
 }
 
 export type BlockInput = { title: string; date: string; start: string; end: string; repeatsWeekly: boolean; repeatUntil: string };

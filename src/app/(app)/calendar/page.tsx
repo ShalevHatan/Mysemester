@@ -1,9 +1,9 @@
 import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { CalendarView, type StudyTarget } from '@/components/calendar/CalendarView';
+import { CalendarView } from '@/components/calendar/CalendarView';
 import { MonthView } from '@/components/calendar/MonthView';
 import { monthDays, weekDays } from '@/domain/calendar';
-import { calendarWeek } from '@/domain/calendar-view';
+import { calendarWeek, studyTargets } from '@/domain/calendar-view';
 import { jerusalemDay } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
 import { loadCalendarInput } from '@/server/calendar/load-week';
@@ -36,14 +36,7 @@ async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string
   const { input, failed } = await loadCalendarInput(supabase, days[0], days[6]);
   const week = calendarWeek(input, days, today);
 
-  const courseName = new Map(input.courses.map((c) => [c.id, c.name]));
-  const targets: StudyTarget[] = [
-    ...input.assignments
-      .filter((a) => (a.status === 'not_started' || a.status === 'in_progress') && a.kind !== 'quiz_open' && jerusalemDay(a.due_at) >= today)
-      .sort((a, b) => a.due_at.localeCompare(b.due_at))
-      .map((a) => ({ kind: 'assignment' as const, id: a.id, label: `${a.title} · ${courseName.get(a.course_id) ?? ''}` })),
-    ...input.courses.map((c) => ({ kind: 'course' as const, id: c.id, label: c.name })),
-  ];
+  const targets = studyTargets(input, today);
 
   return <CalendarView week={week} today={today} targets={targets} legend={input.courses} loadFailed={failed} />;
 }

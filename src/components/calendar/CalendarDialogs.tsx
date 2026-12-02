@@ -15,7 +15,8 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { toast } from '@/components/ui/Toaster';
-import type { StudyTarget } from './CalendarView';
+import { MAX_NOTE } from '@/domain/calendar-input';
+import type { StudyTarget } from '@/domain/calendar-view';
 
 const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
@@ -115,7 +116,10 @@ export type AllocationEdit =
   | { mode: 'new'; day: string }
   | { mode: 'edit'; id: string; title: string; day: string; start: string; minutes: number };
 
-/** "קבע זמן למידה" / editing a session: target (new only), day, duration and an optional start. */
+/**
+ * "קבע זמן למידה" / editing a session: what the time is for (study, or a lecture to catch up on),
+ * the target and an optional detail (new only), day, duration and an optional start.
+ */
 export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationEdit | null; onClose: () => void; targets: StudyTarget[] }) {
   const isEdit = edit?.mode === 'edit';
   const [target, setTarget] = useState('');
@@ -123,6 +127,8 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
   const [hours, setHours] = useState(isEdit ? String(Math.floor(edit.minutes / 60)) : '1');
   const [minutes, setMinutes] = useState(isEdit ? String(edit.minutes % 60) : '0');
   const [start, setStart] = useState(isEdit ? edit.start : '');
+  const [kind, setKind] = useState<'study' | 'lecture'>('study');
+  const [note, setNote] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
   const s = useSave(onClose, isEdit ? 'זמן הלמידה עודכן' : 'זמן הלמידה נשמר');
 
@@ -131,8 +137,8 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
     if (edit.mode === 'edit') {
       s.run(() => updateAllocation(edit.id, { day, hours, minutes, start }, force));
     } else {
-      const [kind, id] = target.split(':');
-      s.run(() => createAllocation({ targetKind: kind ?? '', targetId: id ?? '', day, hours, minutes, start }, requestId, force));
+      const [targetKind, id] = target.split(':');
+      s.run(() => createAllocation({ targetKind: targetKind ?? '', targetId: id ?? '', day, hours, minutes, start, kind, note }, requestId, force));
     }
   };
   const submit = (e: FormEvent) => {
@@ -141,7 +147,6 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
   };
   const groups: { kind: StudyTarget['kind']; label: string }[] = [
     { kind: 'assignment', label: 'מטלות פתוחות' },
-    { kind: 'sheet', label: 'דפי תרגול פתוחים' },
     { kind: 'course', label: 'קורס (למידה כללית)' },
   ];
 
@@ -149,10 +154,31 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
     <Dialog open={edit !== null} onOpenChange={(o) => !o && onClose()} title={isEdit ? 'זמן למידה' : 'קבע זמן למידה'} description={isEdit ? edit.title : undefined}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={s.pending}>
         {!isEdit ? (
-          <Field label="על מה לעבוד" error={s.errors.target}>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-medium">מה עושים</legend>
+            <div className="flex gap-2">
+              {(
+                [
+                  ['study', 'לימוד'],
+                  ['lecture', 'השלמת הרצאה'],
+                ] as const
+              ).map(([value, label]) => (
+                <label
+                  key={value}
+                  className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent"
+                >
+                  <input type="radio" name="allocation-kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+        {!isEdit ? (
+          <Field label={kind === 'lecture' ? 'של איזה קורס' : 'על מה לעבוד'} error={s.errors.target}>
             {(p) => (
               <select {...p} value={target} onChange={(e) => setTarget(e.target.value)} className={FIELD}>
-                <option value="">בחר מטלה, דף תרגול או קורס</option>
+                <option value="">בחר מטלה או קורס</option>
                 {groups.map((g) => {
                   const items = targets.filter((t) => t.kind === g.kind);
                   return items.length > 0 ? (
@@ -166,6 +192,13 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
                   ) : null;
                 })}
               </select>
+            )}
+          </Field>
+        ) : null}
+        {!isEdit ? (
+          <Field label="פרטים (לא חובה)" error={s.errors.note}>
+            {(p) => (
+              <input {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_NOTE} autoComplete="off" placeholder={kind === 'lecture' ? 'הרצאה 5' : 'פרק 3'} className={FIELD} />
             )}
           </Field>
         ) : null}

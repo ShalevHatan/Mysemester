@@ -82,7 +82,7 @@ export function TaskRow({ item, course, checked, overdue, flags, leaving = false
           {overdue ? spaced(<Tag tone="danger">באיחור</Tag>) : null}
           {flags?.movedFrom ? spaced(<Tag tone="warning">המועד השתנה</Tag>) : null}
           {status === 'in_progress' ? spaced(<Tag tone="accent">בעבודה</Tag>) : null}
-          {item.is_manual_date ? spaced(<Tag>מועד ידני</Tag>) : null}
+          {item.kind === 'task' ? spaced(<Tag>משימה</Tag>) : item.is_manual_date ? spaced(<Tag>מועד ידני</Tag>) : null}
           {item.missing_since ? spaced(<Tag>לא הופיע בייצוא האחרון</Tag>) : null}
         </p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-muted">
