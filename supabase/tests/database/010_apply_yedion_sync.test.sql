@@ -139,7 +139,7 @@ select is(
    where user_id = '00000000-0000-0000-0000-00000000000a' and source_id = '50000000-0000-0000-0000-00000000000a'), 4,
   'every session is linked to the source');
 select results_eq(
-  $$select label, starts_on, ends_on from public.terms order by starts_on$$,
+  $$select label, starts_on, ends_on from public.terms where user_id = '00000000-0000-0000-0000-00000000000a' order by starts_on$$,
   $$values ('סמסטר א'::text, current_date - 30, current_date + 60), ('סמסטר ב', current_date + 61, current_date + 150)$$,
   'terms are written');
 
@@ -192,11 +192,11 @@ select is(
   '{"seen":5,"sessions":0,"exams":0,"markers":0,"terms":0,"coursesCreated":0,"coursesMatched":0,"examsMissingFlagged":1,"sessionsDeleted":1,"skipped":0}'::jsonb,
   'one future exam flagged, one future session deleted');
 select results_eq(
-  $$select source_uid, missing_since from public.exams order by source_uid$$,
+  $$select source_uid, missing_since from public.exams where user_id = '00000000-0000-0000-0000-00000000000a' order by source_uid$$,
   $$values ('e1'::text, null::timestamptz), ('e2', null), ('e3', now())$$,
   'the future missing exam has missing_since; the past one is not flagged');
 select results_eq(
-  $$select source_uid from public.class_sessions order by source_uid$$,
+  $$select source_uid from public.class_sessions where user_id = '00000000-0000-0000-0000-00000000000a' order by source_uid$$,
   $$values ('s2'::text), ('s3'), ('s4')$$,
   'the future missing session is deleted; the past one stays');
 select is(
