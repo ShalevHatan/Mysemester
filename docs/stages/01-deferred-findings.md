@@ -143,3 +143,27 @@
 ## לא אומת (נדחה על ידי הסוקר)
 
 היקפי Google אמיתיים, ביטול והחלפת חשבון (דורש OAuth client של המחבר). ה־CI ופעולות `@v7` ב־GitHub (עדיין לא בוצע push).
+
+## שלב 12: מה נסגר ומה התקבל
+
+**תוקן בשלב 12** ([12-security.md](12-security.md), [ADR-0015](../decisions/0015-threat-model-and-hardening.md)):
+- **`engines`:** ‏`"node": ">=22"` ב־`package.json`.
+- **נרמול `NEXT_PUBLIC_SITE_URL`** ל־origin, כולל מקרי `invalid` בבדיקות. ב־Preview הכתובת היא כתובת הענף.
+- **רישום כשלי כניסה** דרך הלוגר עם רשימת ההיתר (callback, סיסמה, תחילת הכניסה עם Google).
+- **בדיקת Origin ביציאה** (`/auth/signout`, ‏403 למקור זר).
+- **הרשאות מינימום:** `TRUNCATE`, ‏`REFERENCES` ו־`TRIGGER` בוטלו בכל הטבלאות. `profiles` ו־`sync_runs` לקריאה בלבד, `calendar_source_secrets` בלי הרשאות, `courses` רק `moodle_url`. בדיקת catalog ‏(pgTAP 023) מבחינה עכשיו בין הרשאה חסרה למדיניות חסרה.
+- **ה־oracle של 23505 ב־`calendar_source_secrets`:** אין יותר הרשאת insert, ולכן התשובה היא תמיד 42501.
+- **הקשחת עוגיות:** `httpOnly`, ‏`SameSite=Lax`, ‏`Secure` ב־https.
+- **כותרות אבטחה:** CSP עם nonce, ‏`frame-ancestors`, ‏`Referrer-Policy`, ‏HSTS, ‏`nosniff`, ‏`Permissions-Policy`.
+- **סטודנט שמוסיף `assignments` עם `source = 'moodle'`:** אין הרשאת insert על הטבלה מאז שלב 4, ופריטים ידניים נוצרים רק ב־`create_manual_item`. נבדק ב־pgTAP 003 ו־023.
+
+**בלוחות הבקרה (המשתמש):** מפתחות JWT אסימטריים, timeout לחוסר פעילות, ‏wildcard של Preview ב־Redirect URLs, ‏Deployment Protection, ‏Dependabot וסורק סודות (secret scanning עם push protection, במקום סורק ב־CI).
+
+**סיכון מקובל, עם נימוק:**
+- **`pg_net` ב־`public` והתור שלו:** ‏Supabase לא תומך בהעברה. לתפקידי ה־API אין גישה.
+- **`EXECUTE` על `set_updated_at` פתוח:** פונקציית טריגר, וקריאה ישירה אליה נכשלת.
+- **עקיפת כללי ה־lint ב־`import()` דינמי:** דורשת commit זדוני בריפו, וזה מחוץ למודל האיומים.
+- **`loadTokenKey` עם base64 מקל:** המפתח מגיע ממשתנה סביבה שרק הבעלים מגדיר, ואורכו נבדק.
+- **חשבון ההדגמה בלי CAPTCHA:** הגבלת הקצב של GoTrue, ומחיקה אחרי 24 שעות.
+
+שאר הסעיפים ברשימות למעלה הם נכונות, כיסוי בדיקות ונוחות, ולא אבטחה. הם נשארים פתוחים כמו שהם.

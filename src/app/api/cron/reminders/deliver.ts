@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { activeReminders } from '@/domain/reminders';
+import { isPushServiceUrl } from '@/lib/push/endpoint';
 import type { Database } from '@/lib/supabase/database.types';
 import { loadReminderInput } from '@/server/reminders/load';
 
@@ -21,7 +22,14 @@ export async function deliverReminders(db: SupabaseClient<Database>, now: number
   const subs = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').is('expired_at', null);
   if (subs.error) throw new Error('load subscriptions');
   const byUser = new Map<string, PushSubscriptionRow[]>();
-  for (const s of subs.data) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
+  for (const s of subs.data) {
+    // Checked again right before sending: a stored endpoint is still input from a client.
+    if (!isPushServiceUrl(s.endpoint)) {
+      tally.skipped++;
+      continue;
+    }
+    byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
+  }
 
   for (const [userId, devices] of byUser) {
     tally.users++;

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { publicEnv } from '@/lib/env';
 import type { LoginErrorCode } from '@/lib/auth/messages';
+import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
 export type PasswordLoginState = { error: LoginErrorCode | null };
@@ -14,7 +15,10 @@ export async function signInWithGoogle(): Promise<void> {
     // Built from the configured site URL, never from the Host header.
     options: { redirectTo: `${publicEnv.siteUrl}/auth/callback` },
   });
-  if (error || !data.url) redirect('/login?error=unknown');
+  if (error || !data.url) {
+    logEvent('auth.google', { status: 'error', code: error?.code ?? 'no_url' });
+    redirect('/login?error=unknown');
+  }
   redirect(data.url);
 }
 
@@ -33,7 +37,11 @@ export async function signInWithPassword(
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.code === 'invalid_credentials' ? 'invalid_credentials' : 'unknown' };
+  if (error) {
+    // The code only: never the email, the password or the provider's message.
+    logEvent('auth.password', { status: 'error', code: error.code ?? 'unknown' });
+    return { error: error.code === 'invalid_credentials' ? 'invalid_credentials' : 'unknown' };
+  }
 
   redirect('/');
 }

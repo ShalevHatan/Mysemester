@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
+import { hardenCookie } from './cookie-options';
 
 /** Per-request server client. Reads `cookies()`, so call it only in request-time code. */
 export async function createSupabaseServerClient(): Promise<SupabaseClient<Database>> {
@@ -16,7 +17,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient<Datab
       },
       setAll(cookiesToSet) {
         try {
-          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, hardenCookie(options, publicEnv.siteUrl)));
         } catch {
           // Server Components cannot write cookies. The proxy refreshes the session instead.
         }

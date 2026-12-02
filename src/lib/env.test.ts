@@ -31,4 +31,32 @@ describe('parsePublicEnv', () => {
   it('rejects a site URL that is not http(s)', () => {
     expect(() => parsePublicEnv({ ...valid, NEXT_PUBLIC_SITE_URL: 'javascript:alert(1)' })).toThrow(EnvError);
   });
+  it('normalizes the site URL to its origin (a trailing slash or a path would break the OAuth redirect)', () => {
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_SITE_URL: 'https://app.example/' }).siteUrl).toBe('https://app.example');
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_SITE_URL: 'https://App.Example:443/some/path?x=1' }).siteUrl).toBe('https://app.example');
+  });
+  it('reports an unparsable URL as invalid, by name', () => {
+    try {
+      parsePublicEnv({ ...valid, NEXT_PUBLIC_SITE_URL: 'not a url', NEXT_PUBLIC_SUPABASE_URL: 'ftp://x' });
+      expect.unreachable();
+    } catch (e) {
+      expect((e as EnvError).invalid).toEqual(['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SITE_URL']);
+    }
+  });
+  describe('on a Vercel preview deployment', () => {
+    const preview = { NEXT_PUBLIC_VERCEL_ENV: 'preview', NEXT_PUBLIC_VERCEL_BRANCH_URL: 'app-git-branch-team.vercel.app' };
+    it('uses the branch URL, so the OAuth round trip does not land on production', () => {
+      expect(parsePublicEnv({ ...valid, ...preview }).siteUrl).toBe('https://app-git-branch-team.vercel.app');
+    });
+    it('does not need NEXT_PUBLIC_SITE_URL', () => {
+      expect(parsePublicEnv({ ...valid, ...preview, NEXT_PUBLIC_SITE_URL: undefined }).siteUrl).toBe('https://app-git-branch-team.vercel.app');
+    });
+    it('rejects a branch URL that is not a bare host', () => {
+      const run = () => parsePublicEnv({ ...valid, ...preview, NEXT_PUBLIC_VERCEL_BRANCH_URL: 'evil.example/x@y' });
+      expect(run).toThrow(EnvError);
+    });
+  });
+  it('ignores the branch URL in production', () => {
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_VERCEL_ENV: 'production', NEXT_PUBLIC_VERCEL_BRANCH_URL: 'x.vercel.app' }).siteUrl).toBe('http://localhost:3000');
+  });
 });

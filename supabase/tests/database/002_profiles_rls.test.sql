@@ -35,19 +35,19 @@ select throws_ok(
   'direct insert into profiles is denied');
 
 -- 5. A cannot update B
-select is_empty(
-  $$update public.profiles set email = 'x' where id = '00000000-0000-0000-0000-00000000000b' returning 1$$,
-  'user A cannot update user B''s profile');
+select throws_ok(
+  $$update public.profiles set email = 'x' where id = '00000000-0000-0000-0000-00000000000b'$$,
+  '42501', null, 'user A cannot update user B''s profile');
 
 -- 5b. A cannot delete B
-select is_empty(
-  $$delete from public.profiles where id = '00000000-0000-0000-0000-00000000000b' returning 1$$,
-  'user A cannot delete user B''s profile');
+select throws_ok(
+  $$delete from public.profiles where id = '00000000-0000-0000-0000-00000000000b'$$,
+  '42501', null, 'user A cannot delete user B''s profile');
 
--- 5c. there is no update policy: A cannot update even their own row
-select is_empty(
-  $$update public.profiles set email = 'x' where id = '00000000-0000-0000-0000-00000000000a' returning 1$$,
-  'user A cannot update their own profile (no update policy)');
+-- 5c. no update privilege (stage 12) and no update policy: A cannot update even their own row
+select throws_ok(
+  $$update public.profiles set email = 'x' where id = '00000000-0000-0000-0000-00000000000a'$$,
+  '42501', null, 'user A cannot update their own profile');
 
 -- 5d. anon holds no privileges on profiles
 select table_privs_are('public', 'profiles', 'anon', array[]::text[], 'anon has no privileges on profiles');
