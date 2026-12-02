@@ -157,6 +157,8 @@ test('scenario 8: 90 minutes at a set time stay 90 after a private block; anothe
   await expect(dayTotal(page, sat)).toHaveText('למידה: 1.5 ש׳');
 
   await page.getByRole('button', { name: 'יציאה' }).click();
+  // Signing out is a request of its own: going to /login before it lands would bounce back home.
+  await expect(page).toHaveURL(/\/login/);
   await signIn(page, other);
   await openWeek(page);
   await expect(page.getByText('רופא')).toHaveCount(0);
