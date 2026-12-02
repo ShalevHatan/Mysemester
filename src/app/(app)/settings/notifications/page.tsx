@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: 'תזכורות והתראות' };
 
 async function Settings() {
   await connection();
-  await requireUser();
+  const claims = await requireUser();
+  const demo = claims.is_anonymous === true;
   const supabase = await createSupabaseServerClient();
   const [settings, devices] = await Promise.all([
     supabase.from('reminder_settings').select('reminder_type, enabled'),
@@ -40,7 +41,7 @@ async function Settings() {
           כבויות כברירת מחדל. במסך הנעילה מופיעה הודעה כללית בלבד: ״יש פריט לימודים שדורש תשומת לב״.
           {count > 0 ? ` מכשירים פעילים בחשבון: ${count}.` : ''}
         </p>
-        <PushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
+        {demo ? <p className="text-text-muted">בחשבון הדגמה אין התראות.</p> : <PushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />}
       </section>
     </>
   );

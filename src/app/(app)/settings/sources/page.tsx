@@ -107,7 +107,10 @@ async function loadMatches(supabase: Supabase): Promise<{ pending: PendingCourse
 async function Sources() {
   // Request-time data: the session and the student's rows.
   await connection();
-  await requireUser();
+  const claims = await requireUser();
+  if (claims.is_anonymous === true) {
+    return <p className="material p-5">בחשבון הדגמה אין חיבור למודל או לידיעון. הנתונים שמוצגים בדויים.</p>;
+  }
   const supabase = await createSupabaseServerClient();
   const [moodle, yedion, matches] = await Promise.all([
     loadSource(supabase, 'moodle'),

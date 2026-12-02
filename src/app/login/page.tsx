@@ -37,6 +37,9 @@ export default function LoginPage(props: PageProps<'/login'>) {
           כניסה עם Google
         </button>
       </form>
+      <a href="/demo" className="text-sm font-medium text-accent underline underline-offset-4">
+        לנסות בלי להתחבר: חשבון הדגמה
+      </a>
       <p className="text-sm text-text-muted">
         מומלץ להתחבר עם חשבון Google אישי.{' '}
         <a href="/privacy" className="font-medium text-accent underline underline-offset-4">

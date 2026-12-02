@@ -20,6 +20,7 @@ function validEndpoint(endpoint: unknown): endpoint is string {
 /** Saves this device's push subscription (the keys are never read back by the app). */
 export async function saveSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }): Promise<Result> {
   const claims = await requireUser();
+  if (claims.is_anonymous === true) return { ok: false };
   const p256dh = sub?.keys?.p256dh;
   const auth = sub?.keys?.auth;
   if (!validEndpoint(sub?.endpoint) || typeof p256dh !== 'string' || typeof auth !== 'string' || !B64URL.test(p256dh) || !B64URL.test(auth)) {

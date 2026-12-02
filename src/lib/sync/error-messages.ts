@@ -27,6 +27,7 @@ const Y_UNAVAILABLE = 'תחנת המידע לא זמינה כרגע. ננסה ש
 const RATE_LIMITED = 'רוענן ממש עכשיו. אפשר לרענן שוב בעוד כמה דקות.';
 
 const MESSAGES: Record<string, string> = {
+  demo: 'בחשבון הדגמה אי אפשר לחבר מקורות.',
   auth_or_moved: EXPIRED,
   // Moodle answered with a login page instead of a calendar.
   bad_content_type: EXPIRED,

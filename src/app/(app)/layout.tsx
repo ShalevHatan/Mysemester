@@ -1,9 +1,15 @@
+import { Suspense } from "react";
+import { DemoBanner } from "@/components/shell/DemoBanner";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { Toaster } from "@/components/ui/Toaster";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
+    <>
+    <Suspense fallback={null}>
+      <DemoBanner />
+    </Suspense>
     <div className="app-canvas flex min-h-screen flex-col md:flex-row md:gap-3 md:p-3">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 md:p-0">
@@ -14,5 +20,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <Toaster />
     </div>
+    </>
   );
 }

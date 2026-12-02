@@ -5,7 +5,7 @@ import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
 
 // The service worker and the manifest are fetched by the browser itself, signed in or not.
-export const PUBLIC_PATHS = ['/login', '/privacy', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/sw.js', '/manifest.webmanifest'];
+export const PUBLIC_PATHS = ['/login', '/privacy', '/demo', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/api/cron/demo-cleanup', '/sw.js', '/manifest.webmanifest'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
