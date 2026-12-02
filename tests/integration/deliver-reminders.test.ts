@@ -54,7 +54,7 @@ describe('deliverReminders', () => {
     expect(mine(first.sent)).toHaveLength(1);
     expect(mine(first.sent)[0].payload).toMatchObject({
       body: 'יש פריט לימודים שדורש תשומת לב',
-      url: `/courses/${courseId}?tab=work`,
+      url: `/courses/${courseId}#tasks`,
     });
     expect(JSON.stringify(mine(first.sent)[0].payload)).not.toContain('מטלה באיחור');
 

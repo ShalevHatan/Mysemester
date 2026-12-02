@@ -53,7 +53,7 @@ export async function deliverReminders(db: SupabaseClient<Database>, now: number
         const result = await send(device, {
           title: 'הסמסטר שלי',
           body: 'יש פריט לימודים שדורש תשומת לב',
-          url: `/courses/${reminder.courseId}?tab=${reminder.itemKind === 'sheet' ? 'sheets' : 'work'}`,
+          url: `/courses/${reminder.courseId}#tasks`,
           tag: reminder.key,
         });
         if (result === 'ok') {

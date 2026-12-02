@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
+import { CUBE_CARD, CUBE_CELL, cubeColor } from '@/components/ui/row-cube';
 import { Tag, type TagTone } from '@/components/ui/Tag';
 import type { CourseState } from '@/domain/course-state';
 import { daysUntilText, searchSummaries, sortSummaries, type CourseSummary, type SortDir, type SortKey } from '@/domain/course-summary';
@@ -61,14 +62,11 @@ function Next({ row }: { row: CourseSummary }) {
 }
 
 const CourseName = ({ row }: { row: CourseSummary }) => (
-  <span className="flex items-center gap-2">
-    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
-    <span className="flex flex-col">
-      <Link href={`/courses/${row.id}`} className="font-medium underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current">
-        <bdi>{row.name}</bdi>
-      </Link>
-      {row.code ? <span className="text-sm tabular-nums text-text-muted">{row.code}</span> : null}
-    </span>
+  <span className="flex flex-col">
+    <Link href={`/courses/${row.id}`} className="text-card underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current">
+      <bdi>{row.name}</bdi>
+    </Link>
+    {row.code ? <span className="text-sm tabular-nums text-text-muted">{row.code}</span> : null}
   </span>
 );
 
@@ -164,17 +162,17 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
         </div>
       ) : (
         <>
-          <div className="material hidden overflow-hidden p-0 md:block">
-            <table className="w-full text-start">
+          <div className="hidden md:block">
+            <table className="w-full border-separate border-spacing-x-0 border-spacing-y-2.5 text-start">
               <caption className="sr-only">כל הקורסים</caption>
-              <thead className="border-b border-separator text-sm text-text-muted">
+              <thead className="text-sm text-text-muted">
                 <tr>
                   {COLUMNS.map((c) => (
                     <th
                       key={c.key}
                       scope="col"
                       aria-sort={sort.key === c.key ? sort.dir : undefined}
-                      className="px-4 py-2 text-start font-medium"
+                      className="px-4 py-0 text-start font-medium"
                     >
                       <button type="button" onClick={() => toggleSort(c.key)} className="pressable -mx-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 hover:text-foreground">
                         {c.label}
@@ -192,23 +190,23 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-separator">
+              <tbody>
                 {shown.map((r) => (
-                  <tr key={r.id}>
-                    <th scope="row" className="px-4 py-3 text-start font-normal">
+                  <tr key={r.id} style={cubeColor(r.color)}>
+                    <th scope="row" className={`px-4 py-3 text-start font-normal ${CUBE_CELL.md}`}>
                       <CourseName row={r} />
                     </th>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 ${CUBE_CELL.md}`}>
                       <Tag tone={STATE_TONE[r.state]}>{r.state}</Tag>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 ${CUBE_CELL.md}`}>
                       <Next row={r} />
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{r.openCount}</td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 tabular-nums ${CUBE_CELL.md}`}>{r.openCount}</td>
+                    <td className={`px-4 py-3 ${CUBE_CELL.md}`}>
                       <Sheets done={r.sheetsDone} total={r.sheetsTotal} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 ${CUBE_CELL.md}`}>
                       <Exam row={r} />
                     </td>
                   </tr>
@@ -217,9 +215,9 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
             </table>
           </div>
 
-          <ul className="flex flex-col gap-3 md:hidden" aria-label="כל הקורסים">
+          <ul className="flex flex-col gap-4 md:hidden" aria-label="כל הקורסים">
             {shown.map((r) => (
-              <li key={r.id} className="material flex flex-col gap-3 p-4">
+              <li key={r.id} style={cubeColor(r.color)} className={`flex flex-col gap-3 p-4 ${CUBE_CARD}`}>
                 <div className="flex items-start justify-between gap-3">
                   <CourseName row={r} />
                   <Tag tone={STATE_TONE[r.state]}>{r.state}</Tag>

@@ -6,10 +6,10 @@ import { PreConnectionBanner } from './PreConnectionBanner';
 import { PageHeader, currentTermLabel } from './PageHeader';
 
 describe('PageHeader', () => {
-  it('titles the page "הקורסים שלי" with the current semester above it', () => {
+  it('titles the page "השבוע שלי" with the current semester above it', () => {
     const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: 'סמסטר א׳ תשפ״ז' }));
-    expect(html).toMatch(/<h1[^>]*>הקורסים שלי<\/h1>/);
-    expect(html.indexOf('סמסטר א׳ תשפ״ז')).toBeLessThan(html.indexOf('הקורסים שלי'));
+    expect(html).toMatch(/<h1[^>]*>השבוע שלי<\/h1>/);
+    expect(html.indexOf('סמסטר א׳ תשפ״ז')).toBeLessThan(html.indexOf('השבוע שלי'));
   });
 
   it('shows nothing above the title without a current semester', () => {
@@ -17,21 +17,11 @@ describe('PageHeader', () => {
     expect(html).toMatch(/^<header[^>]*><div[^>]*><h1/);
   });
 
-  it('sums up the week in one line under the title, each non-empty group linking to its group', () => {
-    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null, counts: { overdue: 2, today: 0, week: 3 } }));
-    expect(html.indexOf('הקורסים שלי')).toBeLessThan(html.indexOf('באיחור'));
-    expect(html).toMatch(/<a href="#tasks-overdue"[^>]*text-danger[^>]*>2 באיחור<\/a>/);
-    expect(html).toMatch(/<a href="#tasks-week"[^>]*>3 השבוע<\/a>/);
-    expect(html).not.toContain('היום');
-    expect(html.indexOf('באיחור')).toBeLessThan(html.indexOf('השבוע'));
-  });
-
-  it('says the week is clear when nothing is open, and shows no summary while loading', () => {
-    const clear = renderToStaticMarkup(createElement(PageHeader, { termLabel: null, counts: { overdue: 0, today: 0, week: 0 } }));
-    expect(clear).toContain('אין מטלות פתוחות השבוע');
-    expect(clear).not.toContain('href="#tasks');
-    const loading = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
-    expect(loading).not.toContain('#tasks');
+  it('has no week summary under the title: the tasks card carries the groups', () => {
+    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: 'סמסטר א׳ תשפ״ז' }));
+    expect(html).not.toContain('#tasks');
+    expect(html).not.toContain('באיחור');
+    expect(html).not.toContain('אין מטלות פתוחות השבוע');
   });
 
   it('links to weekly planning in the calendar', () => {

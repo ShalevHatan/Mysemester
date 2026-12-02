@@ -10,7 +10,7 @@ import { formatDue } from '@/domain/format-due';
 
 export type NoteRow = { id: string; body: string; created_at: string; updated_at: string };
 
-/** Asks the notes tab to focus its field ("רשום הערה" in the header). */
+/** Asks the notes cube to focus its field ("רשום הערה" in the header). */
 export const FOCUS_NOTE_EVENT = 'notes:focus';
 
 /** "הערות": newest first; add, edit and delete (with a confirm). Long notes keep their line breaks. */
@@ -27,7 +27,7 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
   const id = useId();
 
   useEffect(() => {
-    const focus = () => fieldRef.current?.focus();
+    const focus = () => fieldRef.current?.focus({ preventScroll: true });
     window.addEventListener(FOCUS_NOTE_EVENT, focus);
     return () => window.removeEventListener(FOCUS_NOTE_EVENT, focus);
   }, []);
@@ -167,41 +167,57 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
   );
 }
 
-/** "פעילות": the course's events, newest first, grouped by day, each saying who did it. */
-export function ActivityList({ rows, courseNames }: { rows: ActivityRow[]; courseNames?: Map<string, string> }) {
+const activityRow = (r: ActivityRow, courseNames?: Map<string, string>) => (
+  <li key={r.id} className="flex flex-col gap-0.5 py-2">
+    <span>
+      <bdi>{activityText(r)}</bdi>
+    </span>
+    <span className="text-sm tabular-nums text-text-muted">
+      {formatDue(r.created_at)} · {actorText(r.actor)}
+      {courseNames?.get(r.course_id) ? (
+        <>
+          {' '}
+          · <bdi>{courseNames.get(r.course_id)}</bdi>
+        </>
+      ) : null}
+    </span>
+  </li>
+);
+
+/**
+ * "פעילות": the course's events, newest first, each saying who did it. With `limit`, only the
+ * latest rows show and the rest wait inside "כל הפעילות (N)".
+ */
+export function ActivityList({ rows, courseNames, limit }: { rows: ActivityRow[]; courseNames?: Map<string, string>; limit?: number }) {
   if (rows.length === 0) return <p className="text-text-muted">עדיין אין פעילות.</p>;
+  const head = limit === undefined ? rows : rows.slice(0, limit);
+  const rest = limit === undefined ? [] : rows.slice(limit);
   return (
-    <ol className="flex flex-col divide-y divide-separator">
-      {rows.map((r) => (
-        <li key={r.id} className="flex flex-col gap-0.5 py-2">
-          <span>
-            <bdi>{activityText(r)}</bdi>
-          </span>
-          <span className="text-sm tabular-nums text-text-muted">
-            {formatDue(r.created_at)} · {actorText(r.actor)}
-            {courseNames?.get(r.course_id) ? (
-              <>
-                {' '}
-                · <bdi>{courseNames.get(r.course_id)}</bdi>
-              </>
-            ) : null}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="flex flex-col">
+      <ol className="flex flex-col divide-y divide-separator">{head.map((r) => activityRow(r, courseNames))}</ol>
+      {rest.length > 0 ? (
+        <details className="border-t border-separator">
+          <summary className="pressable inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-accent">כל הפעילות ({rows.length})</summary>
+          <ol className="flex flex-col divide-y divide-separator">{rest.map((r) => activityRow(r, courseNames))}</ol>
+        </details>
+      ) : null}
+    </div>
   );
 }
 
-/** "רשום הערה": opens the notes tab and focuses its field. */
+/** The notes cube on the course page: "רשום הערה" scrolls here. */
+export const NOTES_ANCHOR = 'notes';
+
+/** "רשום הערה": scrolls to the notes cube and focuses its field. */
 export function WriteNoteButton() {
   return (
     <Button
       variant="secondary"
       className="px-4"
       onClick={() => {
-        const tab = document.querySelector<HTMLButtonElement>('[role="tab"][data-tab="notes"]');
-        tab?.click();
-        requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event(FOCUS_NOTE_EVENT))));
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById(NOTES_ANCHOR)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        window.dispatchEvent(new Event(FOCUS_NOTE_EVENT));
       }}
     >
       רשום הערה

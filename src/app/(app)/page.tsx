@@ -104,7 +104,6 @@ async function Home() {
   const header = (
     <PageHeader
       termLabel={currentTermLabel(terms.data ?? [], now)}
-      counts={groups ? { overdue: groups.overdue.length, today: groups.today.length, week: groups.week.length } : null}
       action={courses.error ? null : <QuickAddButtons courses={(courses.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />}
     />
   );
@@ -146,7 +145,7 @@ async function Home() {
   });
   const preCount = groups?.preConnection.length ?? 0;
 
-  // The week leads at every size: the header counts, then the tasks, then the week's study plan.
+  // The week leads at every size: the header, then the tasks, then the week's study plan.
   // Desktops put the plan (and the pre-connection note) in a side column that stays in view
   // beside the long tasks column.
   return (
