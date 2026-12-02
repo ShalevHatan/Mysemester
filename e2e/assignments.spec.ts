@@ -59,8 +59,15 @@ test('the board moves a card by its status select, with undo', async ({ page }) 
   await page.getByRole('combobox', { name: `מצב: ${title}` }).selectOption('in_progress');
   await expect(column(page, 'בעבודה').locator('[data-card]').filter({ hasText: title })).toBeVisible();
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'בעבודה' });
+  // The undo is saved after the first save, in the item's queue. A reload before its response
+  // arrives would cancel it, so wait for that response and not only for the card to move back.
+  const undoSaved = page.waitForResponse((r) => {
+    const request = r.request();
+    return request.method() === 'POST' && !!request.headers()['next-action'] && (request.postData() ?? '').includes('not_started');
+  });
   await toast.getByRole('button', { name: 'בטל' }).click();
   await expect(column(page, 'לא התחלתי').locator('[data-card]').filter({ hasText: title })).toBeVisible();
+  await undoSaved;
   await page.reload();
   await expect(column(page, 'לא התחלתי').locator('[data-card]').filter({ hasText: title })).toBeVisible();
 });
