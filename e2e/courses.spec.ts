@@ -32,7 +32,7 @@ test.afterAll(async () => {
 });
 
 async function signIn(page: Page) {
-  await page.goto('/login');
+  await page.goto('/login/password');
   await page.getByLabel('מייל').fill(student.email);
   await page.getByLabel('סיסמה').fill(student.password);
   await page.getByRole('button', { name: 'כניסה', exact: true }).click();

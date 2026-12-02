@@ -10,7 +10,7 @@ test('home page load on a throttled mobile connection, three semesters of data',
   const user = await createTestUser('perf');
   try {
     await seedThreeSemesters(user.id);
-    await page.goto('/login');
+    await page.goto('/login/password');
     await page.getByLabel('מייל').fill(user.email);
     await page.getByLabel('סיסמה').fill(user.password);
     await page.getByRole('button', { name: 'כניסה', exact: true }).click();

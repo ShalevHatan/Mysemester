@@ -1,9 +1,7 @@
 import { Suspense } from 'react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { loginErrorMessage } from '@/lib/auth/messages';
-import { publicEnv } from '@/lib/env';
 import { signInWithGoogle } from './actions';
-import { PasswordForm } from './password-form';
 
 // searchParams is request-time data, so it is read inside a Suspense boundary.
 async function LoginError({ searchParams }: { searchParams: PageProps<'/login'>['searchParams'] }) {
@@ -32,7 +30,7 @@ const POINTS = [
 /**
  * The first screen a visitor sees: what the site does, who it is for, and the Google sign-in.
  * On the site's canvas, in one reading card. The demo has its own address (/demo) and is not
- * offered here.
+ * offered here, and the tests' email sign-in lives at /login/password.
  */
 export default function LoginPage(props: PageProps<'/login'>) {
   return (
@@ -64,12 +62,6 @@ export default function LoginPage(props: PageProps<'/login'>) {
             מדיניות הפרטיות
           </a>
         </p>
-        {publicEnv.enablePasswordLogin ? (
-          <section className="flex flex-col gap-3 border-t border-separator pt-6">
-            <h2 className="text-sm font-medium">כניסה לבדיקות (סביבה מקומית בלבד)</h2>
-            <PasswordForm />
-          </section>
-        ) : null}
       </main>
     </div>
   );

@@ -6,7 +6,7 @@ import { readUsers, type Credentials } from './credentials';
 const { a: userA, b: userB } = readUsers();
 
 async function signIn(page: Page, user: Credentials) {
-  await page.goto('/login');
+  await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
   await page.getByLabel('סיסמה').fill(user.password);
   await page.getByRole('button', { name: 'כניסה', exact: true }).click();
@@ -56,6 +56,10 @@ test('the login page tells a new visitor what the site does and who it is for, w
   // The demo is for whoever was given its address; the login page offers the Google sign-in only.
   await expect(main.locator('a[href="/demo"]')).toHaveCount(0);
   await expect(main.getByRole('button', { name: 'כניסה עם Google' })).toBeVisible();
+  // The email and password form of the tests has its own page; a visitor never sees it here.
+  await expect(page.getByLabel('מייל')).toHaveCount(0);
+  await expect(page.getByLabel('סיסמה')).toHaveCount(0);
+  await expect(main.getByRole('button')).toHaveCount(1);
   await expect(main.getByRole('link', { name: 'מדיניות הפרטיות' })).toHaveAttribute('href', '/privacy');
 });
 
