@@ -3,9 +3,8 @@ import { expect, test } from '@playwright/test';
 import { settle } from './settle';
 
 test('the demo opens a made-up semester without signing in, marked as a demo, with no sources', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByRole('link', { name: 'לנסות בלי להתחבר: חשבון הדגמה' }).click();
-  await expect(page).toHaveURL('/demo');
+  // The demo is reached by its own address (the README links to it), not from the login page.
+  await page.goto('/demo');
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -24,4 +23,22 @@ test('the demo opens a made-up semester without signing in, marked as a demo, wi
 
   await page.goto('/reports');
   await expect(page.getByRole('region', { name: /^דוח מסכם/ })).toContainText('3 מתוך 8');
+});
+
+test('the demo button shows it is working while the account is made, without changing size', async ({ page }) => {
+  await page.goto('/demo');
+  const button = page.getByRole('button', { name: 'כניסה לחשבון הדגמה' });
+  const before = await button.boundingBox();
+  // Hold the form's request for a moment so the pending state can be seen.
+  await page.route('**/demo', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    await new Promise((r) => setTimeout(r, 800));
+    await route.continue();
+  });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+  const during = await button.boundingBox();
+  expect(Math.round(during!.width)).toBe(Math.round(before!.width));
+  expect(Math.round(during!.height)).toBe(Math.round(before!.height));
+  await expect(page).toHaveURL('/');
 });

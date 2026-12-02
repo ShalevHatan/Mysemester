@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 });
 
 async function signIn(page: Page, user: Credentials) {
-  await page.goto('/login');
+  await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
   await page.getByLabel('סיסמה').fill(user.password);
   await page.getByRole('button', { name: 'כניסה', exact: true }).click();

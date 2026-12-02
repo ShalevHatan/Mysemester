@@ -51,4 +51,29 @@ describe('design tokens', () => {
     expect(ms(token('dur-sheet'))).toBe(300);
     expect(ms(token('dur-sheet-exit'))).toBeLessThan(ms(token('dur-sheet')));
   });
+
+  it('brings the sign-in card in as one piece: opacity and a short rise, in 300ms or less, stilled under reduced motion', () => {
+    const rule = css.match(/\.welcome-enter\s*\{([^}]*)\}/)?.[1] ?? '';
+    const moved = [...rule.matchAll(/(?:^|,|:)\s*([a-z-]+)\s+var\(--dur-/g)].map((m) => m[1]);
+    expect(moved.sort()).toEqual(['opacity', 'transform']);
+    expect(rule).toContain('var(--ease-out)');
+    expect(rule).toContain('var(--dur-sheet)');
+    expect(ms(token('dur-sheet'))).toBeLessThanOrEqual(300);
+    // One entrance per container: the card carries its content, so it has no delay and no stagger.
+    expect(rule).not.toContain('delay');
+    // A rise of 8 to 12px, never a scale from nothing.
+    const from = css.match(/@starting-style\s*\{\s*\.welcome-enter\s*\{([^}]*)\}/)?.[1] ?? '';
+    const rise = Number(from.match(/translateY\((\d+)px\)/)?.[1]);
+    expect(rise).toBeGreaterThanOrEqual(8);
+    expect(rise).toBeLessThanOrEqual(12);
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'), css.indexOf('@media print'));
+    for (const name of ['.welcome-enter', '.lift', '.nudge']) expect(reduced).toContain(name);
+  });
+
+  it('keeps keyframes for the one thing that turns without end: the spinner of a pending button', () => {
+    const names = [...css.matchAll(/@keyframes\s+([a-z-]+)/g)].map((m) => m[1]);
+    expect(names).toEqual(['ui-spin']);
+    const spinner = css.match(/\[aria-busy='true'\]\s*\.ui-spinner\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(spinner).toMatch(/animation:\s*ui-spin\s+\d+ms\s+linear\s+infinite/);
+  });
 });

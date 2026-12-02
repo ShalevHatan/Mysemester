@@ -150,6 +150,20 @@ body {
     .pressable:hover {
       background-color: var(--color-fill);
     }
+
+    /* A main action answers the pointer: it rises a little, and its arrow leans forward (RTL: left). */
+    .lift:hover {
+      transform: translateY(-2px);
+    }
+
+    .lift:hover .nudge {
+      transform: translateX(-4px);
+    }
+  }
+
+  .nudge {
+    display: inline-block;
+    transition: transform var(--dur-press) var(--ease-out);
   }
 }
 
@@ -221,6 +235,56 @@ body {
   .home-enter {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+/*
+ * Sign-in and demo entry: the card comes in as one piece, a fade and a short rise, and carries
+ * its content with it (one entrance per container: nothing inside it enters on its own, so the
+ * button is ready the moment it is seen).
+ */
+.welcome-enter {
+  transition:
+    opacity var(--dur-sheet) var(--ease-out),
+    transform var(--dur-sheet) var(--ease-out);
+}
+
+@starting-style {
+  .welcome-enter {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/*
+ * A pending submit button: the arrow gives way to a spinner in the same box. The spinner is the
+ * one thing here that turns without end, so it is the one keyframe animation: linear and fast
+ * (a fast spinner makes the wait feel shorter). Under reduced motion it stands still.
+ */
+.ui-arrow,
+.ui-spinner {
+  transition: opacity var(--dur-press) var(--ease-out);
+}
+
+.ui-spinner {
+  border: 2px solid currentColor;
+  border-inline-start-color: transparent;
+  border-radius: 9999px;
+  opacity: 0;
+}
+
+[aria-busy='true'] .ui-arrow {
+  opacity: 0;
+}
+
+[aria-busy='true'] .ui-spinner {
+  opacity: 1;
+  animation: ui-spin 600ms linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -367,7 +431,10 @@ body {
   .ui-check,
   .ui-popover,
   .ui-dialog,
-  .home-enter {
+  .home-enter,
+  .welcome-enter,
+  .lift:hover,
+  .lift:hover .nudge {
     transform: none !important;
   }
 }
