@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestUser, deleteTestUser, type TestUser } from './helpers/users';
+import { createAnonClient, createTestUser, deleteTestUser, type TestUser } from './helpers/users';
 
 // Stage 12, through the public API with a student's own session (what an attacker with an
 // account can reach directly, around the app's Server Actions).
@@ -45,5 +45,22 @@ describe('security hardening through the API', () => {
     expect(run.error?.code).toBe('42501');
     const secret = await student.client.from('calendar_source_secrets').delete().eq('user_id', student.id);
     expect(secret.error?.code).toBe('42501');
+  });
+
+  // What requireLiveUser() relies on (review L-3): a signed-out session's token still passes a
+  // signature check until it expires, and only the Auth server knows the session is gone.
+  it('a signed-out session is refused by the Auth server while its token is still validly signed', async () => {
+    const user = await createTestUser('signed-out');
+    try {
+      const token = (await user.client.auth.getSession()).data.session!.access_token;
+      await user.client.auth.signOut({ scope: 'local' });
+      const anon = createAnonClient();
+      expect((await anon.auth.getClaims(token)).data?.claims.sub).toBe(user.id);
+      const asked = await anon.auth.getUser(token);
+      expect(asked.error).not.toBeNull();
+      expect(asked.data.user).toBeNull();
+    } finally {
+      await deleteTestUser(user.id);
+    }
   });
 });

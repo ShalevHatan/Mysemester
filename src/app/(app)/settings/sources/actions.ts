@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { REPORTED_SKIPS, type SourceErrorCode, type SyncResultView } from '@/lib/sync/error-messages';
-import { requireUser } from '@/server/auth/require-user';
+import { requireLiveUser, requireUser } from '@/server/auth/require-user';
 import { encryptSecret, loadTokenKey } from '@/server/crypto/secret-box';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
@@ -29,7 +29,7 @@ function revalidateSourceViews(): void {
  * The link is never returned, logged or revalidated into the UI: the state carries a code only.
  */
 export async function connectSource(kind: SourceKind, _prev: ConnectState, formData: FormData): Promise<ConnectState> {
-  const claims = await requireUser();
+  const claims = await requireLiveUser();
   const userId = claims.sub;
   if (!KINDS.includes(kind)) return { error: 'invalid' };
   // A demo account never connects real sources (design §9).

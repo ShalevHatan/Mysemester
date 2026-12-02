@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteAccount } from '@/components/settings/DeleteAccount';
 import { SettingsNav } from '@/components/settings/SettingsNav';
+import { requireUser } from '@/server/auth/require-user';
 
 export const metadata: Metadata = { title: 'חשבון ופרטיות' };
 
-export default function AccountPage() {
+export default async function AccountPage() {
+  await requireUser();
   return (
     <div className="flex max-w-prose flex-col gap-6">
       <h1 className="text-2xl font-semibold">הגדרות</h1>

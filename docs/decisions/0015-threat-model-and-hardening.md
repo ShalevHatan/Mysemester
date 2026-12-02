@@ -32,13 +32,14 @@
 - **כותרות קבועות** (`next.config.ts`): ‏HSTS, ‏`Referrer-Policy`, ‏`nosniff`, ‏`X-Frame-Options: DENY`, ‏`Permissions-Policy`. בלי `X-Powered-By`.
 - **עוגיות הסשן:** `httpOnly` (אין לקוח Supabase בדפדפן, אז אף סקריפט לא צריך אותן), ‏`SameSite=Lax`, ו־`Secure` כשהאתר ב־https.
 - **יציאה:** `/auth/signout` דוחה ב־403 בקשה עם `Origin` זר. ל־Server Actions יש בדיקה מקבילה מובנית ב־Next, ואין `allowedOrigins`.
+- **פעולות רגישות שואלות את שרת ה־Auth:** מחיקת חשבון וחיבור מקור משתמשות ב־`requireLiveUser()`, כי `getClaims` לבדו מקבל טוקן של סשן שכבר יצא, עד שעה.
 - **כשלי כניסה נרשמים** דרך `logEvent`, עם קוד השגיאה בלבד. בלי מייל ובלי הודעת הספק.
 - **כתובת האתר:** `NEXT_PUBLIC_SITE_URL` מנורמל ל־origin. ב־Preview של Vercel הכתובת היא `NEXT_PUBLIC_VERCEL_BRANCH_URL`, כדי שסבב ה־OAuth לא ינחת בייצור.
 
 ## סיכונים שהתקבלו
 - **`pg_net` בסכמת `public`** (advisor): ‏Supabase לא תומך בהעברה שלו. ל־`anon` ול־`authenticated` אין הרשאה על הפונקציות שלו.
-- **6 פונקציות `SECURITY DEFINER` שהמשתמש מריץ** (advisor): בכוונה. כל אחת בודקת `auth.uid()`, עם `search_path` ריק.
-- **חשבון ההדגמה** נשען על הגבלת הקצב של GoTrue לכניסה אנונימית (לפי IP), ועל המחיקה אחרי 24 שעות. אין CAPTCHA.
+- **7 פונקציות `SECURITY DEFINER` שהמשתמש מריץ** (advisor): בכוונה. כל אחת בודקת `auth.uid()`, עם `search_path` ריק.
+- **חשבון ההדגמה:** סשן אנונימי מוגבל ל־50 שורות בכל טבלה (מיגרציה `20261217000000`), ונמחק אחרי 24 שעות. הגבלת הקצב של GoTrue לכניסה אנונימית היא לפי IP, אבל `/demo` קורא מהשרת, אז היא לא חלה לכל מבקר. אין CAPTCHA; זה הצעד הפתוח ([בדיקת האבטחה](../security/pre-launch-review.md), M-1).
 - **התור של `pg_net`** מחזיק את כותרת ה־Bearer של ה־cron עד השליחה (ADR-0004).
 - **HSTS בלי `preload`:** הדומיין הוא תת־דומיין של `vercel.app`.
 
