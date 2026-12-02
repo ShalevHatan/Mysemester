@@ -10,28 +10,24 @@ import { daysUntilText, searchSummaries, sortSummaries, type CourseSummary, type
 import { formatDue } from '@/domain/format-due';
 import { filterCounts, matches, parseFilter, STATE_FILTERS, writeFilter, type CoursesFilter } from '@/components/home/courses-filter';
 
-const STATE_TONE: Record<CourseState, TagTone> = { 'דורש תשומת לב': 'danger', 'מאחור בתרגולים': 'warning', בקצב: 'neutral' };
+const STATE_TONE: Record<CourseState, TagTone> = { 'דורש תשומת לב': 'danger', בקצב: 'neutral' };
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'name', label: 'קורס' },
   { key: 'state', label: 'מצב' },
   { key: 'next', label: 'ההגשה הבאה' },
   { key: 'open', label: 'מטלות פתוחות' },
-  { key: 'sheets', label: 'תרגולים' },
+  { key: 'sheets', label: 'דף תרגול אחרון' },
   { key: 'exam', label: 'מבחן' },
 ];
 
-function Sheets({ done, total }: { done: number; total: number }) {
-  if (total === 0) return <span className="text-text-muted">טרם הוזנו</span>;
+/** The last practice sheet done in the course: its name and topic. */
+function LastPractice({ row }: { row: CourseSummary }) {
+  if (!row.lastPractice) return <span className="text-text-muted">עדיין אין</span>;
   return (
-    <span className="inline-flex items-center gap-2 tabular-nums">
-      <span aria-hidden="true" className="h-1.5 w-16 overflow-hidden rounded-full bg-fill-strong">
-        <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round((done / total) * 100)}%` }} />
-      </span>
-      <span>
-        {done}/{total}
-      </span>
-      <span className="sr-only">דפים סגורים</span>
+    <span className="flex flex-col">
+      <bdi className="font-medium">{row.lastPractice.label}</bdi>
+      {row.lastPractice.topic ? <bdi className="text-sm text-text-muted">{row.lastPractice.topic}</bdi> : null}
     </span>
   );
 }
@@ -204,7 +200,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
                     </td>
                     <td className={`px-4 py-3 tabular-nums ${CUBE_CELL.md}`}>{r.openCount}</td>
                     <td className={`px-4 py-3 ${CUBE_CELL.md}`}>
-                      <Sheets done={r.sheetsDone} total={r.sheetsTotal} />
+                      <LastPractice row={r} />
                     </td>
                     <td className={`px-4 py-3 ${CUBE_CELL.md}`}>
                       <Exam row={r} />
@@ -234,9 +230,9 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
                     <dd className="tabular-nums">{r.openCount}</dd>
                   </div>
                   <div className="flex flex-col">
-                    <dt className="text-text-muted">תרגולים</dt>
+                    <dt className="text-text-muted">דף תרגול אחרון</dt>
                     <dd>
-                      <Sheets done={r.sheetsDone} total={r.sheetsTotal} />
+                      <LastPractice row={r} />
                     </dd>
                   </div>
                   <div className="col-span-2 flex flex-col">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HomeItem } from './assignment-status';
-import { courseState, nearestExam, nextDue, sheetProgress } from './course-state';
+import { courseState, nearestExam, nextDue } from './course-state';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
 let n = 0;
@@ -20,31 +20,15 @@ function item(over: Partial<HomeItem>): HomeItem {
     ...over,
   };
 }
-const sheet = (done_at: string | null, available_from = '2026-11-20') => ({ done_at, available_from });
-const open3 = [sheet(null), sheet(null), sheet(null)];
-
 describe('courseState', () => {
   it('needs attention when something is due today', () => {
-    expect(courseState({ items: [item({ due_at: '2026-12-02T15:00:00Z' })], sheets: [], now: NOW })).toBe('דורש תשומת לב');
+    expect(courseState({ items: [item({ due_at: '2026-12-02T15:00:00Z' })], now: NOW })).toBe('דורש תשומת לב');
   });
   it('needs attention when something is overdue', () => {
-    expect(courseState({ items: [item({ due_at: '2026-12-01T10:00:00Z' })], sheets: [], now: NOW })).toBe('דורש תשומת לב');
+    expect(courseState({ items: [item({ due_at: '2026-12-01T10:00:00Z' })], now: NOW })).toBe('דורש תשומת לב');
   });
-  it('attention wins over sheets', () => {
-    expect(courseState({ items: [item({ due_at: '2026-12-01T10:00:00Z' })], sheets: open3, now: NOW })).toBe('דורש תשומת לב');
-  });
-  it('is behind with 3+ open available sheets', () => {
-    expect(courseState({ items: [], sheets: open3, now: NOW })).toBe('מאחור בתרגולים');
-  });
-  it('two open sheets is on pace', () => {
-    expect(courseState({ items: [], sheets: [sheet(null), sheet(null)], now: NOW })).toBe('בקצב');
-  });
-  it('done and not-yet-available sheets are not open', () => {
-    const sheets = [sheet(null), sheet(null), sheet('2026-11-25T00:00:00Z'), sheet(null, '2026-12-03')];
-    expect(courseState({ items: [], sheets, now: NOW })).toBe('בקצב');
-  });
-  it('a sheet available today is open', () => {
-    expect(courseState({ items: [], sheets: [sheet(null, '2026-12-02'), sheet(null), sheet(null)], now: NOW })).toBe('מאחור בתרגולים');
+  it('nothing due today or overdue is on pace', () => {
+    expect(courseState({ items: [], now: NOW })).toBe('בקצב');
   });
   it('ignores done, pre_connection and quiz_open items', () => {
     const items = [
@@ -53,7 +37,7 @@ describe('courseState', () => {
       item({ due_at: '2026-11-01T10:00:00Z', pre_connection: true }),
       item({ due_at: '2026-12-02T15:00:00Z', kind: 'quiz_open' }),
     ];
-    expect(courseState({ items, sheets: [], now: NOW })).toBe('בקצב');
+    expect(courseState({ items, now: NOW })).toBe('בקצב');
   });
 });
 
@@ -77,25 +61,6 @@ describe('nextDue', () => {
   it('is null when nothing is open', () => {
     expect(nextDue([])).toBeNull();
     expect(nextDue([item({ kind: 'quiz_open' })])).toBeNull();
-  });
-});
-
-describe('courseState available_from formats', () => {
-  it('accepts a date or a timestamp', () => {
-    const sheets = [
-      { done_at: null, available_from: '2026-12-02' },
-      { done_at: null, available_from: '2026-12-01T22:00:00Z' }, // 2.12 00:00 Jerusalem
-      { done_at: null, available_from: '2026-12-02T22:00:00Z' }, // 3.12 Jerusalem: not yet
-    ];
-    expect(courseState({ items: [], sheets, now: NOW })).toBe('בקצב');
-    expect(courseState({ items: [], sheets: [...sheets, { done_at: null, available_from: '2026-11-01' }], now: NOW })).toBe('מאחור בתרגולים');
-  });
-});
-
-describe('sheetProgress', () => {
-  it('counts done over total', () => {
-    expect(sheetProgress([sheet('x'), sheet(null), sheet('y')])).toEqual({ done: 2, total: 3 });
-    expect(sheetProgress([])).toEqual({ done: 0, total: 0 });
   });
 });
 

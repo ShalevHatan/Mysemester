@@ -12,7 +12,7 @@ export type ReminderView = Reminder & { stale: boolean };
 /** Everything the reminders need, read through whichever client is given (RLS for the student). */
 export async function loadReminderInput(supabase: Client, userId?: string): Promise<ReminderInput | null> {
   const own = <T extends { eq: (c: string, v: string) => T }>(q: T) => (userId ? q.eq('user_id', userId) : q);
-  const [courses, items, sheets, states, settings] = await Promise.all([
+  const [courses, items, states, settings] = await Promise.all([
     own(supabase.from('courses').select('id, name')),
     own(
       supabase
@@ -21,12 +21,11 @@ export async function loadReminderInput(supabase: Client, userId?: string): Prom
         .is('removed_at', null)
         .in('status', ['not_started', 'in_progress']),
     ),
-    own(supabase.from('practice_sheets').select('id, course_id, label, done_at, target_date').is('done_at', null)),
     own(supabase.from('reminder_states').select('reminder_key, snoozed_until, snooze_count')),
     own(supabase.from('reminder_settings').select('reminder_type, enabled')),
   ]);
-  if (courses.error || items.error || sheets.error || states.error || settings.error) return null;
-  return { courses: courses.data, items: items.data, sheets: sheets.data, states: states.data, settings: settings.data };
+  if (courses.error || items.error || states.error || settings.error) return null;
+  return { courses: courses.data, items: items.data, states: states.data, settings: settings.data };
 }
 
 /** The student's active reminders now, each flagged when it depends on a stale Moodle sync. */

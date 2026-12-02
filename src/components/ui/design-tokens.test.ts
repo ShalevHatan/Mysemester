@@ -89,3 +89,14 @@ describe('design tokens', () => {
     expect(spinner).toMatch(/animation:\s*ui-spin\s+\d+ms\s+linear\s+infinite/);
   });
 });
+
+describe('the app canvas', () => {
+  it('paints its color on a fixed layer behind the page, so a long page is never white below the first screen', () => {
+    // background-attachment: fixed is unreliable on phones (and paints only the first screen in captures).
+    expect(css).not.toMatch(/background-attachment/);
+    const layer = css.match(/\.app-canvas::before\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(layer).toMatch(/position:\s*fixed/);
+    expect(layer).toMatch(/inset:\s*0/);
+    expect(layer).toMatch(/background:\s*var\(--app-gradient\)/);
+  });
+});

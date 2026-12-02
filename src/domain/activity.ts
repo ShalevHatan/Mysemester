@@ -43,7 +43,7 @@ export function activityText(row: ActivityRow): string {
     case 'item_removed':
       return `${t} הוסרה`;
     case 'sheet_added':
-      return `דף תרגול נוסף: ${t}`;
+      return `תרגול נרשם: ${t}`;
     case 'sheet_closed':
       return `דף תרגול נסגר: ${t}`;
     case 'sheet_reopened':

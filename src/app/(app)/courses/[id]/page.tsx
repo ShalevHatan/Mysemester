@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CourseLink, MarkNextDone } from '@/components/courses/CourseRecordParts';
 import { CourseTasks, type TaskRow } from '@/components/courses/CourseTasks';
+import { PracticeLog } from '@/components/courses/PracticeLog';
 import { ActivityList, NOTES_ANCHOR, NotesPanel, WriteNoteButton } from '@/components/courses/NotesActivity';
 import { itemMoodleUrl } from '@/components/home/TaskRow';
 import { Tag, type TagTone } from '@/components/ui/Tag';
@@ -12,6 +13,7 @@ import { courseSummaries, daysUntilText, examLabel } from '@/domain/course-summa
 import { courseTasks } from '@/domain/course-tasks';
 import { formatDue } from '@/domain/format-due';
 import { daysBetween, jerusalemDay } from '@/domain/jerusalem-day';
+import { practiceLog } from '@/domain/practice-log';
 import { requireUser } from '@/server/auth/require-user';
 import { loadCourseSummaryInput } from '@/server/courses/load-courses';
 import { createSupabaseServerClient } from '@/server/supabase/server';
@@ -20,7 +22,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'רשומת קורס' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STATE_TONE: Record<CourseState, TagTone> = { 'דורש תשומת לב': 'danger', 'מאחור בתרגולים': 'warning', בקצב: 'neutral' };
+const STATE_TONE: Record<CourseState, TagTone> = { 'דורש תשומת לב': 'danger', בקצב: 'neutral' };
 
 type Params = Promise<{ id: string }>;
 
@@ -64,19 +66,20 @@ async function Record({ params }: { params: Params }) {
   const [nextExam, ...laterExams] = upcomingExams;
   const taskCourse = { id: course.id, name: course.name, color: course.color, moodle_url: course.moodle_url };
 
-  const tasks = courseTasks(input.items, input.sheets, now);
-  const toRow = (t: (typeof tasks.open)[number]): TaskRow =>
-    t.type === 'sheet'
-      ? { type: 'sheet', id: t.id, label: t.sheet.label, topic: t.sheet.topic ?? null, targetDate: (t.sheet as { target_date?: string | null }).target_date ?? null }
-      : {
-          type: t.type,
-          id: t.id,
-          title: t.item.title,
-          url: itemMoodleUrl(t.item, taskCourse),
-          due: `${formatDue(t.item.due_at)}${t.item.is_manual_date ? ' · מועד ידני' : ' · לפי Moodle'}`,
-          status: t.status,
-          targetDate: (t.item as { target_date?: string | null }).target_date ?? null,
-        };
+  const tasks = courseTasks(input.items, now);
+  const toRow = (t: (typeof tasks.open)[number]): TaskRow => ({
+    type: t.type,
+    id: t.id,
+    title: t.item.title,
+    url: itemMoodleUrl(t.item, taskCourse),
+    due: `${formatDue(t.item.due_at)}${t.item.is_manual_date ? ' · מועד ידני' : ' · לפי Moodle'}`,
+    status: t.status,
+    targetDate: (t.item as { target_date?: string | null }).target_date ?? null,
+  });
+  const practice = practiceLog(input.sheets).map((s) => {
+    const [, m, d] = jerusalemDay(s.done_at).split('-').map(Number);
+    return { id: s.id, label: s.label, topic: s.topic ?? null, date: `${d}.${m}` };
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -137,20 +140,26 @@ async function Record({ params }: { params: Params }) {
           <dd className="text-card tabular-nums">{tasks.counts.all}</dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-sm text-text-muted">תרגולים</dt>
-          <dd className="text-card tabular-nums">
-            {summary.sheetsTotal === 0 ? 'טרם הוזנו' : `${summary.sheetsDone}/${summary.sheetsTotal} סגורים`}
-          </dd>
+          <dt className="text-sm text-text-muted">תרגולים שנעשו</dt>
+          <dd className="text-card tabular-nums">{summary.practiceCount}</dd>
         </div>
       </dl>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
-        <section id={TASKS_ANCHOR} aria-labelledby="tasks-heading" className="material flex scroll-mt-4 flex-col gap-3 p-5 max-lg:p-4">
-          <h2 id="tasks-heading" className="text-card">
-            משימות
-          </h2>
-          <CourseTasks courseId={course.id} open={tasks.open.map(toRow)} done={tasks.done.map(toRow)} />
-        </section>
+        <div className="flex flex-col gap-4">
+          <section id={TASKS_ANCHOR} aria-labelledby="tasks-heading" className="material flex scroll-mt-4 flex-col gap-3 p-5 max-lg:p-4">
+            <h2 id="tasks-heading" className="text-card">
+              משימות
+            </h2>
+            <CourseTasks open={tasks.open.map(toRow)} done={tasks.done.map(toRow)} />
+          </section>
+          <section id="practice" aria-labelledby="practice-heading" className="material flex scroll-mt-4 flex-col gap-3 p-5 max-lg:p-4">
+            <h2 id="practice-heading" className="text-card">
+              מעקב תרגולים שנעשו
+            </h2>
+            <PracticeLog courseId={course.id} entries={practice} />
+          </section>
+        </div>
         <div className="flex flex-col gap-4">
           <section id={NOTES_ANCHOR} aria-labelledby="notes-heading" className="material flex scroll-mt-4 flex-col gap-3 p-5 max-lg:p-4">
             <h2 id="notes-heading" className="text-card">

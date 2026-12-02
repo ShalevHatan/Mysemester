@@ -101,19 +101,18 @@ test('the course record: every cube on one screen, the exam cell, Moodle link ed
   // One list: every row says what it is.
   const list = tasks.getByRole('list', { name: 'משימות פתוחות' });
   const taggedRow = list.getByRole('listitem').filter({ hasText: items.tagged });
-  const sheetRow = list.getByRole('listitem').filter({ hasText: sheet });
   await expect(taggedRow.getByText('מטלה', { exact: true })).toBeVisible();
-  await expect(sheetRow.getByText('תרגול', { exact: true })).toBeVisible();
+  // Practice is not a task: it is not in this list, and has a log of its own.
+  await expect(list.getByText(sheet)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true }).getByRole('listitem').filter({ hasText: sheet })).toBeVisible();
 
-  // "תרגולים" leaves only the sheets; "הכול" brings the rest back.
-  await tasks.getByRole('button', { name: /^תרגולים \d+$/ }).click();
-  await expect(sheetRow).toBeVisible();
-  await expect(taggedRow).toHaveCount(0);
+  // The filters are by type: assignments and quizzes. No practice filter any more.
+  await expect(tasks.getByRole('button', { name: /^בחנים \d+$/ })).toBeVisible();
+  await expect(tasks.getByRole('button', { name: /^תרגולים/ })).toHaveCount(0);
   await tasks.getByRole('button', { name: /^מטלות \d+$/ }).click();
   await expect(taggedRow).toBeVisible();
-  await expect(sheetRow).toHaveCount(0);
   await tasks.getByRole('button', { name: /^הכול \d+$/ }).click();
-  await expect(sheetRow).toBeVisible();
+  await expect(taggedRow).toBeVisible();
 
   // Mark the next open item done, then undo.
   // The earliest open item is the "next": the tagged one, due an hour before the overdue one.

@@ -60,20 +60,20 @@ test('scenario 9: one reminder per overdue open item, stable across refresh; don
   await expect(bell(page)).toHaveAccessibleName('תזכורות: אין');
 });
 
-test('scenario 10: course and semester reports agree; the summary is 4 of 10; an empty course says so', async ({ page }) => {
+test('scenario 10: course and semester reports agree; the summary is 4 sheets done; an empty course says so', async ({ page }) => {
   await signIn(page, student);
   await page.goto('/reports');
   const report = page.getByRole('region', { name: /^דוח מסכם/ });
-  await expect(report.getByText('4 מתוך 10')).toBeVisible();
+  await expect(report.getByText('4 תרגולים שנעשו')).toBeVisible();
   const row = (name: string) => report.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
-  await expect(row(totals.a)).toContainText('1 מתוך 2');
-  await expect(row(totals.b)).toContainText('3 מתוך 8');
-  await expect(row(totals.empty)).toContainText('טרם הוזנו דפי תרגול');
+  await expect(row(totals.a)).toContainText('תרגול אחד שנעשה');
+  await expect(row(totals.b)).toContainText('3 תרגולים שנעשו');
+  await expect(row(totals.empty)).toContainText('טרם נרשמו תרגולים');
   await expect(report.getByText(/סנכרון אחרון מ/)).toBeVisible();
 
   await row(totals.b).getByRole('link', { name: totals.b }).click();
   const course = page.getByRole('region', { name: new RegExp(`^דוח קורס: ${totals.b}`) });
-  await expect(course.getByText('3 מתוך 8')).toBeVisible();
+  await expect(course.getByText('3 תרגולים שנעשו').first()).toBeVisible();
 
   // Both print in Hebrew without the app's shell.
   await page.emulateMedia({ media: 'print' });
@@ -82,10 +82,10 @@ test('scenario 10: course and semester reports agree; the summary is 4 of 10; an
   await page.emulateMedia({ media: 'screen' });
 });
 
-test('scenario 12: three open sheets and an exam in five days are both in the course report', async ({ page }) => {
+test('scenario 12: three sheets done and an exam in five days are both in the course report', async ({ page }) => {
   await signIn(page, ready);
   await page.goto(`/reports/${readiness.courseId}`);
-  await expect(page.getByText('3 דפים פתוחים, 5 ימים למועד א׳')).toBeVisible();
+  await expect(page.getByText('3 תרגולים שנעשו, 5 ימים למועד א׳')).toBeVisible();
 });
 
 test('reports and notification settings have no axe violations', async ({ page }) => {

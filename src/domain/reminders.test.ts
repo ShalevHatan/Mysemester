@@ -18,7 +18,7 @@ const item = (over: Partial<HomeItem & { target_date: string | null }>): HomeIte
   target_date: null,
   ...over,
 });
-const base: ReminderInput = { courses: [{ id: 'c1', name: 'פיזיקה' }], items: [item({})], sheets: [], states: [], settings: [] };
+const base: ReminderInput = { courses: [{ id: 'c1', name: 'פיזיקה' }], items: [item({})], states: [], settings: [] };
 
 describe('activeReminders (acceptance scenario 9)', () => {
   it('an open item past its due date makes one reminder, keyed by reason, item and date', () => {
@@ -46,20 +46,16 @@ describe('activeReminders (acceptance scenario 9)', () => {
     }
   });
 
-  it('a passed personal target (item or sheet) makes a target_passed reminder', () => {
+  it('a passed personal target makes a target_passed reminder', () => {
     const r = activeReminders(
       {
         ...base,
         items: [item({ due_at: '2026-12-20T21:59:00Z', target_date: '2026-12-01' })],
-        sheets: [{ id: 's1', course_id: 'c1', label: 'דף 2', done_at: null, target_date: '2026-11-30' }, { id: 's2', course_id: 'c1', label: 'דף 3', done_at: null, target_date: '2026-12-02' }],
       },
       NOW,
     );
-    expect(r.map((x) => [x.reason, x.itemId, x.key])).toEqual([
-      ['target_passed', 's1', 'target_passed:s1:2026-11-30'],
-      ['target_passed', 'i1', 'target_passed:i1:2026-12-01'],
-    ]);
-    expect(r[0].text).toBe('היעד האישי לדף 2 עבר');
+    expect(r.map((x) => [x.reason, x.itemId, x.key])).toEqual([['target_passed', 'i1', 'target_passed:i1:2026-12-01']]);
+    expect(r[0].text).toBe('היעד האישי לתרגיל 3 עבר');
   });
 
   it('a snoozed reminder waits until tomorrow, then returns with a new delivery key', () => {

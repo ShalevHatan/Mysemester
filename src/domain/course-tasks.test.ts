@@ -17,31 +17,22 @@ const item = (id: string, due: string, over: Partial<HomeItem> = {}): HomeItem =
   is_manual_date: false,
   ...over,
 });
-const sheet = (id: string, done = false) => ({ id, label: id, done_at: done ? '2026-12-01T08:00:00Z' : null });
-
 describe('courseTasks', () => {
-  it('lists open assignments and quizzes by due date, then open sheets in their own order', () => {
+  it('lists open assignments and quizzes by due date', () => {
     const { open } = courseTasks(
       [item('late', '2026-12-10T10:00:00Z'), item('quiz', '2026-12-05T10:00:00Z', { kind: 'quiz_close' }), item('early', '2026-12-03T10:00:00Z')],
-      [sheet('s2'), sheet('s1')],
       NOW,
     );
     expect(open.map((r) => [r.type, r.id])).toEqual([
       ['assignment', 'early'],
       ['quiz', 'quiz'],
       ['assignment', 'late'],
-      ['sheet', 's2'],
-      ['sheet', 's1'],
     ]);
   });
 
-  it('gives each item row the status shown to the student', () => {
-    const { open } = courseTasks(
-      [item('over', '2026-12-01T10:00:00Z'), item('working', '2026-12-09T10:00:00Z', { status: 'in_progress' })],
-      [],
-      NOW,
-    );
-    expect(open.map((r) => (r.type === 'sheet' ? null : r.status))).toEqual(['עבר המועד, לא סומנה', 'בעבודה']);
+  it('gives each row the status shown to the student', () => {
+    const { open } = courseTasks([item('over', '2026-12-01T10:00:00Z'), item('working', '2026-12-09T10:00:00Z', { status: 'in_progress' })], NOW);
+    expect(open.map((r) => r.status)).toEqual(['עבר המועד, לא סומנה', 'בעבודה']);
   });
 
   it('keeps quiz openings, removed items and pre-connection items out of the open list', () => {
@@ -52,37 +43,30 @@ describe('courseTasks', () => {
         item('before', '2026-11-01T10:00:00Z', { pre_connection: true }),
         item('real', '2026-12-05T10:00:00Z'),
       ],
-      [],
       NOW,
     );
     expect(open.map((r) => r.id)).toEqual(['real']);
-    expect(counts).toEqual({ all: 1, assignments: 1, sheets: 0 });
+    expect(counts).toEqual({ all: 1, assignments: 1, quizzes: 0 });
   });
 
-  it('puts done items and closed sheets under done, items first', () => {
+  it('puts done items under done', () => {
     const { open, done } = courseTasks(
       [item('a', '2026-12-05T10:00:00Z', { status: 'done' }), item('b', '2026-12-04T10:00:00Z', { status: 'not_relevant' }), item('c', '2026-12-06T10:00:00Z')],
-      [sheet('closed', true), sheet('openSheet')],
       NOW,
     );
-    expect(open.map((r) => r.id)).toEqual(['c', 'openSheet']);
-    expect(done.map((r) => [r.type, r.id])).toEqual([
-      ['assignment', 'b'],
-      ['assignment', 'a'],
-      ['sheet', 'closed'],
-    ]);
+    expect(open.map((r) => r.id)).toEqual(['c']);
+    expect(done.map((r) => r.id)).toEqual(['b', 'a']);
   });
 
-  it('counts the open rows: quizzes with the assignments, sheets apart', () => {
+  it('counts the open rows: assignments and quizzes apart', () => {
     const { counts } = courseTasks(
       [item('a', '2026-12-05T10:00:00Z'), item('q', '2026-12-05T11:00:00Z', { kind: 'quiz_close' }), item('d', '2026-12-05T10:00:00Z', { status: 'done' })],
-      [sheet('s1'), sheet('s2'), sheet('s3', true)],
       NOW,
     );
-    expect(counts).toEqual({ all: 4, assignments: 2, sheets: 2 });
+    expect(counts).toEqual({ all: 2, assignments: 1, quizzes: 1 });
   });
 
   it('is empty for a course with nothing', () => {
-    expect(courseTasks([], [], NOW)).toEqual({ open: [], done: [], counts: { all: 0, assignments: 0, sheets: 0 } });
+    expect(courseTasks([], NOW)).toEqual({ open: [], done: [], counts: { all: 0, assignments: 0, quizzes: 0 } });
   });
 });

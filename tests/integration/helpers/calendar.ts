@@ -22,7 +22,7 @@ export type SeededCalendar = {
 
 /**
  * For a student with a Moodle source (seed it first): an open assignment due next Thursday at
- * 23:59 and an open practice sheet, both in their first course.
+ * 23:59 and a practice sheet that was done, both in their first course.
  */
 export async function seedCalendar(userId: string, now: Date = new Date()): Promise<SeededCalendar> {
   const db = admin();

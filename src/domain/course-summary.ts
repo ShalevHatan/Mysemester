@@ -2,11 +2,12 @@ import { isDone, type HomeItem } from './assignment-status';
 import { courseState, nextDue, type CourseState } from './course-state';
 import { daysBetween, jerusalemDay } from './jerusalem-day';
 import { normalizeCourseName } from './course-name';
+import { practiceLog } from './practice-log';
 
 export type SummaryInput = {
   courses: { id: string; name: string; code: string | null; color: string; moodle_url: string | null }[];
   items: (HomeItem & { course_id: string })[];
-  sheets: { id: string; course_id: string; label: string; topic?: string | null; done_at: string | null; available_from: string }[];
+  sheets: { id: string; course_id: string; label: string; topic?: string | null; done_at: string | null }[];
   exams: { id: string; course_id: string; kind: string; moed: number | null; starts_at: string; location: string | null }[];
 };
 
@@ -19,8 +20,9 @@ export type CourseSummary = {
   state: CourseState;
   next: { id: string; title: string; dueAt: string; overdue: boolean } | null;
   openCount: number;
-  sheetsDone: number;
-  sheetsTotal: number;
+  /** How many practice sheets were done, and the last one. */
+  practiceCount: number;
+  lastPractice: { label: string; topic: string | null; doneAt: string } | null;
   /** The next exam from today on, with whole Jerusalem days until it (0 = today). */
   exam: { id: string; label: string; startsAt: string; location: string | null; days: number } | null;
   examThisMonth: boolean;
@@ -41,12 +43,12 @@ export function daysUntilText(days: number): string {
   return `בעוד ${days} ימים`;
 }
 
-/** One row per course: state, next due item, open items, sheets closed of entered, and the next exam. */
+/** One row per course: state, next due item, open items, the practice done, and the next exam. */
 export function courseSummaries(input: SummaryInput, now: number): CourseSummary[] {
   const today = jerusalemDay(new Date(now));
   return input.courses.map((c) => {
     const items = input.items.filter((i) => i.course_id === c.id);
-    const sheets = input.sheets.filter((s) => s.course_id === c.id);
+    const log = practiceLog(input.sheets.filter((s) => s.course_id === c.id));
     const next = nextDue(items);
     const open = items.filter((i) => !isDone(i) && !i.removed_at && !i.pre_connection && i.kind !== 'quiz_open');
     const upcoming = input.exams
@@ -59,11 +61,11 @@ export function courseSummaries(input: SummaryInput, now: number): CourseSummary
       code: c.code,
       color: c.color,
       moodleUrl: c.moodle_url,
-      state: courseState({ items, sheets, now }),
+      state: courseState({ items, now }),
       next: next ? { id: next.id, title: next.title, dueAt: next.due_at, overdue: Date.parse(next.due_at) < now } : null,
       openCount: open.length,
-      sheetsDone: sheets.filter((s) => s.done_at !== null).length,
-      sheetsTotal: sheets.length,
+      practiceCount: log.length,
+      lastPractice: log[0] ? { label: log[0].label, topic: log[0].topic ?? null, doneAt: log[0].done_at } : null,
       exam: upcoming
         ? { id: upcoming.id, label: examLabel(upcoming), startsAt: upcoming.starts_at, location: upcoming.location, days: examDays! }
         : null,
@@ -75,10 +77,10 @@ export function courseSummaries(input: SummaryInput, now: number): CourseSummary
 export type SortKey = 'name' | 'state' | 'next' | 'open' | 'sheets' | 'exam';
 export type SortDir = 'ascending' | 'descending';
 
-const STATE_RANK: Record<CourseState, number> = { 'דורש תשומת לב': 0, 'מאחור בתרגולים': 1, בקצב: 2 };
+const STATE_RANK: Record<CourseState, number> = { 'דורש תשומת לב': 0, בקצב: 1 };
 const LAST = Number.POSITIVE_INFINITY;
 
-/** Sorts a copy; empty values (no next item, no exam, no sheets) always go last. */
+/** Sorts a copy; empty values (no next item, no exam, no practice) always go last. */
 export function sortSummaries(rows: CourseSummary[], key: SortKey, dir: SortDir): CourseSummary[] {
   const value = (r: CourseSummary): number | string => {
     switch (key) {
@@ -91,7 +93,7 @@ export function sortSummaries(rows: CourseSummary[], key: SortKey, dir: SortDir)
       case 'open':
         return r.openCount;
       case 'sheets':
-        return r.sheetsTotal === 0 ? LAST : r.sheetsDone / r.sheetsTotal;
+        return r.lastPractice ? Date.parse(r.lastPractice.doneAt) : LAST;
       case 'exam':
         return r.exam ? r.exam.days : LAST;
     }

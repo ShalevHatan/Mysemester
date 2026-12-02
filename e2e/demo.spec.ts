@@ -22,7 +22,7 @@ test('the demo opens a made-up semester without signing in, marked as a demo, wi
   await expect(page.getByRole('region', { name: /מבחנים קרובים/ })).toContainText('מערכות הפעלה');
 
   await page.goto('/reports');
-  await expect(page.getByRole('region', { name: /^דוח מסכם/ })).toContainText('3 מתוך 8');
+  await expect(page.getByRole('region', { name: /^דוח מסכם/ })).toContainText('4 תרגולים שנעשו');
 });
 
 test('the demo button shows it is working while the account is made, without changing size', async ({ page }) => {

@@ -66,8 +66,8 @@ async function CourseReportView({ params }: { params: Params }) {
             <dd className="tabular-nums">{r.byStatus.done}</dd>
           </div>
           <div className="flex flex-col gap-1">
-            <dt className="text-sm text-text-muted">דפי תרגול שנסגרו</dt>
-            <dd className="tabular-nums">{practiceText(r.sheetsDone, r.sheetsTotal)}</dd>
+            <dt className="text-sm text-text-muted">תרגולים שנעשו</dt>
+            <dd className="tabular-nums">{practiceText(r.sheetsDone)}</dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-sm text-text-muted">שעות למידה שתוכננו</dt>

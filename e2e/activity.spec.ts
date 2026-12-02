@@ -11,13 +11,12 @@ test.describe.configure({ mode: 'serial' });
 let student: TestUser;
 let items: SeededHomeItems;
 let courseName: string;
-let sheet: string;
 
 test.beforeAll(async () => {
   student = await createTestUser('e2e-activity');
   await seedMoodleSource(student.id);
   items = await seedHomeItems(student.id);
-  ({ courseName, sheet } = await seedCalendar(student.id));
+  ({ courseName } = await seedCalendar(student.id));
 });
 
 test.afterAll(async () => {
@@ -62,27 +61,28 @@ test('"רשום הערה" lands in the notes cube with its field focused; a note
 
 test('the activity cube records the student\'s and the sync\'s events, newest first', async ({ page }) => {
   await signIn(page);
-  // A status change and a closed sheet, by the student.
+  // A status change and a recorded practice sheet, by the student.
   await page.getByRole('button', { name: new RegExp(`^לא התחלתי, אפשרויות עבור ${items.overdue}$`) }).click();
   await page.getByRole('button', { name: 'בעבודה' }).click();
   await expect(page.locator('[data-tasks-card][data-pending]')).toHaveCount(0);
 
   await openRecord(page);
-  await page.getByRole('checkbox', { name: `סגור: ${sheet}` }).click();
-  // A closed sheet leaves the open list and waits under "הושלמו".
-  const tasks = page.getByRole('region', { name: 'משימות', exact: true });
-  await expect(tasks.getByRole('list', { name: 'משימות פתוחות' }).getByRole('checkbox', { name: `סגור: ${sheet}` })).toHaveCount(0);
-  await tasks.getByText(/^הושלמו \(\d+\)$/).click();
-  await expect(page.getByRole('checkbox', { name: `סגור: ${sheet}` })).toHaveAttribute('aria-checked', 'true');
+  const sheet = `תרגול ${Date.now() % 100000}`;
+  const practice = page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true });
+  await practice.getByLabel('שם התרגול').fill(sheet);
+  await practice.getByLabel('נושא').fill('רקורסיה');
+  await practice.getByRole('button', { name: 'הוסף', exact: true }).click();
+  // It joins the log of practice done, with its topic.
+  await expect(practice.getByRole('list', { name: 'תרגולים שנעשו' }).getByRole('listitem').filter({ hasText: sheet })).toContainText('רקורסיה');
 
   const log = page.getByRole('region', { name: 'פעילות', exact: true });
-  await expect(log.getByText(`דף תרגול נסגר: ${sheet}`)).toBeVisible();
+  await expect(log.getByText(`תרגול נרשם: ${sheet}`)).toBeVisible();
   await expect(log.getByText(`${items.overdue}: בעבודה`)).toBeVisible();
   // Items the sync added are attributed to it.
   await expect(log.getByRole('listitem').filter({ hasText: 'נוספה מ־Moodle' }).first()).toContainText('מהסנכרון');
   // Newest first: the sheet (last action) is above the status change.
   const texts = await log.getByRole('listitem').allInnerTexts();
-  expect(texts.findIndex((t) => t.includes(`דף תרגול נסגר: ${sheet}`))).toBeLessThan(texts.findIndex((t) => t.includes(`${items.overdue}: בעבודה`)));
+  expect(texts.findIndex((t) => t.includes(`תרגול נרשם: ${sheet}`))).toBeLessThan(texts.findIndex((t) => t.includes(`${items.overdue}: בעבודה`)));
 });
 
 test('/activity lists events across courses with their course', async ({ page }) => {

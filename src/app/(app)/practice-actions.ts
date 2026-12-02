@@ -20,7 +20,10 @@ async function done(userId: string, op: string, error: unknown): Promise<Result>
   return { error: false };
 }
 
-/** Adds a practice sheet, with an optional topic, to one of the student's courses (RLS and the FK keep it to their own). */
+/**
+ * Records practice that was done: a name and an optional topic, in one of the student's courses
+ * (RLS and the FK keep it to their own). The database stamps it as done now.
+ */
 export async function addSheet(courseId: string, label: string, clientRequestId: string, topic?: string | null): Promise<Result> {
   const claims = await requireUser();
   const clean = typeof label === 'string' ? label.trim() : '';
@@ -35,32 +38,10 @@ export async function addSheet(courseId: string, label: string, clientRequestId:
   return done(claims.sub, 'add', error);
 }
 
-/** Marks a sheet closed (now) or open again. */
-export async function toggleSheet(id: string, isDone: boolean): Promise<Result> {
-  const claims = await requireUser();
-  if (!isUuid(id) || typeof isDone !== 'boolean') return { error: true };
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('practice_sheets')
-    .update({ done_at: isDone ? new Date().toISOString() : null })
-    .eq('id', id)
-    .select('id');
-  return done(claims.sub, 'toggle', error ?? (data?.length ? null : 'not_found'));
-}
-
 export async function deleteSheet(id: string): Promise<Result> {
   const claims = await requireUser();
   if (!isUuid(id)) return { error: true };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from('practice_sheets').delete().eq('id', id);
   return done(claims.sub, 'delete', error);
-}
-
-/** Sets or clears a sheet's personal target day (YYYY-MM-DD, Jerusalem). */
-export async function setSheetTarget(id: string, day: string | null): Promise<Result> {
-  const claims = await requireUser();
-  if (!isUuid(id) || (day !== null && !(typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))) return { error: true };
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from('practice_sheets').update({ target_date: day }).eq('id', id).select('id');
-  return done(claims.sub, 'target', error ?? (data?.length ? null : 'not_found'));
 }

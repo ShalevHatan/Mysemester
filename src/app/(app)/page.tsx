@@ -16,6 +16,7 @@ import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { courseState, nextDue } from '@/domain/course-state';
 import { formatDue } from '@/domain/format-due';
 import { daysBetween, jerusalemDay, weekStart } from '@/domain/jerusalem-day';
+import { practiceLog } from '@/domain/practice-log';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
@@ -133,9 +134,9 @@ async function Home() {
       name: course.name,
       code: course.code,
       color: course.color,
-      state: courseState({ items: courseItems, sheets: courseSheets, now }),
+      state: courseState({ items: courseItems, now }),
       next: next ? { title: next.title, due: formatDue(next.due_at), overdue: Date.parse(next.due_at) < now } : null,
-      sheets: courseSheets.map((s) => ({ id: s.id, label: s.label, topic: s.topic, done: s.done_at !== null })),
+      sheets: practiceLog(courseSheets).map((s) => ({ id: s.id, label: s.label, topic: s.topic, doneAt: s.done_at })),
       examThisMonth: (exams.data ?? []).some((e) => {
         if (e.course_id !== course.id) return false;
         const d = daysBetween(today, jerusalemDay(e.starts_at));

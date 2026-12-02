@@ -260,90 +260,45 @@ test('the state chips and the exam toggle combine, and a chip press keeps the UR
   await expect(chip).toBeFocused();
 });
 
-test('a course without sheets offers to add one, and a deleted sheet comes back with "בטל"', async ({ page }) => {
+test('the last practice sheet shows per course; one is recorded with a topic, and a deleted one comes back with "בטל"', async ({ page }) => {
   await signIn(page, student);
-  // No empty 0/0 bars.
-  await expect(courses(page).getByRole('button', { name: /^0\/0/ })).toHaveCount(0);
+  await expect(courses(page).getByRole('columnheader', { name: 'דף תרגול אחרון' })).toBeVisible();
   const add = courses(page).getByRole('button', { name: /^הוסף דף תרגול ב/ }).first();
   const course = (await add.getAttribute('aria-label'))!.slice('הוסף דף תרגול ב'.length);
-  const label = `דף ${Date.now() % 1000}`;
-  const dialog = page.getByRole('dialog', { name: `דפי תרגול · ${course}` });
-  const progress = courses(page).getByRole('button', { name: `0/1, סגרת 0 מתוך 1 דפים ב${course}` });
+  const label = `תרגול ${Date.now() % 1000}`;
+  const dialog = page.getByRole('dialog', { name: `מעקב תרגולים שנעשו · ${course}` });
+  const last = courses(page).getByRole('button', { name: `דף תרגול אחרון ב${course}: ${label}` });
 
   await add.click();
-  await dialog.getByLabel('שם הדף').fill(label);
+  await dialog.getByLabel('שם התרגול').fill(label);
+  await dialog.getByLabel('נושא').fill('גבולות');
   await dialog.getByRole('button', { name: 'הוסף', exact: true }).click();
-  await expect(dialog.getByRole('checkbox', { name: `סגור: ${label}` })).toBeVisible();
+  await expect(dialog.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
+  // The column now names it, with its topic.
+  await expect(last).toContainText(label);
+  await expect(last).toContainText('גבולות');
 
   await dialog.getByRole('button', { name: `מחק ${label}` }).click();
   await expect(dialog.getByText(label, { exact: true })).toHaveCount(0);
   // The removed row took focus with it; it lands on the name field, still inside the popover.
-  await expect(dialog.getByLabel('שם הדף')).toBeFocused();
+  await expect(dialog.getByLabel('שם התרגול')).toBeFocused();
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'דף התרגול נמחק' });
   await expect(toast).toBeVisible();
   await toast.getByRole('button', { name: 'בטל' }).click();
-  await expect(progress).toBeVisible();
+  await expect(last).toBeVisible();
 
   // Undo kept the very same sheet: it is still there after a reload.
   await page.reload();
-  await expect(progress).toBeVisible();
+  await expect(last).toBeVisible();
 
   // Without "בטל", the delete is sent once the toast closes.
-  await progress.click();
+  await last.click();
   const action = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
   await dialog.getByRole('button', { name: `מחק ${label}` }).click();
   await expect(toast).toBeHidden({ timeout: 10_000 });
   await action;
   await page.reload();
   await expect(courses(page).getByRole('button', { name: `הוסף דף תרגול ב${course}` })).toBeVisible();
-});
-
-test('"+ מטלה": add an assignment with a topic, edit it, a double save adds one row, and delete it', async ({ page }) => {
-  await signIn(page, student);
-  const opener = page.getByRole('button', { name: '+ מטלה' });
-  await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'הוספת מטלה' });
-  await expect(dialog).toBeVisible();
-  // A shortcut for assignments only: quizzes arrive from the sync.
-  await expect(dialog.getByRole('radio')).toHaveCount(0);
-
-  // Field errors, in place, and focus on the first one.
-  await dialog.getByRole('button', { name: 'שמור' }).click();
-  await expect(dialog.getByText('צריך שם')).toBeVisible();
-  await expect(dialog.getByText('בחר תאריך')).toBeVisible();
-  await expect(dialog.getByLabel('שם')).toBeFocused();
-
-  const title = `ידני ${Date.now()}`;
-  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + 86_400_000));
-  await dialog.getByLabel('שם').fill(title);
-  await dialog.getByLabel('קורס').selectOption({ index: 1 });
-  await dialog.getByLabel('נושא (לא חובה)').fill('רקורסיה');
-  await dialog.getByLabel('תאריך').fill(tomorrow);
-  await dialog.getByRole('button', { name: 'שמור' }).dblclick();
-  await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'המטלה נוספה' })).toBeVisible();
-  await expect(opener).toBeFocused();
-
-  const row = card(page).getByRole('listitem').filter({ hasText: title });
-  await expect(row).toHaveCount(1);
-  await expect(row).toContainText('מועד ידני');
-  await expect(row).toContainText('רקורסיה');
-  await page.reload();
-  await expect(card(page).getByRole('listitem').filter({ hasText: title })).toHaveCount(1);
-
-  await page.getByRole('button', { name: new RegExp(`^לא התחלתי, אפשרויות עבור ${title}$`) }).click();
-  await page.getByRole('button', { name: 'ערוך' }).click();
-  const edit = page.getByRole('dialog', { name: 'עריכת פריט' });
-  await expect(edit.getByLabel('שם')).toHaveValue(title);
-  await expect(edit.getByLabel('נושא (לא חובה)')).toHaveValue('רקורסיה');
-  await edit.getByLabel('שם').fill(`${title} ב`);
-  await edit.getByRole('button', { name: 'שמור' }).click();
-  await expect(card(page).getByText(`${title} ב`, { exact: true })).toBeVisible();
-
-  await page.getByRole('button', { name: new RegExp(`^לא התחלתי, אפשרויות עבור ${title} ב$`) }).click();
-  await page.getByRole('button', { name: 'ערוך' }).click();
-  await page.getByRole('dialog', { name: 'עריכת פריט' }).getByRole('button', { name: 'מחק' }).click();
-  await expect(card(page).getByText(`${title} ב`, { exact: true })).toHaveCount(0);
 });
 
 test('"+ תרגול": add a practice sheet with a course and a topic, and a double save adds one sheet', async ({ page }) => {
@@ -370,7 +325,7 @@ test('"+ תרגול": add a practice sheet with a course and a topic, and a doub
 
   await page.goto('/courses');
   await page.getByRole('link', { name: course, exact: true }).first().click();
-  const panel = page.getByRole('region', { name: 'משימות', exact: true });
+  const panel = page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true });
   await expect(panel.getByText(label, { exact: true })).toHaveCount(1);
   await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
 });

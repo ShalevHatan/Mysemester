@@ -17,8 +17,7 @@ const item = (over: Partial<HomeItem>): HomeItem & { course_id: string } => ({
   removed_at: null,
   ...over,
 });
-const sheets = (done: number, total: number) =>
-  Array.from({ length: total }, (_, i) => ({ id: `s${i}`, done_at: i < done ? '2026-11-30T10:00:00Z' : null }));
+const sheets = (done: number) => Array.from({ length: done }, (_, i) => ({ id: `s${i}`, done_at: '2026-11-30T10:00:00Z' }));
 const input = (over: Partial<ReportInput>): ReportInput => ({
   course: { id: 'c', name: 'קורס', code: null },
   items: [],
@@ -39,41 +38,41 @@ describe('courseReport', () => {
           item({ status: 'not_relevant' }),
           item({ kind: 'quiz_open' }),
         ],
-        sheets: sheets(1, 2),
+        sheets: sheets(2),
         allocations: [{ duration_minutes: 90 }, { duration_minutes: 30 }],
       }),
       NOW,
     );
     expect(r.byStatus).toEqual({ not_started: 1, in_progress: 1, done: 1, not_relevant: 1 });
     expect(r.overdueOpen.map((o) => o.title)).toEqual(['מאחרת']);
-    expect(r).toMatchObject({ sheetsDone: 1, sheetsTotal: 2, sheetsOpen: 1, plannedMinutes: 120 });
+    expect(r).toMatchObject({ sheetsDone: 2, plannedMinutes: 120 });
     expect(r.nextDeadline?.title).toBe('הבאה');
   });
 
-  it('scenario 12: three open sheets and an exam in five days', () => {
-    const r = courseReport(input({ sheets: sheets(0, 3), exams: [{ kind: 'moed_a', moed: 1, starts_at: '2026-12-07T07:00:00Z' }] }), NOW);
-    expect(r.examLine).toBe('3 דפים פתוחים, 5 ימים למועד א׳');
+  it('scenario 12: three sheets done and an exam in five days', () => {
+    const r = courseReport(input({ sheets: sheets(3), exams: [{ kind: 'moed_a', moed: 1, starts_at: '2026-12-07T07:00:00Z' }] }), NOW);
+    expect(r.examLine).toBe('3 תרגולים שנעשו, 5 ימים למועד א׳');
   });
 
   it('says "היום" on exam day and names a missing exam', () => {
-    expect(examLineText(1, { label: 'מועד א׳', days: 0 })).toBe('דף אחד פתוח, מועד א׳ היום');
-    expect(examLineText(2, null)).toBe('2 דפים פתוחים, אין מועד מבחן קרוב ידוע');
-    expect(examLineText(0, null, 0)).toBe('טרם הוזנו דפי תרגול, אין מועד מבחן קרוב ידוע');
-    expect(examLineText(0, { label: 'מועד א׳', days: 3 }, 4)).toBe('אין דפים פתוחים, 3 ימים למועד א׳');
+    expect(examLineText(1, { label: 'מועד א׳', days: 0 })).toBe('תרגול אחד שנעשה, מועד א׳ היום');
+    expect(examLineText(2, null)).toBe('2 תרגולים שנעשו, אין מועד מבחן קרוב ידוע');
+    expect(examLineText(0, null)).toBe('טרם נרשמו תרגולים, אין מועד מבחן קרוב ידוע');
+    expect(examLineText(0, { label: 'מועד א׳', days: 1 })).toBe('טרם נרשמו תרגולים, יום אחד למועד א׳');
   });
 });
 
 describe('termTotals (scenario 10)', () => {
-  it('1 of 2 and 3 of 8 make 4 of 10; an empty course adds nothing', () => {
+  it('1 and 3 make 4; an empty course adds nothing', () => {
     const reports = [
-      courseReport(input({ course: { id: 'a', name: 'א', code: null }, sheets: sheets(1, 2) }), NOW),
-      courseReport(input({ course: { id: 'b', name: 'ב', code: null }, sheets: sheets(3, 8) }), NOW),
+      courseReport(input({ course: { id: 'a', name: 'א', code: null }, sheets: sheets(1) }), NOW),
+      courseReport(input({ course: { id: 'b', name: 'ב', code: null }, sheets: sheets(3) }), NOW),
       courseReport(input({ course: { id: 'e', name: 'ריק', code: null } }), NOW),
     ];
-    expect(termTotals(reports).practice).toBe('4 מתוך 10');
+    expect(termTotals(reports).practice).toBe('4 תרגולים שנעשו');
   });
 
-  it('with no sheets at all: "טרם הוזנו דפי תרגול"', () => {
-    expect(termTotals([courseReport(input({}), NOW)]).practice).toBe('טרם הוזנו דפי תרגול');
+  it('with no sheets at all: "טרם נרשמו תרגולים"', () => {
+    expect(termTotals([courseReport(input({}), NOW)]).practice).toBe('טרם נרשמו תרגולים');
   });
 });
