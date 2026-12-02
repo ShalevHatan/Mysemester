@@ -231,9 +231,10 @@ body {
   transition-delay: var(--enter-delay, 0ms);
 }
 
+/* 0.01, not 0, for the same reason as .welcome-enter below: every area of the home enters this way. */
 @starting-style {
   .home-enter {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(6px);
   }
 }
@@ -249,9 +250,14 @@ body {
     transform var(--dur-sheet) var(--ease-out);
 }
 
+/*
+ * Not opacity 0: the card holds the whole page, Chrome does not count a paint at opacity 0 as the
+ * first contentful paint, and the fade then runs on the compositor with no further paint. From
+ * exactly 0 the page would report no FCP or LCP at all. 0.01 looks the same and is painted.
+ */
 @starting-style {
   .welcome-enter {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(10px);
   }
 }

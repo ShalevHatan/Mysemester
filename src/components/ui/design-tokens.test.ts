@@ -70,6 +70,18 @@ describe('design tokens', () => {
     for (const name of ['.welcome-enter', '.lift', '.nudge']) expect(reduced).toContain(name);
   });
 
+  // The card holds the whole page. Chrome does not count a paint at opacity 0 as the first
+  // contentful paint, and the fade that follows runs on the compositor without another paint, so
+  // a start at exactly 0 leaves the page with no FCP or LCP at all (Lighthouse: NO_FCP).
+  it('never starts a whole-page entry fully transparent, so its first frame counts as a paint', () => {
+    for (const name of ['welcome-enter', 'home-enter']) {
+      const from = css.match(new RegExp(`@starting-style\\s*\\{\\s*\\.${name}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+      const opacity = Number(from.match(/opacity:\s*([\d.]+)/)?.[1]);
+      expect(opacity, name).toBeGreaterThan(0);
+      expect(opacity, name).toBeLessThanOrEqual(0.05);
+    }
+  });
+
   it('keeps keyframes for the one thing that turns without end: the spinner of a pending button', () => {
     const names = [...css.matchAll(/@keyframes\s+([a-z-]+)/g)].map((m) => m[1]);
     expect(names).toEqual(['ui-spin']);
