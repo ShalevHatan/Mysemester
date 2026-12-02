@@ -59,11 +59,11 @@ export function PageHeader({
 }: {
   termLabel: string | null;
   counts?: WeekCounts | null;
-  /** The page's primary action ("+ פריט חדש"), on the inline end. */
+  /** The page's quick actions ("+ תרגול", "+ מטלה"), on the inline end. */
   action?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+    <header className="material-heavy flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-[22px] px-5 py-4 max-lg:px-4">
       <div className="flex flex-col gap-1">
         {termLabel ? (
           <p className="text-sm font-medium text-text-muted">

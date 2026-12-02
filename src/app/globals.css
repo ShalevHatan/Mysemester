@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /*
- * Design language (stage 4a plan, "שפת העיצוב"): Apple-style translucent materials over a soft
- * blue-teal gradient, Emil Kowalski motion rules. Only transform and opacity are ever animated,
+ * Design language (stage 4a plan, "שפת העיצוב", glass pass of 2.12.2026): a soft mint-blue-violet
+ * canvas; strong glass on the frame (sidebar, top bar, page header, quick actions) and nearly
+ * opaque cards wherever text is read. Emil Kowalski motion rules. Only transform and opacity are ever animated,
  * always with transitions on named properties (a unit test rejects the catch-all keyword).
  */
 
@@ -18,7 +19,16 @@
 :root {
   --background: #ffffff;
   --foreground: #10232b;
-  --app-gradient: linear-gradient(160deg, #e8f1fb 0%, #e6f4f4 55%, #e3f2ee 100%);
+  /*
+   * Three tints (mint, blue, violet) over a base that runs between lighter shades of the same
+   * hues. The tints' peaks are the darkest points of the canvas, and a unit test keeps muted,
+   * danger, warning and accent text at 4.5:1 or more on every color named here.
+   */
+  --app-gradient:
+    radial-gradient(52rem 42rem at 0% 0%, #bfe8da 0%, transparent 72%),
+    radial-gradient(54rem 46rem at 100% 100%, #cbe1f6 0%, transparent 72%),
+    radial-gradient(42rem 38rem at 100% 0%, #dedaf9 0%, transparent 68%),
+    linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -92,28 +102,34 @@ body {
   outline: none;
 }
 
-/* Card material. Use the bare class: the transparency and contrast fallbacks below match `.material`. */
+/*
+ * Reading material (cards): nearly opaque, so text contrast is that of white.
+ * Use the bare class: the transparency and contrast fallbacks below match `.material`.
+ */
 @utility material {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
   box-shadow:
-    0 1px 2px rgba(16, 40, 48, 0.06),
-    0 8px 24px rgba(16, 40, 48, 0.06);
+    0 1px 2px rgba(16, 40, 48, 0.05),
+    0 8px 24px rgba(16, 60, 80, 0.1);
 }
 
-/* Sidebar material: thinner fill, heavier blur. */
+/* Frame material (sidebar, top bar, page header): strong glass, a thin fill under a heavy blur. */
 @utility material-heavy {
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(16, 60, 80, 0.14);
 }
 
 @layer components {
-  /* The app canvas: a fixed, subtle blue-teal gradient. */
+  /* The app canvas: fixed, so the glass of the frame has color to refract while the page scrolls. */
   .app-canvas {
     background: var(--app-gradient);
     background-attachment: fixed;

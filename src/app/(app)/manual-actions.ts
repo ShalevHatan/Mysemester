@@ -23,13 +23,14 @@ export async function createManualItem(input: ManualItemInput, clientRequestId: 
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
   if (!isUuid(clientRequestId)) return fail(claims.sub, 'create', 'request_id');
   const supabase = await createSupabaseServerClient();
-  const { kind, title, courseId, dueAt } = parsed.value;
+  const { kind, title, courseId, dueAt, topic } = parsed.value;
   const { error } = await supabase.rpc('create_manual_item', {
     p_course_id: courseId,
     p_kind: kind,
     p_title: title,
     p_due_at: dueAt,
     p_client_request_id: clientRequestId,
+    ...(topic ? { p_topic: topic } : {}),
   });
   if (error) return fail(claims.sub, 'create', 'db');
   revalidatePath('/');
@@ -43,13 +44,14 @@ export async function updateManualItem(id: string, input: ManualItemInput): Prom
   const parsed = parseManualItem(input);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
   const supabase = await createSupabaseServerClient();
-  const { kind, title, courseId, dueAt } = parsed.value;
+  const { kind, title, courseId, dueAt, topic } = parsed.value;
   const { error } = await supabase.rpc('update_manual_item', {
     p_id: id,
     p_course_id: courseId,
     p_kind: kind,
     p_title: title,
     p_due_at: dueAt,
+    ...(topic ? { p_topic: topic } : {}),
   });
   if (error) return fail(claims.sub, 'update', 'db');
   revalidatePath('/');

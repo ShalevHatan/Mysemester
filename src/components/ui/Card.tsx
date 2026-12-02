@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 
 export type CardProps = {
   title: ReactNode;
-  /** An optional control on the header's inline end (e.g. "+ פריט חדש"). */
+  /** An optional control on the header's inline end (e.g. "+ מטלה"). */
   action?: ReactNode;
   /** Defaults to a generated id; pass one to move focus to the heading. */
   headingId?: string;

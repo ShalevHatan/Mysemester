@@ -24,7 +24,7 @@ export async function loadCourseSummaryInput(
     byCourse(
       supabase
         .from('practice_sheets')
-        .select('id, course_id, label, done_at, available_from, sort, created_at, target_date')
+        .select('id, course_id, label, topic, done_at, available_from, sort, created_at, target_date')
         .order('sort', { ascending: true })
         .order('created_at', { ascending: true }),
     ),

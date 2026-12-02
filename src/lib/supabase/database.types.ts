@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"assignments": {
                   Row: {
-                    "client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"due_at": string,"due_changed_at": string | null,"est_remaining_minutes": number | null,"first_seen_at": string,"id": string,"is_manual_date": boolean,"kind": string,"missing_since": string | null,"moodle_url": string | null,"pre_connection": boolean,"previous_due_at": string | null,"removed_at": string | null,"seen_at": string | null,"source": string,"source_uid": string | null,"status": string,"target_date": string | null,"title": string,"updated_at": string,"user_id": string,"weight": number | null
+                    "client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"due_at": string,"due_changed_at": string | null,"est_remaining_minutes": number | null,"first_seen_at": string,"id": string,"is_manual_date": boolean,"kind": string,"missing_since": string | null,"moodle_url": string | null,"pre_connection": boolean,"previous_due_at": string | null,"removed_at": string | null,"seen_at": string | null,"source": string,"source_uid": string | null,"status": string,"target_date": string | null,"title": string,"topic": string | null,"updated_at": string,"user_id": string,"weight": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"due_at": string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind": string,"missing_since"?: string | null,"moodle_url"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source": string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title": string,"updated_at"?: string,"user_id": string,"weight"?: number | null
+                    "client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"due_at": string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind": string,"missing_since"?: string | null,"moodle_url"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source": string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title": string,"topic"?: string | null,"updated_at"?: string,"user_id": string,"weight"?: number | null
                   }
                   Update: {
-                    "client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"due_at"?: string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind"?: string,"missing_since"?: string | null,"moodle_url"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source"?: string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string,"weight"?: number | null
+                    "client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"due_at"?: string,"due_changed_at"?: string | null,"est_remaining_minutes"?: number | null,"first_seen_at"?: string,"id"?: string,"is_manual_date"?: boolean,"kind"?: string,"missing_since"?: string | null,"moodle_url"?: string | null,"pre_connection"?: boolean,"previous_due_at"?: string | null,"removed_at"?: string | null,"seen_at"?: string | null,"source"?: string,"source_uid"?: string | null,"status"?: string,"target_date"?: string | null,"title"?: string,"topic"?: string | null,"updated_at"?: string,"user_id"?: string,"weight"?: number | null
                   }
                   Relationships: [
                     {
@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"practice_sheets": {
                   Row: {
-                    "available_from": string,"client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"id": string,"label": string,"sort": number,"target_date": string | null,"updated_at": string,"user_id": string
+                    "available_from": string,"client_request_id": string | null,"course_id": string,"created_at": string,"done_at": string | null,"id": string,"label": string,"sort": number,"target_date": string | null,"topic": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_from"?: string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label": string,"sort"?: number,"target_date"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id": string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label": string,"sort"?: number,"target_date"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "available_from"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label"?: string,"sort"?: number,"target_date"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "available_from"?: string,"client_request_id"?: string | null,"course_id"?: string,"created_at"?: string,"done_at"?: string | null,"id"?: string,"label"?: string,"sort"?: number,"target_date"?: string | null,"topic"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -557,7 +557,7 @@ isOneToOne: false
 { Args: { "p_name": string }; Returns: string
                            },
 "create_manual_item":
-{ Args: { "p_client_request_id": string,"p_course_id": string,"p_due_at": string,"p_kind": string,"p_title": string }; Returns: string
+{ Args: { "p_client_request_id": string,"p_course_id": string,"p_due_at": string,"p_kind": string,"p_title": string,"p_topic"?: string }; Returns: string
                            },
 "delete_manual_item":
 { Args: { "p_id": string }; Returns: undefined
@@ -574,6 +574,9 @@ isOneToOne: false
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
                            },
+"trigger_demo_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "trigger_reminders":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -581,7 +584,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "update_manual_item":
-{ Args: { "p_course_id": string,"p_due_at": string,"p_id": string,"p_kind": string,"p_title": string }; Returns: undefined
+{ Args: { "p_course_id": string,"p_due_at": string,"p_id": string,"p_kind": string,"p_title": string,"p_topic"?: string }; Returns: undefined
                            }
           }
           Enums: {

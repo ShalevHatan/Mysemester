@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cleanTopic } from '@/domain/manual-item';
 import { requireUser } from '@/server/auth/require-user';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
@@ -19,15 +20,16 @@ async function done(userId: string, op: string, error: unknown): Promise<Result>
   return { error: false };
 }
 
-/** Adds a practice sheet to one of the student's courses (RLS and the FK keep it to their own). */
-export async function addSheet(courseId: string, label: string, clientRequestId: string): Promise<Result> {
+/** Adds a practice sheet, with an optional topic, to one of the student's courses (RLS and the FK keep it to their own). */
+export async function addSheet(courseId: string, label: string, clientRequestId: string, topic?: string | null): Promise<Result> {
   const claims = await requireUser();
   const clean = typeof label === 'string' ? label.trim() : '';
-  if (!isUuid(courseId) || !isUuid(clientRequestId) || clean.length < 1 || clean.length > 120) return { error: true };
+  const cleanedTopic = cleanTopic(topic);
+  if (!isUuid(courseId) || !isUuid(clientRequestId) || clean.length < 1 || clean.length > 120 || cleanedTopic === undefined) return { error: true };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
     .from('practice_sheets')
-    .insert({ course_id: courseId, label: clean, client_request_id: clientRequestId });
+    .insert({ course_id: courseId, label: clean, client_request_id: clientRequestId, ...(cleanedTopic ? { topic: cleanedTopic } : {}) });
   // A repeated request (same client_request_id) already saved the sheet.
   if (error?.code === '23505') return done(claims.sub, 'add', null);
   return done(claims.sub, 'add', error);

@@ -30,8 +30,18 @@ describe('design tokens', () => {
     expect(checkbox).toContain('border-checkbox-border');
     const border = token('color-checkbox-border');
     expect(contrast(border, '#ffffff')).toBeGreaterThanOrEqual(3);
-    // The card material at its lightest-tinted point: 72% white over the gradient's #e3f2ee stop.
-    expect(contrast(border, '#f8fcfb')).toBeGreaterThanOrEqual(3);
+    // The card material at its most tinted point: 90% white over the canvas's darkest tint (#bfe8da).
+    expect(contrast(border, '#f9fdfb')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps muted, danger, warning and accent text at 4.5:1 or more on every color of the canvas', () => {
+    const peaks = [...token('app-gradient').matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
+    expect(peaks).toHaveLength(6);
+    for (const peak of peaks) {
+      for (const name of ['color-text-muted', 'color-danger', 'color-warning', 'color-accent']) {
+        expect(contrast(token(name), peak), `${name} on ${peak}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it('enters the phone sheet in --dur-sheet and leaves it faster', () => {
