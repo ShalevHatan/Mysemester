@@ -68,7 +68,7 @@ test('the activity cube records the student\'s and the sync\'s events, newest fi
 
   await openRecord(page);
   const sheet = `תרגול ${Date.now() % 100000}`;
-  const practice = page.getByRole('region', { name: 'מעקב תרגולים', exact: true });
+  const practice = page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true });
   await practice.getByLabel('שם התרגול').fill(sheet);
   await practice.getByLabel('נושא').fill('רקורסיה');
   await practice.getByRole('button', { name: 'הוסף', exact: true }).click();

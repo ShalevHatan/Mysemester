@@ -129,10 +129,22 @@ body {
 }
 
 @layer components {
-  /* The app canvas: fixed, so the glass of the frame has color to refract while the page scrolls. */
+  /*
+   * The app canvas: its color sits on a fixed layer behind the page, so the glass of the frame has
+   * color to refract while the page scrolls, and a long page is never white below the first screen.
+   */
   .app-canvas {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .app-canvas::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
     background: var(--app-gradient);
-    background-attachment: fixed;
+    pointer-events: none;
   }
 
   /* Press feedback: only transform and opacity animate; color changes are instant. */
@@ -177,7 +189,7 @@ body {
 }
 
 @media (prefers-contrast: more) {
-  .app-canvas {
+  .app-canvas::before {
     background: #fff;
   }
 
@@ -448,9 +460,11 @@ body {
 /* Reports print as a plain Hebrew page: white, no shell, no motion. */
 @media print {
   html,
-  body,
-  .app-canvas {
+  body {
     background: #fff !important;
+  }
+  .app-canvas::before {
+    display: none !important;
   }
   .material,
   .material-heavy {

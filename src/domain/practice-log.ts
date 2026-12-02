@@ -1,7 +1,7 @@
 export type PracticeRow = { done_at: string | null };
 
 /**
- * "מעקב תרגולים": the practice a student has done, newest first. A sheet is a record of work that
+ * "מעקב תרגולים שנעשו": the practice a student has done, newest first. A sheet is a record of work that
  * was done (its `done_at` is when), not a task to close.
  */
 export function practiceLog<S extends PracticeRow>(sheets: S[]): (S & { done_at: string })[] {

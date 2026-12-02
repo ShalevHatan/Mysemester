@@ -12,7 +12,7 @@ export type PracticeEntry = { id: string; label: string; topic: string | null; /
 const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
 
 /**
- * "מעקב תרגולים": the practice the student has done in this course, newest first, each with its
+ * "מעקב תרגולים שנעשו": the practice the student has done in this course, newest first, each with its
  * topic and day. Above it, a short form records one more: a name and a topic. Deleting hides the
  * row at once and offers "בטל" while the toast is up.
  */

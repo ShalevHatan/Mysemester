@@ -85,7 +85,7 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
 
   return (
     <Popover
-      label={`מעקב תרגולים · ${row.name}`}
+      label={`מעקב תרגולים שנעשו · ${row.name}`}
       triggerVariant="ghost"
       {...(last
         ? {
@@ -110,7 +110,7 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
     >
       <div className="flex w-72 flex-col gap-3" aria-busy={pending}>
         <h3 className="text-base font-semibold">
-          מעקב תרגולים · <bdi>{row.name}</bdi>
+          מעקב תרגולים שנעשו · <bdi>{row.name}</bdi>
         </h3>
         {row.sheets.length > 0 ? (
           <ul aria-label="תרגולים שנעשו" className="flex flex-col">

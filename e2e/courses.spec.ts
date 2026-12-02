@@ -104,7 +104,7 @@ test('the course record: every cube on one screen, the exam cell, Moodle link ed
   await expect(taggedRow.getByText('מטלה', { exact: true })).toBeVisible();
   // Practice is not a task: it is not in this list, and has a log of its own.
   await expect(list.getByText(sheet)).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'מעקב תרגולים', exact: true }).getByRole('listitem').filter({ hasText: sheet })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true }).getByRole('listitem').filter({ hasText: sheet })).toBeVisible();
 
   // The filters are by type: assignments and quizzes. No practice filter any more.
   await expect(tasks.getByRole('button', { name: /^בחנים \d+$/ })).toBeVisible();

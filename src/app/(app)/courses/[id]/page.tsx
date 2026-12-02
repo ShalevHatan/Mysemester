@@ -155,7 +155,7 @@ async function Record({ params }: { params: Params }) {
           </section>
           <section id="practice" aria-labelledby="practice-heading" className="material flex scroll-mt-4 flex-col gap-3 p-5 max-lg:p-4">
             <h2 id="practice-heading" className="text-card">
-              מעקב תרגולים
+              מעקב תרגולים שנעשו
             </h2>
             <PracticeLog courseId={course.id} entries={practice} />
           </section>

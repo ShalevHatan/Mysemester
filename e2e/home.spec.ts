@@ -266,7 +266,7 @@ test('the last practice sheet shows per course; one is recorded with a topic, an
   const add = courses(page).getByRole('button', { name: /^הוסף דף תרגול ב/ }).first();
   const course = (await add.getAttribute('aria-label'))!.slice('הוסף דף תרגול ב'.length);
   const label = `תרגול ${Date.now() % 1000}`;
-  const dialog = page.getByRole('dialog', { name: `מעקב תרגולים · ${course}` });
+  const dialog = page.getByRole('dialog', { name: `מעקב תרגולים שנעשו · ${course}` });
   const last = courses(page).getByRole('button', { name: `דף תרגול אחרון ב${course}: ${label}` });
 
   await add.click();
@@ -325,7 +325,7 @@ test('"+ תרגול": add a practice sheet with a course and a topic, and a doub
 
   await page.goto('/courses');
   await page.getByRole('link', { name: course, exact: true }).first().click();
-  const panel = page.getByRole('region', { name: 'מעקב תרגולים', exact: true });
+  const panel = page.getByRole('region', { name: 'מעקב תרגולים שנעשו', exact: true });
   await expect(panel.getByText(label, { exact: true })).toHaveCount(1);
   await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
 });
