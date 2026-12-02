@@ -26,7 +26,7 @@ const isStateKey = (v: string | null): v is StateKey => STATE_FILTERS.some((f) =
 
 /**
  * Reads the filter from the URL: `?filter=<state>&exam=month`.
- * The older single-axis `?filter=exam-month` (the exam card's link) still means "exam this month, any state".
+ * The older single-axis `?filter=exam-month` (old links) still means "exam this month, any state".
  */
 export function parseFilter(params: { get(name: string): string | null }): CoursesFilter {
   const raw = params.get('filter');

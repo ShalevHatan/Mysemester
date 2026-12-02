@@ -1,7 +1,6 @@
 import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { CoursesTable, type CourseRow } from '@/components/home/CoursesTable';
-import { NEAREST_EXAM_ID, NearestExamCard, NearestExamLine } from '@/components/home/NearestExamCard';
 import { Onboarding } from '@/components/home/Onboarding';
 import { AccessLostBanner } from '@/components/home/AccessLostBanner';
 import { NewItemButton } from '@/components/home/ManualItemDialog';
@@ -13,7 +12,6 @@ import { WeekPlanCard } from '@/components/home/WeekPlanCard';
 import { weekDays } from '@/domain/calendar';
 import { calendarWeek } from '@/domain/calendar-view';
 import { loadCalendarInput } from '@/server/calendar/load-week';
-import { examWindow } from '@/components/home/UpcomingExams';
 import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { courseState, nextDue } from '@/domain/course-state';
 import { formatDue } from '@/domain/format-due';
@@ -33,13 +31,18 @@ function Area({ delay, id, className = '', children }: { delay: string; id?: str
   );
 }
 
+/** Within this many days the courses table filter "מבחן בחודש הקרוב" holds the exam's course. */
+const EXAM_MONTH_DAYS = 30;
+
 /** Everything the home shows, read through the student's RLS client at request time. */
 async function loadHome() {
   await connection();
   await requireUser();
   const now = Date.now();
   const supabase = await createSupabaseServerClient();
-  const range = examWindow(now);
+  // Exams feed only the courses table's "מבחן בחודש הקרוב" filter: a day of slack on each side.
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const range = { from: new Date(now - DAY_MS).toISOString(), to: new Date(now + (EXAM_MONTH_DAYS + 1) * DAY_MS).toISOString() };
   const today = jerusalemDay(new Date(now));
   // Done items stay listed under "הושלמו" from the start of this week (by due date or by when
   // they were marked), so the count is about this week and not the whole semester. Sunday 00:00
@@ -68,10 +71,9 @@ async function loadHome() {
       .neq('kind', 'quiz_open')
       .or(`status.in.(not_started,in_progress),due_at.gte."${sinceWeek}",done_at.gte."${sinceWeek}"`)
       .order('due_at', { ascending: true }),
-    // A day of slack on each side; the exam card applies the exact window (today in Jerusalem).
     supabase
       .from('exams')
-      .select('id, course_id, kind, moed, starts_at, location, registered, missing_since')
+      .select('course_id, starts_at')
       .gte('starts_at', range.from)
       .lte('starts_at', range.to)
       .order('starts_at', { ascending: true }),
@@ -122,12 +124,6 @@ async function Home() {
   const source = (row: { last_success_at: string | null; last_error_code: string | null } | null) =>
     row ? { lastSuccessAt: row.last_success_at, lastErrorCode: row.last_error_code } : null;
 
-  const examProps = {
-    exams: exams.data ?? [],
-    courses: courses.data ?? [],
-    loadFailed: Boolean(exams.error || yedion.error),
-    now,
-  };
   const today = jerusalemDay(new Date(now));
   const rows: CourseRow[] = (courses.data ?? []).map((course) => {
     const courseItems = (items.data ?? []).filter((i) => i.course_id === course.id) as HomeItem[];
@@ -144,23 +140,20 @@ async function Home() {
       examThisMonth: (exams.data ?? []).some((e) => {
         if (e.course_id !== course.id) return false;
         const d = daysBetween(today, jerusalemDay(e.starts_at));
-        return d >= 0 && d <= 30;
+        return d >= 0 && d <= EXAM_MONTH_DAYS;
       }),
     };
   });
   const preCount = groups?.preConnection.length ?? 0;
 
-  // The week leads at every size: the header counts, then the tasks. Phones get the nearest exam
-  // as one line above the tasks (linking to its card below them); desktops keep the exam card and
-  // the pre-connection note in a side column that stays in view beside the long tasks column.
+  // The week leads at every size: the header counts, then the tasks, then the week's study plan.
+  // Desktops put the plan (and the pre-connection note) in a side column that stays in view
+  // beside the long tasks column.
   return (
     <div className="flex flex-col gap-6">
       <Area delay="[--enter-delay:0ms]" className="flex flex-col gap-3">
         {header}
         {isAccessLost(moodle.data?.last_error_code) ? <AccessLostBanner /> : null}
-        <div className="lg:hidden">
-          <NearestExamLine {...examProps} />
-        </div>
       </Area>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <Area id={TASKS_ANCHOR} delay="[--enter-delay:40ms]" className="scroll-mt-4">
@@ -172,12 +165,9 @@ async function Home() {
             loadFailed={itemsFailed}
             now={now}
           />
-          <div className="mt-4">
-            <WeekPlanCard week={week} today={todayDay} loadFailed={planFailed} />
-          </div>
         </Area>
-        <Area id={NEAREST_EXAM_ID} delay="[--enter-delay:70ms]" className="flex scroll-mt-4 flex-col gap-3 lg:sticky lg:top-4">
-          <NearestExamCard {...examProps} source={source(yedion.data)} />
+        <Area delay="[--enter-delay:70ms]" className="flex flex-col gap-3 lg:sticky lg:top-4">
+          <WeekPlanCard week={week} today={todayDay} loadFailed={planFailed} />
           {preCount > 0 ? (
             <div className="hidden lg:block">
               <PreConnectionBanner count={preCount} />

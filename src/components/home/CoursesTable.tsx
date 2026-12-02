@@ -260,7 +260,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { hidden, remove } = useUndoableSheetDelete();
 
-  // Arriving at #courses with a filter (the exam card's link) lands focus on the table's heading.
+  // Arriving at #courses with a filter (a link to the filter) lands focus on the table's heading.
   useEffect(() => {
     if (window.location.hash !== '#courses' || !isFiltered(parseFilter(new URLSearchParams(query)))) return;
     headingRef.current?.focus();

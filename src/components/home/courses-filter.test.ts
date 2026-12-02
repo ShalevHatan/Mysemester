@@ -22,7 +22,7 @@ describe('parseFilter', () => {
     expect(parseFilter(params('filter=ontrack'))).toEqual({ state: 'ontrack', examMonth: false });
   });
 
-  it('still understands the older ?filter=exam-month (the exam card link)', () => {
+  it('still understands the older ?filter=exam-month (old links)', () => {
     expect(parseFilter(params('filter=exam-month'))).toEqual({ state: 'all', examMonth: true });
   });
 });

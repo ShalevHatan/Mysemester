@@ -101,19 +101,15 @@ test('a course kept separate leaves the list', async ({ page }) => {
   await expect(list.getByRole('group', { name: name!, exact: true })).toHaveCount(0);
 });
 
-test('home lists upcoming exams with an unset location and the not-registered tag', async ({ page }) => {
+test('the exams page lists upcoming exams with an unset location and the not-registered tag', async ({ page }) => {
   await signIn(page, userC);
-  // The nearest exam is the card's headline; the rest are its compact list.
-  const exams = page.getByRole('region', { name: 'המבחן הקרוב' });
+  await page.goto('/exams');
+  const exams = page.getByRole('region', { name: /מבחנים קרובים/ });
   await expect(exams).toBeVisible();
-  // The Yedion's own freshness, separate from Moodle's line on the list below.
-  await expect(exams.getByText('עודכן לאחרונה:')).toBeVisible();
   const midterm2 = exams.getByRole('listitem').filter({ hasText: 'בוחן אמצע — מועד ב׳' });
   await expect(midterm2).toContainText('כריית נתונים ומערכות לומדות');
   await expect(midterm2).toContainText('מיקום טרם נקבע');
   await expect(midterm2).toContainText('לא רשום');
-  // Moed A exams are over 60 days after the fixture's export day.
-  await expect(exams.getByText('מועד א׳')).toHaveCount(0);
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

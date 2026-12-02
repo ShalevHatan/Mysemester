@@ -222,7 +222,7 @@ test('a client navigation to ?filter=exam-month filters the courses and lands fo
   await expect(examChip(page)).toHaveAttribute('aria-pressed', 'false');
   const withExam = Number((await examChip(page).textContent())!.match(/\d+/)![0]);
 
-  // The exam card's link is a client navigation: the URL changes without a reload.
+  // A link to the filter is a client navigation: the URL changes without a reload.
   await page.evaluate(() =>
     (window as unknown as { next: { router: { push: (h: string) => void } } }).next.router.push('/?filter=exam-month#courses'),
   );
@@ -375,17 +375,17 @@ for (const width of [1280, 375]) {
     test(`the home has no axe violations at ${width}px, with "הושלמו" and a status menu open`, async ({ page }) => {
       await signIn(page, student);
       await expect(card(page)).toBeVisible();
-      const exam = page.getByRole('region', { name: 'המבחן הקרוב' });
-      await expect(exam).toBeVisible();
-      // The tasks come first at every size, in reading order and on screen.
-      const examFirst = await page.evaluate(() => {
+      // The exam card is gone from the home; the tasks lead, then the week's plan.
+      await expect(page.getByRole('region', { name: 'המבחן הקרוב' })).toHaveCount(0);
+      const planFirst = await page.evaluate(() => {
         const regions = [...document.querySelectorAll('section[aria-labelledby]')].filter(
           (s) => (s as HTMLElement).offsetParent !== null,
         );
         const names = regions.map((s) => document.getElementById(s.getAttribute('aria-labelledby')!)?.textContent);
-        return names.indexOf('המבחן הקרוב') < names.indexOf('מה על הפרק');
+        return names.indexOf('על מה אני עובד השבוע') < names.indexOf('מה על הפרק');
       });
-      expect(examFirst).toBe(false);
+      expect(planFirst).toBe(false);
+      await expect(page.getByRole('region', { name: 'על מה אני עובד השבוע' })).toBeVisible();
       await expect(card(page).getByRole('listitem').first()).toBeInViewport();
       await settled(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

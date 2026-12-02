@@ -2,7 +2,7 @@
 
 import { PRE_CONNECTION_OPEN_EVENT, PRE_CONNECTION_TITLE_ID, preConnectionText } from './PreConnectionList';
 
-/** A note beside the tasks (under the exam card) that opens the "לפני שחיברת" list: expands it, scrolls to it and moves focus there. */
+/** A note beside the tasks (under the week's plan) that opens the "לפני שחיברת" list: expands it, scrolls to it and moves focus there. */
 export function PreConnectionBanner({ count }: { count: number }) {
   const open = () => {
     window.dispatchEvent(new Event(PRE_CONNECTION_OPEN_EVENT));
