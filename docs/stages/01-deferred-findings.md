@@ -157,7 +157,7 @@
 - **כותרות אבטחה:** CSP עם nonce, ‏`frame-ancestors`, ‏`Referrer-Policy`, ‏HSTS, ‏`nosniff`, ‏`Permissions-Policy`.
 - **סטודנט שמוסיף `assignments` עם `source = 'moodle'`:** אין הרשאת insert על הטבלה מאז שלב 4, ופריטים ידניים נוצרים רק ב־`create_manual_item`. נבדק ב־pgTAP 003 ו־023.
 
-**בלוחות הבקרה (המשתמש):** מפתחות JWT אסימטריים, timeout לחוסר פעילות, ‏wildcard של Preview ב־Redirect URLs, ‏Deployment Protection, ‏Dependabot וסורק סודות (secret scanning עם push protection, במקום סורק ב־CI).
+**בלוחות הבקרה (המשתמש):** מפתחות JWT אסימטריים, timeout לחוסר פעילות, ‏wildcard של Preview ב־Redirect URLs, ‏Deployment Protection, ‏Dependabot וחסימת סודות ב־push (Push protection ברמת החשבון, במקום סורק ב־CI. Secret scanning ברמת הריפו לא זמין לריפו פרטי בחשבון אישי).
 
 **סיכון מקובל, עם נימוק:**
 - **`pg_net` ב־`public` והתור שלו:** ‏Supabase לא תומך בהעברה. לתפקידי ה־API אין גישה.

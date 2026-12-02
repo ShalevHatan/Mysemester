@@ -43,4 +43,4 @@
 - **HSTS בלי `preload`:** הדומיין הוא תת־דומיין של `vercel.app`.
 
 ## מה נשאר בלוחות הבקרה
-מפתחות JWT אסימטריים ומגבלות סשן ב־Supabase, ‏wildcard של Preview ב־Redirect URLs, ‏Deployment Protection ב־Vercel, ‏Dependabot ו־secret scanning ב־GitHub. ההוראות ב־[שלב 12](../stages/12-security.md).
+מפתחות JWT אסימטריים ומגבלות סשן ב־Supabase, ‏wildcard של Preview ב־Redirect URLs, ‏Deployment Protection ב־Vercel, ‏Dependabot ו־Push protection ברמת החשבון ב־GitHub (secret scanning ברמת הריפו לא זמין לריפו פרטי בחשבון אישי). ההוראות ב־[שלב 12](../stages/12-security.md).
