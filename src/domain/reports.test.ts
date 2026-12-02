@@ -17,7 +17,7 @@ const item = (over: Partial<HomeItem>): HomeItem & { course_id: string } => ({
   removed_at: null,
   ...over,
 });
-const sheets = (done: number) => Array.from({ length: done }, (_, i) => ({ id: `s${i}`, done_at: '2026-11-30T10:00:00Z' }));
+const sheets = (done: number) => Array.from({ length: done }, (_, i) => ({ id: `s${i}`, label: `דף ${i + 1}`, topic: null, done_at: '2026-11-30T10:00:00Z' }));
 const input = (over: Partial<ReportInput>): ReportInput => ({
   course: { id: 'c', name: 'קורס', code: null },
   items: [],
@@ -47,6 +47,24 @@ describe('courseReport', () => {
     expect(r.overdueOpen.map((o) => o.title)).toEqual(['מאחרת']);
     expect(r).toMatchObject({ sheetsDone: 2, plannedMinutes: 120 });
     expect(r.nextDeadline?.title).toBe('הבאה');
+  });
+
+  it('names the practice that was done, newest first, with its topic', () => {
+    const r = courseReport(
+      input({
+        sheets: [
+          { id: 'a', label: 'תרגול 1', topic: 'גבולות', done_at: '2026-11-20T10:00:00Z' },
+          { id: 'b', label: 'תרגול 2', topic: null, done_at: '2026-11-28T10:00:00Z' },
+          { id: 'open', label: 'ישן', topic: null, done_at: null },
+        ],
+      }),
+      NOW,
+    );
+    expect(r.sheetsDone).toBe(2);
+    expect(r.practice).toEqual([
+      { label: 'תרגול 2', topic: null },
+      { label: 'תרגול 1', topic: 'גבולות' },
+    ]);
   });
 
   it('scenario 12: three sheets done and an exam in five days', () => {

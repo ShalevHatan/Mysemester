@@ -17,7 +17,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'state', label: 'מצב' },
   { key: 'next', label: 'ההגשה הבאה' },
   { key: 'open', label: 'מטלות פתוחות' },
-  { key: 'sheets', label: 'דף תרגול אחרון' },
+  { key: 'sheets', label: 'דף תרגול אחרון שנעשה' },
   { key: 'exam', label: 'מבחן' },
 ];
 
@@ -230,7 +230,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
                     <dd className="tabular-nums">{r.openCount}</dd>
                   </div>
                   <div className="flex flex-col">
-                    <dt className="text-text-muted">דף תרגול אחרון</dt>
+                    <dt className="text-text-muted">דף תרגול אחרון שנעשה</dt>
                     <dd>
                       <LastPractice row={r} />
                     </dd>

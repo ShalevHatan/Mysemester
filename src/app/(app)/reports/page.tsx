@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ReportMeta } from '@/components/reports/ReportMeta';
+import { PracticeList } from '@/components/reports/PracticeList';
 import { PrintButton } from '@/components/reports/ReportParts';
 import { formatHours } from '@/domain/calendar';
 import { formatDue } from '@/domain/format-due';
@@ -109,7 +110,10 @@ async function Report({ searchParams }: { searchParams: Search }) {
                     </th>
                     <td className="py-2 pe-3 tabular-nums">{r.byStatus.not_started + r.byStatus.in_progress}</td>
                     <td className={`py-2 pe-3 tabular-nums ${r.overdueOpen.length ? 'font-medium text-danger' : ''}`}>{r.overdueOpen.length}</td>
-                    <td className="py-2 pe-3 tabular-nums">{practiceText(r.sheetsDone)}</td>
+                    <td className="py-2 pe-3 align-top">
+                      <span className="tabular-nums">{practiceText(r.sheetsDone)}</span>
+                      <PracticeList practice={r.practice} />
+                    </td>
                     <td className="py-2 pe-3 tabular-nums">{formatHours(r.plannedMinutes)}</td>
                     <td className="py-2 pe-3">{r.nextDeadline ? <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt)}</span> : '—'}</td>
                     <td className="py-2">{r.examLine}</td>

@@ -68,12 +68,15 @@ test('scenario 10: course and semester reports agree; the summary is 4 sheets do
   const row = (name: string) => report.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
   await expect(row(totals.a)).toContainText('תרגול אחד שנעשה');
   await expect(row(totals.b)).toContainText('3 תרגולים שנעשו');
+  await expect(row(totals.b).getByRole('list', { name: 'התרגולים שנעשו' }).getByRole('listitem')).toHaveCount(3);
   await expect(row(totals.empty)).toContainText('טרם נרשמו תרגולים');
   await expect(report.getByText(/סנכרון אחרון מ/)).toBeVisible();
 
   await row(totals.b).getByRole('link', { name: totals.b }).click();
   const course = page.getByRole('region', { name: new RegExp(`^דוח קורס: ${totals.b}`) });
   await expect(course.getByText('3 תרגולים שנעשו').first()).toBeVisible();
+  // The report also names them.
+  await expect(course.getByRole('list', { name: 'התרגולים שנעשו' }).getByRole('listitem')).toHaveText(['דף 1', 'דף 2', 'דף 3'], { ignoreCase: true, useInnerText: true });
 
   // Both print in Hebrew without the app's shell.
   await page.emulateMedia({ media: 'print' });
