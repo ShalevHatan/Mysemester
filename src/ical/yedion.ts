@@ -40,7 +40,9 @@ const TERM_DESC = 'מועדי פתיחה וסיום סמסטרים במהלך ה
 const SESSION_PREFIX = 'סוג מפגש: '
 const CANCELLED_SUFFIX = ' ** השיעור מבוטל **'
 const EXAM_RE = /^מבחן מועד (\d+) (הרצאה|בחינות אמצע) - (בחינה [^ ]+) (.+)$/
-const TEMPLATE_RE = /\{\{[^}]*\}\}/g
+// [^{}] and not [^}]: on a run of "{{" with no "}}", each attempt must stop at the next brace
+// instead of scanning to the end of the text (quadratic time on a hostile export).
+const TEMPLATE_RE = /\{\{[^{}]*\}\}/g
 
 const clean = (s: string) => s.replace(TEMPLATE_RE, '').trim()
 const ref = (name: string): CourseRef => ({ name, nameKey: normalizeCourseName(name) })

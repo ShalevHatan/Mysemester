@@ -79,3 +79,39 @@ describe('mapYedionCalendar (real fixture)', () => {
     expect(r.sessions).toHaveLength(0)
   })
 })
+
+describe('mapYedionCalendar (hostile input)', () => {
+  // A run of "{{" with no "}}" made the template pattern rescan to the end from every opener:
+  // 80 KB took 9 seconds, and a 1 MB body would outlive the function.
+  it('strips templates in linear time', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:1',
+      'DTSTART:20270101T100000Z',
+      `SUMMARY:${'{{'.repeat(250_000)}`,
+      `LOCATION:${'{{a'.repeat(100_000)}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n')
+    const started = performance.now()
+    mapYedionCalendar(ics)
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
+  it('still strips a real template and keeps the text around it', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:1',
+      'DTSTART:20270101T100000Z',
+      'DTEND:20270101T120000Z',
+      'SUMMARY:אלגברה {{x}} לינארית',
+      'DESCRIPTION:סוג מפגש: הרצאה',
+      'LOCATION:{{room}}חדר 5',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n')
+    expect(JSON.stringify(mapYedionCalendar(ics))).not.toContain('{{')
+  })
+})

@@ -17,5 +17,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  // Everything but Next's own static files and the favicon. No exclusion by file extension: the
+  // last segment of /courses/[id] is free text, so "/courses/x.png" is a page, not an image.
+  matcher: ['/((?!_next/static/|_next/image|favicon\\.ico$).*)'],
 };
