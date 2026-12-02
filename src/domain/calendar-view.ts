@@ -17,6 +17,8 @@ export type CalendarEvent = LocalSlot & {
   moved?: boolean;
   /** Study time: the allocation. */
   allocationId?: string;
+  /** Due markers: the item is already done or not relevant. */
+  done?: boolean;
 };
 
 export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null };
@@ -160,6 +162,7 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
       title: item.title,
       meta: `${item.kind === 'quiz_close' ? 'בוחן' : 'הגשה'}${c ? ` · ${c.name}` : ''}`,
       color: c?.color ?? null,
+      done: item.status === 'done' || item.status === 'not_relevant',
     });
   }
 

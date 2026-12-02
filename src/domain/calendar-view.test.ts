@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { busyEvents, calendarWeek, type CalendarInput } from './calendar-view';
-import { weekDays } from './calendar';
+import { monthDays, weekDays } from './calendar';
 
 const days = weekDays('2026-12-09');
 const base: CalendarInput = {
@@ -53,6 +53,20 @@ describe('calendarWeek', () => {
     const due = week.events.find((e) => e.kind === 'due')!;
     expect(due).toMatchObject({ date: '2026-12-10', start: '23:59', end: '23:59', meta: 'הגשה · פיזיקה' });
     expect(busyEvents(week).some((e) => e.kind === 'due')).toBe(false);
+  });
+
+  it('says whether a due item is already done', () => {
+    expect(week.events.find((e) => e.kind === 'due')!.done).toBe(false);
+    for (const status of ['done', 'not_relevant']) {
+      const w = calendarWeek({ ...base, assignments: [{ ...base.assignments[0], status }] }, days, '2026-12-07');
+      expect(w.events.find((e) => e.kind === 'due')!.done).toBe(true);
+    }
+  });
+
+  it('works for any run of days, such as a whole month', () => {
+    const month = calendarWeek(base, monthDays('2026-12'), '2026-12-07');
+    expect(month.days).toHaveLength(35);
+    expect(month.events.filter((e) => e.kind === 'block').length).toBeGreaterThan(3);
   });
 
   it('a finished target leaves the totals of today and later, not of past days', () => {

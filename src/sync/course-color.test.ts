@@ -10,9 +10,9 @@ function luminance(hex: string): number {
 const contrastOnWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05);
 
 describe("courseColor", () => {
-  it("has 8 distinct hex colors", () => {
-    expect(COURSE_COLORS).toHaveLength(8);
-    expect(new Set(COURSE_COLORS).size).toBe(8);
+  it("has 12 distinct hex colors", () => {
+    expect(COURSE_COLORS).toHaveLength(12);
+    expect(new Set(COURSE_COLORS).size).toBe(12);
     for (const c of COURSE_COLORS) expect(c).toMatch(/^#[0-9a-f]{6}$/);
   });
 
@@ -29,6 +29,10 @@ describe("courseColor", () => {
       "#be185d": 6.04,
       "#4d7c0f": 4.99,
       "#a16207": 4.92,
+      "#4338ca": 7.9,
+      "#a21caf": 6.32,
+      "#475569": 7.58,
+      "#0f766e": 5.47,
     });
     for (const r of Object.values(ratios)) expect(r).toBeGreaterThanOrEqual(3);
   });
@@ -50,8 +54,9 @@ describe("courseColor", () => {
     ]);
   });
 
-  it("spreads codes across the palette", () => {
+  it("spreads codes across the first eight colors (the hash stays as it was)", () => {
     const used = new Set(Array.from({ length: 200 }, (_, i) => courseColor(String(10000 + i))));
     expect(used.size).toBe(8);
+    for (const c of used) expect(COURSE_COLORS.indexOf(c as (typeof COURSE_COLORS)[number])).toBeLessThan(8);
   });
 });

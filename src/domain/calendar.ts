@@ -63,6 +63,15 @@ export function weekDays(day: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
 }
 
+/** Whole weeks (Sunday..Saturday) that cover the month "YYYY-MM". */
+export function monthDays(month: string): string[] {
+  const [y, m] = month.split('-').map(Number);
+  const first = weekStart(`${month}-01`);
+  const lastOfMonth = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const last = addDays(weekStart(lastOfMonth), 6);
+  return Array.from({ length: daysBetween(first, last) + 1 }, (_, i) => addDays(first, i));
+}
+
 /** The UTC instant of a Jerusalem wall-clock time. */
 export function slotInstant(date: string, time: string): Date {
   const [y, mo, d] = date.split('-').map(Number);

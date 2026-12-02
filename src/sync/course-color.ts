@@ -1,7 +1,9 @@
 /**
- * Course dot colors. Each has at least 3:1 contrast on white (WCAG non-text
+ * Course colors. Each has at least 3:1 contrast on white (WCAG non-text
  * contrast), checked in course-color.test.ts. Red is left out on purpose: it is
  * the single urgency accent. Order is load-bearing: reordering recolors courses.
+ * The hash picks from the first eight; the last four are spares for the database, which gives a
+ * new course the first free color when its own is taken (courses_distinct_color, same list there).
  */
 export const COURSE_COLORS = [
   '#1d4ed8',
@@ -12,6 +14,10 @@ export const COURSE_COLORS = [
   '#be185d',
   '#4d7c0f',
   '#a16207',
+  '#4338ca',
+  '#a21caf',
+  '#475569',
+  '#0f766e',
 ] as const;
 
 /** 32-bit FNV-1a over UTF-16 code units. Stable across runtimes and releases. */
@@ -24,7 +30,9 @@ function fnv1a(s: string): number {
   return h;
 }
 
+const HASHED = 8;
+
 /** Deterministic palette color for a course code. Used only when a course is first created. */
 export function courseColor(code: string): string {
-  return COURSE_COLORS[fnv1a(code) % COURSE_COLORS.length];
+  return COURSE_COLORS[fnv1a(code) % HASHED];
 }

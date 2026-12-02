@@ -3,21 +3,12 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { addDays, formatHours, toMinutes } from '@/domain/calendar';
+import { addDays, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
 import type { CalendarEvent, CalendarWeek, UntimedStudy } from '@/domain/calendar-view';
 import { AllocationDialog, BlockDialog, OccurrenceDialog, type AllocationEdit, type OccurrenceEdit } from './CalendarDialogs';
+import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
 
 export type StudyTarget = { kind: 'course' | 'assignment' | 'sheet'; id: string; label: string };
-
-const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-const KIND_LABEL: Record<CalendarEvent['kind'], string> = {
-  session: 'שיעור',
-  exam: 'מבחן',
-  block: 'חסימה',
-  study: 'למידה',
-  due: 'מועד',
-};
 
 /** The visible hours of the week grid (events outside are clamped to its edges). */
 const FIRST_HOUR = 7;
@@ -25,12 +16,10 @@ const LAST_HOUR = 24;
 const HOUR_PX = 44;
 const gridMinutes = (time: string) => Math.min(Math.max(toMinutes(time), FIRST_HOUR * 60), LAST_HOUR * 60) - FIRST_HOUR * 60;
 
-const shortDate = (day: string) => {
-  const [, m, d] = day.split('-').map(Number);
-  return `${d}.${m}`;
-};
-const dayName = (day: string) => DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
-const dayLetter = (day: string) => DAY_LETTERS[new Date(`${day}T12:00:00Z`).getUTCDay()];
+/** A due date is a point in time; on the grid it is drawn as a label this long. */
+const DUE_LABEL_MINUTES = 50;
+const GRID_PX = (LAST_HOUR - FIRST_HOUR) * HOUR_PX;
+
 /** A time range read left to right ("08:30–10:30"), even inside RTL text. */
 const Range = ({ from, to }: { from: string; to: string }) => (
   <span dir="ltr" className="tabular-nums">
@@ -63,28 +52,22 @@ function lanes(events: CalendarEvent[]): Map<string, { lane: number; of: number 
   return out;
 }
 
-const eventTone: Record<CalendarEvent['kind'], string> = {
-  session: 'bg-white border-separator',
-  exam: 'bg-warning-bg border-warning/40',
-  block: 'bg-fill-strong border-control-border/40 bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgba(16,40,48,0.05)_6px_12px)]',
-  study: 'bg-accent-bg border-accent/40',
-  due: '',
-};
-
 /**
  * "יומן": the week (Sunday to Saturday) with class sessions and exams from the Yedion, busy
- * blocks, study time and due markers, and each day's planned study hours. A grid from lg; on a
- * phone, a day picker and the day's events in order.
+ * blocks, study time and due dates, and each day's planned study hours. Every course has its own
+ * color. A grid from lg; on a phone, a day picker and the day's events in order.
  */
 export function CalendarView({
   week,
   today,
   targets,
+  legend,
   loadFailed,
 }: {
   week: CalendarWeek;
   today: string;
   targets: StudyTarget[];
+  legend: CourseLegend[];
   loadFailed: boolean;
 }) {
   const { days } = week;
@@ -118,11 +101,6 @@ export function CalendarView({
 
   /** What a screen reader hears after the visible title and hours. */
   const eventRest = (e: CalendarEvent) => `, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
-  // A due marker draws no text of its own beyond the title, so it carries a full label.
-  const eventLabel = (e: CalendarEvent) =>
-    e.kind === 'due'
-      ? `${e.title}, ${e.meta}, ${dayName(e.date)} ${shortDate(e.date)} ${e.start}`
-      : `${e.title} ${e.start}–${e.end}, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
   const interactive = (e: CalendarEvent) => e.kind === 'study' || e.kind === 'block';
 
   return (
@@ -138,6 +116,7 @@ export function CalendarView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ViewSwitch view="week" weekHref={`/calendar?week=${days[0]}`} monthHref={`/calendar?view=month&month=${days[3].slice(0, 7)}`} />
           <nav aria-label="מעבר בין שבועות" className="flex items-center gap-1">
             <Link href={`/calendar?week=${addDays(days[0], -7)}`} className="pressable inline-flex min-h-11 items-center rounded-[10px] px-3 font-medium text-accent hover:bg-fill">
               השבוע הקודם
@@ -175,6 +154,8 @@ export function CalendarView({
         </p>
       ) : null}
 
+      <Legend courses={legend} />
+
       {/* Phone: a day picker and the day in order. */}
       <section aria-label="היומן לפי יום" className="flex flex-col gap-3 lg:hidden">
         <div role="group" aria-label="בחר יום" className="grid grid-cols-7 gap-1">
@@ -194,7 +175,7 @@ export function CalendarView({
             </button>
           ))}
         </div>
-        <div className="material flex flex-col gap-3 p-4">
+        <div className={`material flex flex-col gap-3 p-4 ${CAL_SURFACE}`}>
           <h2 className="text-card">
             {dayName(selected)} {shortDate(selected)}
             {selected === today ? <span className="text-text-muted"> · היום</span> : null}
@@ -215,12 +196,12 @@ export function CalendarView({
           {byDay(selected).length === 0 ? (
             <p className="text-text-muted">אין אירועים ביום הזה.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-separator">
+            <ul className="flex flex-col gap-1.5">
               {byDay(selected).map((e) => (
-                <li key={e.id} className="flex items-start gap-3 py-2">
+                <li key={e.id} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 ${EVENT_TONE[e.kind]}`} style={eventColor(e.color)}>
                   <span className="w-24 shrink-0 pt-0.5 text-sm tabular-nums text-text-muted">{e.kind === 'due' ? e.start : <Range from={e.start} to={e.end} />}</span>
                   <div className="flex min-w-0 flex-1 items-start gap-2">
-                    <span aria-hidden="true" className="mt-1.5 inline-block size-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.color ?? 'var(--color-control-border)' }} />
+                    {e.kind === 'due' ? <FlagIcon className="mt-1 size-4 text-[color:var(--ev)]" /> : null}
                     {interactive(e) ? (
                       <button type="button" onClick={() => openEvent(e)} className="pressable min-h-11 -my-2 flex flex-col items-start rounded-md text-start">
                         <span className="font-medium">
@@ -230,10 +211,13 @@ export function CalendarView({
                       </button>
                     ) : (
                       <div className="flex flex-col">
-                        <span className="font-medium">
+                        <span className={e.done ? 'font-medium text-text-muted line-through' : 'font-medium'}>
                           <bdi>{e.title}</bdi>
                         </span>
-                        <span className="text-sm text-text-muted">{e.meta}</span>
+                        <span className="text-sm text-text-muted">
+                          {e.meta}
+                          {e.done ? ' · בוצע' : ''}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -248,11 +232,11 @@ export function CalendarView({
       </section>
 
       {/* Desktop: the week grid. */}
-      <section aria-label="היומן השבועי" className="material hidden overflow-hidden p-0 lg:block">
-        <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-separator">
+      <section aria-label="היומן השבועי" className={`material hidden overflow-hidden p-0 lg:block ${CAL_SURFACE}`}>
+        <div className={`grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] ${CAL_HEAD}`}>
           <div />
           {days.map((d) => (
-            <div key={d} data-day={d} className={`flex flex-col gap-1 border-s border-separator p-2 ${d === today ? 'bg-accent-bg/60' : ''}`}>
+            <div key={d} data-day={d} className={`flex flex-col gap-1 border-s border-white/25 p-2 ${d === today ? 'bg-accent-strong' : ''}`}>
               <div className="flex items-baseline justify-between gap-1">
                 <h2 className="text-sm font-semibold">
                   {dayName(d)} <span className="tabular-nums">{shortDate(d)}</span>
@@ -261,14 +245,14 @@ export function CalendarView({
                   type="button"
                   onClick={() => openNewAllocation(d)}
                   aria-label={`זמן למידה ביום ${dayName(d)} ${shortDate(d)}`}
-                  className="pressable inline-flex size-8 items-center justify-center rounded-md text-accent hover:bg-fill"
+                  className="pressable inline-flex size-8 items-center justify-center rounded-md text-white hover:bg-white/15"
                 >
                   <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
                     <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                   </svg>
                 </button>
               </div>
-              <p className="text-xs tabular-nums text-text-muted">למידה: {formatHours(week.totals[d] ?? 0)}</p>
+              <p className="text-xs tabular-nums">למידה: {formatHours(week.totals[d] ?? 0)}</p>
               {untimedOf(d).length > 0 ? (
                 <div className="flex flex-col gap-1">
                   <h3 className="sr-only">טרם נקבעה שעה</h3>
@@ -281,7 +265,7 @@ export function CalendarView({
           ))}
         </div>
         <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
-          <div className="relative" style={{ height: (LAST_HOUR - FIRST_HOUR) * HOUR_PX }} aria-hidden="true">
+          <div className="relative" style={{ height: GRID_PX }} aria-hidden="true">
             {Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => (
               <span key={i} className="absolute inset-x-0 -translate-y-1/2 pe-2 text-end text-xs tabular-nums text-text-muted" style={{ top: i * HOUR_PX }}>
                 {i === 0 ? '' : `${FIRST_HOUR + i}:00`}
@@ -290,12 +274,14 @@ export function CalendarView({
           </div>
           {days.map((d) => {
             const timed = byDay(d).filter((e) => e.kind !== 'due');
-            const layout = lanes(timed);
+            const dues = byDay(d).filter((e) => e.kind === 'due');
+            // A due label takes a lane of its own next to whatever happens at that hour.
+            const layout = lanes([...timed, ...dues.map((e) => ({ ...e, end: fromMinutes(Math.min(toMinutes(e.start) + DUE_LABEL_MINUTES, 24 * 60)) }))]);
             return (
               <div
                 key={d}
-                className={`relative border-s border-separator bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--color-separator)_43px_44px)] ${d === today ? 'bg-accent-bg/30' : ''}`}
-                style={{ height: (LAST_HOUR - FIRST_HOUR) * HOUR_PX }}
+                className={`relative border-s border-separator bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--color-separator)_43px_44px)] ${d === today ? 'bg-white/70' : ''}`}
+                style={{ height: GRID_PX }}
               >
                 <ul aria-label={`${dayName(d)} ${shortDate(d)}`}>
                   {timed.map((e) => {
@@ -305,22 +291,20 @@ export function CalendarView({
                     const width = 100 / Math.max(l.of, 1);
                     const body = (
                       <>
-                        <span className="flex items-center gap-1 font-medium">
-                          {e.color ? <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: e.color }} /> : null}
-                          <span className="truncate">
-                            <bdi>{e.title}</bdi>
-                          </span>
+                        <span className="block truncate font-medium">
+                          <bdi>{e.title}</bdi>
                         </span>
                         {/* The name is the visible text plus the rest for screen readers (no aria-label, so they always match). */}
-                        <span className={height >= 40 ? 'block truncate text-text-muted' : 'sr-only'}>
+                        <span className={height >= 40 ? 'block truncate' : 'sr-only'}>
                           {' '}
                           <Range from={e.start} to={e.end} />
                         </span>
                         <span className="sr-only">{eventRest(e)}</span>
                       </>
                     );
-                    const box = `absolute overflow-hidden rounded-md border px-1.5 py-1 text-start text-xs leading-tight ${eventTone[e.kind]}`;
+                    const box = `absolute overflow-hidden rounded-md px-1.5 py-1 text-start text-xs leading-tight ${EVENT_TONE[e.kind]}`;
                     const style = {
+                      ...eventColor(e.color),
                       top,
                       height,
                       insetInlineStart: `calc(${l.lane * width}% + 2px)`,
@@ -340,22 +324,36 @@ export function CalendarView({
                       </li>
                     );
                   })}
-                  {byDay(d)
-                    .filter((e) => e.kind === 'due')
-                    .map((e) => (
+                  {dues.map((e) => {
+                    const height = (DUE_LABEL_MINUTES / 60) * HOUR_PX;
+                    const l = layout.get(e.id) ?? { lane: 0, of: 1 };
+                    const width = 100 / Math.max(l.of, 1);
+                    return (
                       <li
                         key={e.id}
                         aria-label={eventLabel(e)}
-                        className="pointer-events-none absolute inset-x-0 flex items-center gap-1"
-                        style={{ top: (gridMinutes(e.start) / 60) * HOUR_PX - 1 }}
+                        className={`absolute flex flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-xs leading-tight ${EVENT_TONE.due}`}
+                        style={{
+                          ...eventColor(e.color),
+                          // A label at the end of the day stays inside the grid.
+                          top: Math.min((gridMinutes(e.start) / 60) * HOUR_PX, GRID_PX - height - 1),
+                          height,
+                          insetInlineStart: `calc(${l.lane * width}% + 2px)`,
+                          width: `calc(${width}% - 4px)`,
+                        }}
                       >
-                        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger" />
-                        <span aria-hidden="true" className="h-0.5 flex-1 bg-danger/70" />
-                        <span aria-hidden="true" className="max-w-[70%] truncate rounded bg-white px-1 text-[11px] font-medium text-danger">
-                          {e.title}
+                        <span className="flex items-center gap-1 font-semibold text-[color:var(--ev)]">
+                          <FlagIcon />
+                          <span className="truncate">
+                            {dueWord(e)} <span className="tabular-nums">{e.start}</span>
+                          </span>
+                        </span>
+                        <span className={`truncate ${e.done ? 'text-text-muted line-through' : 'font-medium'}`}>
+                          <bdi>{e.title}</bdi>
                         </span>
                       </li>
-                    ))}
+                    );
+                  })}
                 </ul>
               </div>
             );
@@ -375,9 +373,9 @@ function UntimedChip({ item, onOpen, compact = false }: { item: UntimedStudy; on
     <button
       type="button"
       onClick={onOpen}
-      className={`pressable flex w-full items-center gap-1.5 rounded-md border border-accent/30 bg-accent-bg text-start ${compact ? 'min-h-8 px-1.5 text-xs' : 'min-h-11 px-3 text-sm'}`}
+      className={`pressable flex w-full items-center gap-1.5 rounded-md text-start text-foreground ${EVENT_TONE.study} ${compact ? 'min-h-8 px-1.5 text-xs' : 'min-h-11 px-3 text-sm'}`}
+      style={eventColor(item.color ?? 'var(--color-accent)')}
     >
-      <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: item.color ?? 'var(--color-accent)' }} />
       <span className="min-w-0 flex-1 truncate">
         <bdi>{item.title}</bdi>
       </span>
