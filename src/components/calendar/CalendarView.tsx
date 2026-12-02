@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { addDays, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
 import type { CalendarEvent, CalendarWeek, UntimedStudy } from '@/domain/calendar-view';
 import { AllocationDialog, BlockDialog, OccurrenceDialog, type AllocationEdit, type OccurrenceEdit } from './CalendarDialogs';
-import { dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
+import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
 
 export type StudyTarget = { kind: 'course' | 'assignment' | 'sheet'; id: string; label: string };
 
@@ -175,7 +175,7 @@ export function CalendarView({
             </button>
           ))}
         </div>
-        <div className="material flex flex-col gap-3 p-4">
+        <div className={`material flex flex-col gap-3 p-4 ${CAL_SURFACE}`}>
           <h2 className="text-card">
             {dayName(selected)} {shortDate(selected)}
             {selected === today ? <span className="text-text-muted"> · היום</span> : null}
@@ -232,11 +232,11 @@ export function CalendarView({
       </section>
 
       {/* Desktop: the week grid. */}
-      <section aria-label="היומן השבועי" className="material hidden overflow-hidden p-0 lg:block">
-        <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-separator">
+      <section aria-label="היומן השבועי" className={`material hidden overflow-hidden p-0 lg:block ${CAL_SURFACE}`}>
+        <div className={`grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] ${CAL_HEAD}`}>
           <div />
           {days.map((d) => (
-            <div key={d} data-day={d} className={`flex flex-col gap-1 border-s border-separator p-2 ${d === today ? 'bg-accent-bg/60' : ''}`}>
+            <div key={d} data-day={d} className={`flex flex-col gap-1 border-s border-white/25 p-2 ${d === today ? 'bg-accent-strong' : ''}`}>
               <div className="flex items-baseline justify-between gap-1">
                 <h2 className="text-sm font-semibold">
                   {dayName(d)} <span className="tabular-nums">{shortDate(d)}</span>
@@ -245,14 +245,14 @@ export function CalendarView({
                   type="button"
                   onClick={() => openNewAllocation(d)}
                   aria-label={`זמן למידה ביום ${dayName(d)} ${shortDate(d)}`}
-                  className="pressable inline-flex size-8 items-center justify-center rounded-md text-accent hover:bg-fill"
+                  className="pressable inline-flex size-8 items-center justify-center rounded-md text-white hover:bg-white/15"
                 >
                   <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
                     <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                   </svg>
                 </button>
               </div>
-              <p className="text-xs tabular-nums text-text-muted">למידה: {formatHours(week.totals[d] ?? 0)}</p>
+              <p className="text-xs tabular-nums">למידה: {formatHours(week.totals[d] ?? 0)}</p>
               {untimedOf(d).length > 0 ? (
                 <div className="flex flex-col gap-1">
                   <h3 className="sr-only">טרם נקבעה שעה</h3>
@@ -280,7 +280,7 @@ export function CalendarView({
             return (
               <div
                 key={d}
-                className={`relative border-s border-separator bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--color-separator)_43px_44px)] ${d === today ? 'bg-accent-bg/30' : ''}`}
+                className={`relative border-s border-separator bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--color-separator)_43px_44px)] ${d === today ? 'bg-white/70' : ''}`}
                 style={{ height: GRID_PX }}
               >
                 <ul aria-label={`${dayName(d)} ${shortDate(d)}`}>
@@ -295,7 +295,7 @@ export function CalendarView({
                           <bdi>{e.title}</bdi>
                         </span>
                         {/* The name is the visible text plus the rest for screen readers (no aria-label, so they always match). */}
-                        <span className={height >= 40 ? 'block truncate text-text-muted' : 'sr-only'}>
+                        <span className={height >= 40 ? 'block truncate' : 'sr-only'}>
                           {' '}
                           <Range from={e.start} to={e.end} />
                         </span>
@@ -373,7 +373,7 @@ function UntimedChip({ item, onOpen, compact = false }: { item: UntimedStudy; on
     <button
       type="button"
       onClick={onOpen}
-      className={`pressable flex w-full items-center gap-1.5 rounded-md text-start ${EVENT_TONE.study} ${compact ? 'min-h-8 px-1.5 text-xs' : 'min-h-11 px-3 text-sm'}`}
+      className={`pressable flex w-full items-center gap-1.5 rounded-md text-start text-foreground ${EVENT_TONE.study} ${compact ? 'min-h-8 px-1.5 text-xs' : 'min-h-11 px-3 text-sm'}`}
       style={eventColor(item.color ?? 'var(--color-accent)')}
     >
       <span className="min-w-0 flex-1 truncate">

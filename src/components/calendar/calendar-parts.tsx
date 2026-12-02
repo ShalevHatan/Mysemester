@@ -32,13 +32,18 @@ export const dayLetter = (day: string) => DAY_LETTERS[weekday(day)];
  */
 export const EVENT_TONE: Record<CalendarEvent['kind'], string> = {
   session:
-    'border border-s-[3px] border-[color:color-mix(in_srgb,var(--ev)_45%,white)] border-s-[color:var(--ev)] bg-[color:color-mix(in_srgb,var(--ev)_20%,white)]',
+    'border border-s-[3px] border-[color:color-mix(in_srgb,var(--ev)_55%,white)] border-s-[color:var(--ev)] bg-[color:color-mix(in_srgb,var(--ev)_26%,white)]',
   study:
-    'border border-dashed border-s-[3px] border-[color:color-mix(in_srgb,var(--ev)_60%,white)] border-s-[color:var(--ev)] bg-[color:color-mix(in_srgb,var(--ev)_8%,white)]',
+    'border border-dashed border-s-[3px] border-[color:color-mix(in_srgb,var(--ev)_60%,white)] border-s-[color:var(--ev)] bg-[color:color-mix(in_srgb,var(--ev)_12%,white)]',
   due: 'border border-s-[3px] border-[color:color-mix(in_srgb,var(--ev)_60%,white)] border-s-[color:var(--ev)] bg-white',
   exam: 'border border-warning/40 bg-warning-bg',
   block: 'border border-control-border/40 bg-fill-strong bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgba(16,40,48,0.05)_6px_12px)]',
 };
+
+/** The calendar's own surfaces: a tint of the accent, never plain white; the header is the accent itself. */
+export const CAL_SURFACE = 'bg-[color:color-mix(in_srgb,var(--color-accent)_9%,white)]';
+export const CAL_DIM = 'bg-[color:color-mix(in_srgb,var(--color-accent)_18%,white)]';
+export const CAL_HEAD = 'bg-accent text-white';
 
 export const eventColor = (color: string | null) => ({ '--ev': color ?? 'var(--color-control-border)' }) as CSSProperties;
 

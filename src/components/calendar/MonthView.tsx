@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { addDays } from '@/domain/calendar';
 import type { CalendarEvent, CalendarWeek } from '@/domain/calendar-view';
 import {
+  CAL_DIM,
+  CAL_HEAD,
+  CAL_SURFACE,
   DAY_LETTERS,
   DAY_NAMES,
   dayName,
@@ -92,7 +95,7 @@ export function MonthView({
 
       {/* Phone: the month as a small grid, then the chosen day. */}
       <section aria-label="החודש לפי יום" className="flex flex-col gap-3 lg:hidden">
-        <div className="material p-2">
+        <div className={`material p-2 ${CAL_SURFACE}`}>
           <div aria-hidden="true" className="grid grid-cols-7 pb-1 text-center text-sm font-medium text-text-muted">
             {DAY_LETTERS.map((letter) => (
               <span key={letter}>{letter}</span>
@@ -128,7 +131,7 @@ export function MonthView({
             })}
           </div>
         </div>
-        <div className="material flex flex-col gap-3 p-4">
+        <div className={`material flex flex-col gap-3 p-4 ${CAL_SURFACE}`}>
           <h2 className="text-card">
             {dayName(selected)} {shortDate(selected)}
             {selected === today ? <span className="text-text-muted"> · היום</span> : null}
@@ -165,10 +168,10 @@ export function MonthView({
       </section>
 
       {/* Desktop: the month grid. */}
-      <section aria-label="היומן החודשי" className="material hidden overflow-hidden p-0 lg:block">
-        <div aria-hidden="true" className="grid grid-cols-7 border-b border-separator">
+      <section aria-label="היומן החודשי" className={`material hidden overflow-hidden p-0 lg:block ${CAL_SURFACE}`}>
+        <div aria-hidden="true" className={`grid grid-cols-7 ${CAL_HEAD}`}>
           {DAY_NAMES.map((name) => (
-            <div key={name} className="border-s border-separator p-2 text-sm font-semibold first:border-s-0">
+            <div key={name} className="border-s border-white/25 p-2 text-sm font-semibold first:border-s-0">
               {name}
             </div>
           ))}
@@ -182,7 +185,7 @@ export function MonthView({
               <div
                 key={d}
                 data-day={d}
-                className={`flex min-h-32 flex-col gap-1 border-separator p-1.5 ${i % 7 === 0 ? '' : 'border-s'} ${i >= 7 ? 'border-t' : ''} ${d === today ? 'bg-accent-bg/60' : inMonth(d) ? '' : 'bg-fill/60'}`}
+                className={`flex min-h-32 flex-col gap-1 border-separator p-1.5 ${i % 7 === 0 ? '' : 'border-s'} ${i >= 7 ? 'border-t' : ''} ${d === today ? 'bg-white' : inMonth(d) ? '' : CAL_DIM}`}
               >
                 <Link
                   href={`/calendar?week=${d}`}
