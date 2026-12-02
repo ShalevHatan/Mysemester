@@ -58,6 +58,8 @@ describe('courseReport', () => {
   it('says "היום" on exam day and names a missing exam', () => {
     expect(examLineText(1, { label: 'מועד א׳', days: 0 })).toBe('דף אחד פתוח, מועד א׳ היום');
     expect(examLineText(2, null)).toBe('2 דפים פתוחים, אין מועד מבחן קרוב ידוע');
+    expect(examLineText(0, null, 0)).toBe('טרם הוזנו דפי תרגול, אין מועד מבחן קרוב ידוע');
+    expect(examLineText(0, { label: 'מועד א׳', days: 3 }, 4)).toBe('אין דפים פתוחים, 3 ימים למועד א׳');
   });
 });
 

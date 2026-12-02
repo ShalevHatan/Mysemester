@@ -26,13 +26,14 @@ export type CourseReport = {
   examLine: string;
 };
 
-const sheetWord = (n: number) => (n === 1 ? 'דף אחד פתוח' : `${n} דפים פתוחים`);
+const sheetWord = (n: number) => (n === 0 ? 'אין דפים פתוחים' : n === 1 ? 'דף אחד פתוח' : `${n} דפים פתוחים`);
 
 /** The exam-readiness line: open sheets and calendar days until the next exam (Jerusalem). */
-export function examLineText(open: number, exam: { label: string; days: number } | null): string {
-  if (!exam) return `${sheetWord(open)}, אין מועד מבחן קרוב ידוע`;
-  if (exam.days === 0) return `${sheetWord(open)}, ${exam.label} היום`;
-  return `${sheetWord(open)}, ${exam.days === 1 ? 'יום אחד' : `${exam.days} ימים`} ל${exam.label}`;
+export function examLineText(open: number, exam: { label: string; days: number } | null, total = open): string {
+  const sheets = total === 0 ? 'טרם הוזנו דפי תרגול' : sheetWord(open);
+  if (!exam) return `${sheets}, אין מועד מבחן קרוב ידוע`;
+  if (exam.days === 0) return `${sheets}, ${exam.label} היום`;
+  return `${sheets}, ${exam.days === 1 ? 'יום אחד' : `${exam.days} ימים`} ל${exam.label}`;
 }
 
 /** "סגרת 4 מתוך 10 דפים", or "טרם הוזנו דפי תרגול" (product spec §6). */
@@ -69,7 +70,7 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     plannedMinutes: input.allocations.reduce((s, a) => s + a.duration_minutes, 0),
     nextDeadline: next ? { title: next.title, dueAt: next.due_at } : null,
     nextExam,
-    examLine: examLineText(sheetsOpen, nextExam),
+    examLine: examLineText(sheetsOpen, nextExam, input.sheets.length),
   };
 }
 
