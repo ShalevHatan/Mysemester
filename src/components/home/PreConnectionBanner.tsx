@@ -17,7 +17,7 @@ export function PreConnectionBanner({ count }: { count: number }) {
   };
 
   return (
-    <p className="material flex flex-wrap items-center gap-x-3 px-4 py-1 text-sm">
+    <p className="material-heavy flex flex-wrap items-center gap-x-3 rounded-[22px] px-4 py-1 text-sm">
       <span className="py-2">{preConnectionText(count)}</span>
       <button
         type="button"

@@ -23,7 +23,7 @@ function NavItems({ pathname }: { pathname: string | null }) {
             <a
               href={item.href}
               aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
-              className={`${ROW} pressable font-medium aria-[current=page]:bg-accent-bg aria-[current=page]:text-accent`}
+              className={`${ROW} pressable font-medium aria-[current=page]:bg-white/70 aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(16,60,80,0.08)]`}
             >
               {item.label}
             </a>
@@ -63,14 +63,14 @@ export function Sidebar() {
 
   return (
     // The heavier sidebar material: a strip on phones, a floating inset panel from md up.
-    <div className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-2xl md:border md:p-3">
+    <div className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-[22px] md:border md:p-3">
       <button
         ref={toggleRef}
         type="button"
         aria-controls="site-nav"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={buttonClasses("secondary", "md:hidden")}
+        className={buttonClasses("glass", "md:hidden")}
       >
         תפריט
       </button>

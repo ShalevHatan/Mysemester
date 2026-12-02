@@ -26,7 +26,7 @@ async function Reminders() {
 
 export function Topbar() {
   return (
-    <header className="material flex min-h-14 print:hidden items-center justify-between gap-4 px-4 py-1.5">
+    <header className="material-heavy flex min-h-14 rounded-[22px] print:hidden items-center justify-between gap-4 px-4 py-1.5">
       <Suspense fallback={null}>
         <Email />
       </Suspense>

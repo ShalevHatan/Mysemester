@@ -22,10 +22,10 @@ export function QuickAddButtons({ courses }: { courses: ManualCourse[] }) {
   const onOpenChange = (kind: Kind) => (next: boolean) => setOpen(next ? kind : null);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="secondary" onClick={show('sheet')} className="px-4">
+      <Button variant="glass" onClick={show('sheet')} className="px-4">
         + תרגול
       </Button>
-      <Button variant="secondary" onClick={show('assignment')} className="px-4">
+      <Button variant="glass" onClick={show('assignment')} className="px-4">
         + מטלה
       </Button>
       <PracticeSheetDialog key={`sheet-${opening}`} open={open === 'sheet'} onOpenChange={onOpenChange('sheet')} courses={courses} />
