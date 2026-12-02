@@ -86,17 +86,20 @@ export async function seedDemo(userId: string, now: Date = new Date()): Promise<
 export async function cleanupDemoAccounts(now: Date = new Date()): Promise<{ deleted: number }> {
   const db = createAdminClient();
   const cutoff = now.getTime() - 24 * 60 * 60 * 1000;
-  let deleted = 0;
+  // List first, delete after: deleting while paging shifts the pages and skips users.
+  const old: string[] = [];
   for (let page = 1; page <= 50; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 });
     if (error || !data) break;
     for (const u of data.users) {
-      if (u.is_anonymous && Date.parse(u.created_at) < cutoff) {
-        const r = await db.auth.admin.deleteUser(u.id);
-        if (!r.error) deleted++;
-      }
+      if (u.is_anonymous && Date.parse(u.created_at) < cutoff) old.push(u.id);
     }
     if (data.users.length < 200) break;
+  }
+  let deleted = 0;
+  for (const id of old) {
+    const r = await db.auth.admin.deleteUser(id);
+    if (!r.error) deleted++;
   }
   return { deleted };
 }

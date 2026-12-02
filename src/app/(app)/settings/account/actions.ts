@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { deleteUserAccount } from '@/server/account/delete-user';
-import { requireUser } from '@/server/auth/require-user';
+import { requireLiveUser } from '@/server/auth/require-user';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
@@ -15,7 +15,7 @@ export type DeleteState = { error: string | null };
  * The device's push subscription is removed by the page first; the rows cascade.
  */
 export async function deleteAccount(_prev: DeleteState, form: FormData): Promise<DeleteState> {
-  const claims = await requireUser();
+  const claims = await requireLiveUser();
   if (String(form.get('confirm') ?? '').trim() !== CONFIRM) return { error: `כדי למחוק, הקלד ״${CONFIRM}״.` };
   const result = await deleteUserAccount(claims.sub);
   if (!result.ok) {

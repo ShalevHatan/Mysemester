@@ -83,6 +83,19 @@ test('redirects and static files carry the headers too', async ({ request }) => 
   expect(worker.headers()['x-frame-options']).toBe('DENY');
 });
 
+test('a page path that looks like an image file still goes through the proxy', async ({ request }) => {
+  // The proxy used to skip every path ending in an image extension, so /courses/x.png was
+  // rendered with no sign-in redirect at the proxy and no Content-Security-Policy.
+  for (const path of ['/courses/x.png', '/reports/x.svg', '/courses/00000000-0000-4000-8000-000000000000.ico', '/x.jpg']) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(307);
+    expect(res.headers()['location'], path).toBe('/login');
+    expect(res.headers()['content-security-policy'], path).toContain("frame-ancestors 'none'");
+  }
+  const icon = await request.get('/favicon.ico');
+  expect(icon.status()).toBe(200);
+});
+
 test('the scripts on a page carry the nonce of its policy', async ({ request }) => {
   const res = await request.get('/login');
   const nonce = /'nonce-([^']+)'/.exec(res.headers()['content-security-policy'])![1];

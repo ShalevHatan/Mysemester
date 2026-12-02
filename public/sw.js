@@ -14,7 +14,8 @@ self.addEventListener('push', (event) => {
   // The lock screen gets a general message only (product spec §6); details are behind sign-in.
   const title = typeof data.title === 'string' ? data.title : 'הסמסטר שלי';
   const body = typeof data.body === 'string' ? data.body : 'יש פריט לימודים שדורש תשומת לב';
-  const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/';
+  // A path on this site only: "//host" and "/\\host" would open another site.
+  const url = typeof data.url === 'string' && /^\/(?![/\\])/.test(data.url) ? data.url : '/';
   event.waitUntil(
     self.registration.showNotification(title, { body, dir: 'rtl', lang: 'he', tag: data.tag || undefined, data: { url } }),
   );

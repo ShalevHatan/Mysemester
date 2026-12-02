@@ -10,6 +10,7 @@ let sourcesByKind: Record<string, { id: string }[]> = {};
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/server/auth/require-user', () => ({
   requireUser: async () => ({ sub: '00000000-0000-0000-0000-00000000000a' }),
+  requireLiveUser: async () => ({ sub: '00000000-0000-0000-0000-00000000000a' }),
 }));
 vi.mock('@/server/crypto/secret-box', () => ({
   loadTokenKey,
