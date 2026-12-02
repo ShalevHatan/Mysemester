@@ -34,8 +34,12 @@ test('pasting a non-Moodle link shows the Hebrew message and saves nothing', asy
   // The pasted link is never echoed back.
   await expect(page.getByText('example.com')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText('מחובר', { exact: false })).toHaveCount(0);
+  // Nothing was saved: no connected card ("מחובר · ..."), the form is still there.
+  await expect(page.getByText(/^מחובר ·/)).toHaveCount(0);
   await expect(page.getByLabel('קישור לוח השנה מהמודל')).toBeVisible();
+  // The instructions link to the export page and say to sign in to Moodle first.
+  await expect(page.getByRole('link', { name: /ייצוא לוח שנה במודל/ })).toHaveAttribute('href', 'https://moodle27.braude.ac.il/calendar/export.php');
+  await expect(page.getByText('ודא שאתה מחובר למודל', { exact: false })).toBeVisible();
 });
 
 test('a connected student sees their items on the home list and a connected source', async ({ page }) => {

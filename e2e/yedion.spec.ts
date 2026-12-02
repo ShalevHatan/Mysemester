@@ -31,9 +31,8 @@ test('an http Yedion link shows the Yedion message and saves nothing', async ({ 
   await signIn(page, userB);
   await page.goto('/settings/sources');
   const section = yedionSection(page);
-  await expect(
-    section.getByText('בתחנת המידע, העתק את הקישור לסנכרון היומן האישי (הקישור שמוסיפים ליומן Google) והדבק אותו כאן.'),
-  ).toBeVisible();
+  await expect(section.getByText('ודא שאתה מחובר לתחנת המידע', { exact: false })).toBeVisible();
+  await expect(section.getByRole('link', { name: /תחנת המידע/ })).toHaveAttribute('href', 'https://info.braude.ac.il/yedion/fireflyweb.aspx');
   await section
     .getByLabel(YEDION_LABEL)
     .fill('http://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=PublicHours&Google_InnerID=1&Google_Token=x');
