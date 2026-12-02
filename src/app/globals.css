@@ -239,9 +239,9 @@ body {
 }
 
 /*
- * Sign-in and demo entry. These first screens are seen rarely, so they get a little more than
- * the home: the card rises and settles, its parts follow with the home stagger (.home-enter and
- * --enter-delay), and each point's dot grows in just after its line.
+ * Sign-in and demo entry: the card comes in as one piece, a fade and a short rise, and carries
+ * its content with it (one entrance per container: nothing inside it enters on its own, so the
+ * button is ready the moment it is seen).
  */
 .welcome-enter {
   transition:
@@ -252,21 +252,39 @@ body {
 @starting-style {
   .welcome-enter {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
+    transform: translateY(10px);
   }
 }
 
-.welcome-dot {
-  transition:
-    opacity var(--dur-ui) var(--ease-out),
-    transform var(--dur-ui) var(--ease-out);
-  transition-delay: var(--enter-delay, 0ms);
+/*
+ * A pending submit button: the arrow gives way to a spinner in the same box. The spinner is the
+ * one thing here that turns without end, so it is the one keyframe animation: linear and fast
+ * (a fast spinner makes the wait feel shorter). Under reduced motion it stands still.
+ */
+.ui-arrow,
+.ui-spinner {
+  transition: opacity var(--dur-press) var(--ease-out);
 }
 
-@starting-style {
-  .welcome-dot {
-    opacity: 0;
-    transform: scale(0.4);
+.ui-spinner {
+  border: 2px solid currentColor;
+  border-inline-start-color: transparent;
+  border-radius: 9999px;
+  opacity: 0;
+}
+
+[aria-busy='true'] .ui-arrow {
+  opacity: 0;
+}
+
+[aria-busy='true'] .ui-spinner {
+  opacity: 1;
+  animation: ui-spin 600ms linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -415,7 +433,6 @@ body {
   .ui-dialog,
   .home-enter,
   .welcome-enter,
-  .welcome-dot,
   .lift:hover,
   .lift:hover .nudge {
     transform: none !important;

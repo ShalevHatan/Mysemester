@@ -23,7 +23,12 @@ describe('motion rules', () => {
     for (const file of files) expect(readFileSync(file, 'utf8')).not.toMatch(/scale\(0\)/);
   });
 
-  it('uses no keyframes for UI motion', () => {
-    for (const file of files) expect(readFileSync(file, 'utf8')).not.toMatch(/@keyframes/);
+  // UI motion is transitions, which retarget when interrupted. The one exception is a spinner:
+  // it turns without end, so it is a keyframe animation (ui-spin), and nothing else may be.
+  it('uses no keyframes for UI motion, except the spinner', () => {
+    for (const file of files) {
+      const names = [...readFileSync(file, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
+      expect(names.filter((name) => name !== 'ui-spin')).toEqual([]);
+    }
   });
 });

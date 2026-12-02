@@ -42,7 +42,7 @@ test('login page is Hebrew RTL with a skip link and a Google button', async ({ p
   await expect(page.getByRole('button', { name: 'כניסה עם Google' })).toBeVisible();
 });
 
-test('the login page tells a new visitor what the site does, who it is for, and offers the demo', async ({ page }) => {
+test('the login page tells a new visitor what the site does and who it is for, with one way in', async ({ page }) => {
   await page.goto('/login');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 1, name: 'הסמסטר שלי' })).toBeVisible();
@@ -53,7 +53,9 @@ test('the login page tells a new visitor what the site does, who it is for, and 
     'רואים מה באיחור, מה להיום ומה השבוע.',
   ]);
   await expect(main.getByText('מיועד לסטודנטים במכללת בראודה.', { exact: false })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'לנסות בלי להתחבר: חשבון הדגמה' })).toHaveAttribute('href', '/demo');
+  // The demo is for whoever was given its address; the login page offers the Google sign-in only.
+  await expect(main.locator('a[href="/demo"]')).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'כניסה עם Google' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'מדיניות הפרטיות' })).toHaveAttribute('href', '/privacy');
 });
 
