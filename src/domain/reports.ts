@@ -16,29 +16,26 @@ export type CourseReport = {
   code: string | null;
   byStatus: { not_started: number; in_progress: number; done: number; not_relevant: number };
   overdueOpen: { id: string; title: string; dueAt: string }[];
+  /** Practice sheets the student recorded as done. */
   sheetsDone: number;
-  sheetsTotal: number;
-  sheetsOpen: number;
   plannedMinutes: number;
   nextDeadline: { title: string; dueAt: string } | null;
   nextExam: { label: string; startsAt: string; days: number } | null;
-  /** "3 דפים פתוחים, 5 ימים למועד א׳" (product spec §6). */
+  /** "4 תרגולים שנעשו, 5 ימים למועד א׳". */
   examLine: string;
 };
 
-const sheetWord = (n: number) => (n === 0 ? 'אין דפים פתוחים' : n === 1 ? 'דף אחד פתוח' : `${n} דפים פתוחים`);
+/** "טרם נרשמו תרגולים", "תרגול אחד שנעשה", "4 תרגולים שנעשו". */
+export function practiceText(done: number): string {
+  return done === 0 ? 'טרם נרשמו תרגולים' : done === 1 ? 'תרגול אחד שנעשה' : `${done} תרגולים שנעשו`;
+}
 
-/** The exam-readiness line: open sheets and calendar days until the next exam (Jerusalem). */
-export function examLineText(open: number, exam: { label: string; days: number } | null, total = open): string {
-  const sheets = total === 0 ? 'טרם הוזנו דפי תרגול' : sheetWord(open);
+/** The exam-readiness line: the practice done and calendar days until the next exam (Jerusalem). */
+export function examLineText(done: number, exam: { label: string; days: number } | null): string {
+  const sheets = practiceText(done);
   if (!exam) return `${sheets}, אין מועד מבחן קרוב ידוע`;
   if (exam.days === 0) return `${sheets}, ${exam.label} היום`;
   return `${sheets}, ${exam.days === 1 ? 'יום אחד' : `${exam.days} ימים`} ל${exam.label}`;
-}
-
-/** "סגרת 4 מתוך 10 דפים", or "טרם הוזנו דפי תרגול" (product spec §6). */
-export function practiceText(done: number, total: number): string {
-  return total === 0 ? 'טרם הוזנו דפי תרגול' : `${done} מתוך ${total}`;
 }
 
 /** A course's progress report: personal statuses, overdue open items, sheets, planned hours, next deadline and exam. */
@@ -57,7 +54,6 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
   const nextExam = exam ? { label: examLabel(exam), startsAt: exam.starts_at, days: daysBetween(today, jerusalemDay(exam.starts_at)) } : null;
   const sheetsDone = input.sheets.filter((s) => s.done_at !== null).length;
-  const sheetsOpen = input.sheets.length - sheetsDone;
   return {
     courseId: input.course.id,
     name: input.course.name,
@@ -65,27 +61,23 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     byStatus,
     overdueOpen: items.filter((i) => isOverdue(i, now)).map((i) => ({ id: i.id, title: i.title, dueAt: i.due_at })),
     sheetsDone,
-    sheetsTotal: input.sheets.length,
-    sheetsOpen,
     plannedMinutes: input.allocations.reduce((s, a) => s + a.duration_minutes, 0),
     nextDeadline: next ? { title: next.title, dueAt: next.due_at } : null,
     nextExam,
-    examLine: examLineText(sheetsOpen, nextExam, input.sheets.length),
+    examLine: examLineText(sheetsDone, nextExam),
   };
 }
 
-export type TermTotals = { sheetsDone: number; sheetsTotal: number; overdueOpen: number; openItems: number; plannedMinutes: number; practice: string };
+export type TermTotals = { sheetsDone: number; overdueOpen: number; openItems: number; plannedMinutes: number; practice: string };
 
-/** The semester summary: the practice rate is the sum of closed sheets over the sum entered. */
+/** The semester summary: the practice done is summed over the courses. */
 export function termTotals(reports: CourseReport[]): TermTotals {
   const sheetsDone = reports.reduce((s, r) => s + r.sheetsDone, 0);
-  const sheetsTotal = reports.reduce((s, r) => s + r.sheetsTotal, 0);
   return {
     sheetsDone,
-    sheetsTotal,
     overdueOpen: reports.reduce((s, r) => s + r.overdueOpen.length, 0),
     openItems: reports.reduce((s, r) => s + r.byStatus.not_started + r.byStatus.in_progress, 0),
     plannedMinutes: reports.reduce((s, r) => s + r.plannedMinutes, 0),
-    practice: practiceText(sheetsDone, sheetsTotal),
+    practice: practiceText(sheetsDone),
   };
 }

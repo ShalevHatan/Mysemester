@@ -65,7 +65,7 @@ async function Report({ searchParams }: { searchParams: Search }) {
 
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <div className="flex flex-col gap-1">
-            <dt className="text-sm text-text-muted">דפי תרגול שנסגרו</dt>
+            <dt className="text-sm text-text-muted">תרגולים שנעשו</dt>
             <dd className="text-card tabular-nums">{totals.practice}</dd>
           </div>
           <div className="flex flex-col gap-1">
@@ -109,7 +109,7 @@ async function Report({ searchParams }: { searchParams: Search }) {
                     </th>
                     <td className="py-2 pe-3 tabular-nums">{r.byStatus.not_started + r.byStatus.in_progress}</td>
                     <td className={`py-2 pe-3 tabular-nums ${r.overdueOpen.length ? 'font-medium text-danger' : ''}`}>{r.overdueOpen.length}</td>
-                    <td className="py-2 pe-3 tabular-nums">{practiceText(r.sheetsDone, r.sheetsTotal)}</td>
+                    <td className="py-2 pe-3 tabular-nums">{practiceText(r.sheetsDone)}</td>
                     <td className="py-2 pe-3 tabular-nums">{formatHours(r.plannedMinutes)}</td>
                     <td className="py-2 pe-3">{r.nextDeadline ? <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt)}</span> : '—'}</td>
                     <td className="py-2">{r.examLine}</td>

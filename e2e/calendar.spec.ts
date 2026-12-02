@@ -30,6 +30,9 @@ async function signIn(page: Page, user: TestUser) {
   await expect(page).toHaveURL('/');
 }
 
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The option that plans study for the course itself (not one of its assignments). */
+const courseTarget = () => new RegExp(`^${esc(seed.courseName)}$`);
 const grid = (page: Page) => page.getByRole('region', { name: 'היומן השבועי' });
 const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);
@@ -63,7 +66,7 @@ async function planStudy(page: Page, values: Parameters<typeof fill>[1]) {
   return dialog;
 }
 
-test('scenario 6: an assignment over two days and a sheet on one; moving the sheet updates both days, not the due date', async ({ page }) => {
+test('scenario 6: an assignment over two days and course study on one; moving the course study updates both days, not the due date', async ({ page }) => {
   await signIn(page, student);
   await openWeek(page);
   const [, mon, tue, wed] = seed.days;
@@ -72,14 +75,14 @@ test('scenario 6: an assignment over two days and a sheet on one; moving the she
   await expect(page.getByRole('dialog', { name: 'קבע זמן למידה' })).toBeHidden();
   await planStudy(page, { target: new RegExp(seed.assignment), day: tue, hours: '4' });
   await expect(page.getByRole('dialog', { name: 'קבע זמן למידה' })).toBeHidden();
-  await planStudy(page, { target: new RegExp(seed.sheet), day: tue, hours: '1' });
+  await planStudy(page, { target: courseTarget(), day: tue, hours: '1' });
   await expect(page.getByRole('dialog', { name: 'קבע זמן למידה' })).toBeHidden();
 
   await expect(dayTotal(page, mon)).toHaveText('למידה: 2 ש׳');
   await expect(dayTotal(page, tue)).toHaveText('למידה: 5 ש׳');
 
-  // Move the sheet from Tuesday to Wednesday.
-  await grid(page).getByRole('button', { name: new RegExp(`^${seed.sheet}`) }).click();
+  // Move the course study from Tuesday to Wednesday.
+  await grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.courseName)}`) }).click();
   const edit = page.getByRole('dialog', { name: 'זמן למידה' });
   await edit.getByLabel('יום').fill(wed);
   await edit.getByRole('button', { name: 'שמור' }).click();
@@ -123,7 +126,7 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
   // Planning study at the new hours reports the overlap.
   await page.getByRole('button', { name: '+ זמן למידה' }).click();
   const dialog = page.getByRole('dialog', { name: 'קבע זמן למידה' });
-  await fill(dialog, { target: new RegExp(seed.sheet), day: thu, hours: '1', start: '11:00' });
+  await fill(dialog, { target: courseTarget(), day: thu, hours: '1', start: '11:00' });
   await dialog.getByRole('button', { name: 'שמור' }).click();
   await expect(dialog.getByRole('alert')).toContainText('הזמן הזה חופף ל:');
   await expect(dialog.getByRole('alert')).toContainText('משמרת');

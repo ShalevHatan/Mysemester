@@ -6,7 +6,7 @@ import { createAdminClient } from '@/server/supabase/admin';
 
 /**
  * A private copy of made-up data for one anonymous demo visitor (design §9), dated relative to
- * today so the demo always shows a live week: overdue, today, this week, done, sheets behind, an
+ * today so the demo always shows a live week: overdue, today, this week, done, practice done, an
  * exam in five days, planned study time, a busy block and a note. No sources, no push.
  */
 export async function seedDemo(userId: string, now: Date = new Date()): Promise<{ ok: boolean }> {
@@ -51,10 +51,12 @@ export async function seedDemo(userId: string, now: Date = new Date()): Promise<
   const sheets = await db
     .from('practice_sheets')
     .insert([
-      ...[1, 2, 3, 4, 5].map((n) => ({ user_id: userId, course_id: c['90002'], label: `דף ${n}`, sort: n, done_at: n <= 1 ? at(-6, '10:00') : null })),
-      ...[1, 2, 3].map((n) => ({ user_id: userId, course_id: c['90001'], label: `דף ${n}`, sort: n, done_at: n <= 2 ? at(-3, '10:00') : null })),
+      { user_id: userId, course_id: c['90002'], label: 'תרגול 1', topic: 'תהליכים וחוטים', sort: 1, done_at: at(-9, '10:00') },
+      { user_id: userId, course_id: c['90002'], label: 'תרגול 2', topic: 'תזמון', sort: 2, done_at: at(-2, '18:00') },
+      { user_id: userId, course_id: c['90001'], label: 'תרגול 3', topic: 'עצי חיפוש', sort: 1, done_at: at(-6, '10:00') },
+      { user_id: userId, course_id: c['90001'], label: 'תרגול 4', topic: 'עצי AVL', sort: 2, done_at: at(-3, '10:00') },
     ])
-    .select('id, label, course_id');
+    .select('id');
   if (sheets.error) return { ok: false };
 
   const exams = await db.from('exams').insert([
@@ -64,11 +66,10 @@ export async function seedDemo(userId: string, now: Date = new Date()): Promise<
   if (exams.error) return { ok: false };
 
   const days = weekDays(today);
-  const firstOpenSheet = sheets.data.find((s) => s.course_id === c['90002'] && s.label === 'דף 2');
   const planned: Database['public']['Tables']['study_allocations']['Insert'][] = [
     { user_id: userId, course_id: c['90001'], day: today, duration_minutes: 90, start_time: '10:00' },
   ];
-  if (firstOpenSheet) planned.push({ user_id: userId, practice_sheet_id: firstOpenSheet.id, day: addDays(today, 1), duration_minutes: 60 });
+  planned.push({ user_id: userId, course_id: c['90002'], day: addDays(today, 1), duration_minutes: 60 });
   const allocations = await db.from('study_allocations').insert(planned);
   if (allocations.error) return { ok: false };
 

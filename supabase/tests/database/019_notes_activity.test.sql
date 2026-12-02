@@ -47,9 +47,8 @@ select throws_ok($$insert into public.notes (course_id, body) values ('c0000000-
 select is((select count(*)::int from public.activity_log where kind = 'note_added'), 1, 'the note is logged');
 
 select lives_ok($$insert into public.practice_sheets (course_id, label) values ('c0000000-0000-0000-0000-00000000000a', 'דף 1')$$, 'A adds a sheet');
-update public.practice_sheets set done_at = now() where label = 'דף 1';
 select results_eq($$select kind from public.activity_log where kind like 'sheet_%' order by created_at, kind$$,
-  $$values ('sheet_added'::text), ('sheet_closed'::text)$$, 'adding and closing a sheet are logged');
+  $$values ('sheet_added'::text)$$, 'recording a practice sheet is logged once (it is done when it is entered)');
 
 select throws_ok($$insert into public.activity_log (user_id, course_id, kind, actor) values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'note_added', 'user')$$,
   '42501', null, 'the student cannot write the log directly');

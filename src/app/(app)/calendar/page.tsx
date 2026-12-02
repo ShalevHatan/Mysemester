@@ -42,9 +42,6 @@ async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string
       .filter((a) => (a.status === 'not_started' || a.status === 'in_progress') && a.kind !== 'quiz_open' && jerusalemDay(a.due_at) >= today)
       .sort((a, b) => a.due_at.localeCompare(b.due_at))
       .map((a) => ({ kind: 'assignment' as const, id: a.id, label: `${a.title} · ${courseName.get(a.course_id) ?? ''}` })),
-    ...input.sheets
-      .filter((s) => s.done_at === null)
-      .map((s) => ({ kind: 'sheet' as const, id: s.id, label: `${s.label} · ${courseName.get(s.course_id) ?? ''}` })),
     ...input.courses.map((c) => ({ kind: 'course' as const, id: c.id, label: c.name })),
   ];
 

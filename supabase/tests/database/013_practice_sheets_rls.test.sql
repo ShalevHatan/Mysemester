@@ -48,10 +48,10 @@ select lives_ok(
     values ('c0000000-0000-0000-0000-00000000000a', 'דף 1', 1, 'e0000000-0000-0000-0000-00000000000a')$$,
   'A inserts an own sheet without naming user_id');
 select results_eq(
-  $$select user_id, label, sort, done_at is null, available_from = (now() at time zone 'Asia/Jerusalem')::date
+  $$select user_id, label, sort, done_at is not null, available_from = (now() at time zone 'Asia/Jerusalem')::date
     from public.practice_sheets$$,
   $$values ('00000000-0000-0000-0000-00000000000a'::uuid, 'דף 1'::text, 1, true, true)$$,
-  'user_id defaults to auth.uid(), available_from to today in Israel');
+  'user_id defaults to auth.uid(), available_from to today in Israel, and the sheet is recorded as done now');
 select throws_ok(
   $$insert into public.practice_sheets (course_id, label, client_request_id)
     values ('c0000000-0000-0000-0000-00000000000a', 'דף 1 שוב', 'e0000000-0000-0000-0000-00000000000a')$$,

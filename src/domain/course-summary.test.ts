@@ -31,10 +31,9 @@ const input: SummaryInput = {
     item({ course_id: 'b', id: 'b1', title: 'ב', due_at: '2026-12-20T21:59:00Z' }),
   ],
   sheets: [
-    { id: 's1', course_id: 'b', label: 'דף 1', done_at: '2026-11-30T10:00:00Z', available_from: '2026-11-20' },
-    { id: 's2', course_id: 'b', label: 'דף 2', done_at: null, available_from: '2026-11-20' },
-    { id: 's3', course_id: 'b', label: 'דף 3', done_at: null, available_from: '2026-11-20' },
-    { id: 's4', course_id: 'b', label: 'דף 4', done_at: null, available_from: '2026-11-20' },
+    { id: 's1', course_id: 'b', label: 'דף 1', topic: 'גבולות', done_at: '2026-11-25T10:00:00Z' },
+    { id: 's2', course_id: 'b', label: 'דף 2', topic: 'נגזרות', done_at: '2026-11-30T10:00:00Z' },
+    { id: 's3', course_id: 'b', label: 'דף 3', done_at: '2026-11-28T10:00:00Z' },
   ],
   exams: [
     { id: 'e0', course_id: 'b', kind: 'moed_a', moed: 1, starts_at: '2026-11-30T07:00:00Z', location: null },
@@ -52,8 +51,10 @@ describe('courseSummaries', () => {
     expect(a.openCount).toBe(2);
   });
 
-  it('counts sheets closed of entered and finds the next exam from today, with days until it', () => {
-    expect(b).toMatchObject({ state: 'מאחור בתרגולים', sheetsDone: 1, sheetsTotal: 4, examThisMonth: true });
+  it('counts the practice done, names the last one, and finds the next exam from today', () => {
+    expect(b).toMatchObject({ state: 'בקצב', practiceCount: 3, examThisMonth: true });
+    expect(b.lastPractice).toEqual({ label: 'דף 2', topic: 'נגזרות', doneAt: '2026-11-30T10:00:00Z' });
+    expect(a).toMatchObject({ practiceCount: 0, lastPractice: null });
     expect(b.exam).toMatchObject({ id: 'e1', label: 'מועד א׳', days: 5, location: 'M-218' });
     expect(a.exam).toMatchObject({ label: 'בוחן אמצע — מועד ב׳', days: 70 });
     expect(a.examThisMonth).toBe(false);

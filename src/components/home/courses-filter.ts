@@ -4,14 +4,12 @@ import type { CourseState } from '@/domain/course-state';
 export const STATE_FILTERS = [
   { key: 'all', label: 'הכול' },
   { key: 'attention', label: 'דורש תשומת לב' },
-  { key: 'behind', label: 'מאחור בתרגולים' },
   { key: 'ontrack', label: 'בקצב' },
 ] as const;
 export type StateKey = (typeof STATE_FILTERS)[number]['key'];
 
 export const STATE_BY_KEY: Record<Exclude<StateKey, 'all'>, CourseState> = {
   attention: 'דורש תשומת לב',
-  behind: 'מאחור בתרגולים',
   ontrack: 'בקצב',
 };
 

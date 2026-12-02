@@ -3,15 +3,15 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from 'react';
-import { addSheet, deleteSheet, toggleSheet } from '@/app/(app)/practice-actions';
+import { addSheet, deleteSheet } from '@/app/(app)/practice-actions';
 import { Button } from '@/components/ui/Button';
-import { Checkbox } from '@/components/ui/Checkbox';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { Popover } from '@/components/ui/Popover';
 import { Tag, type TagTone } from '@/components/ui/Tag';
 import { CUBE_CARD_MAX_LG, CUBE_CELL, cubeColor } from '@/components/ui/row-cube';
 import { toast } from '@/components/ui/Toaster';
 import type { CourseState } from '@/domain/course-state';
+import { MAX_TOPIC } from '@/domain/manual-item';
 import {
   NO_FILTER,
   STATE_FILTERS,
@@ -30,7 +30,8 @@ export type CourseRow = {
   color: string;
   state: CourseState;
   next: { title: string; due: string; overdue: boolean } | null;
-  sheets: { id: string; label: string; topic?: string | null; done: boolean }[];
+  /** The practice done in the course, newest first. */
+  sheets: { id: string; label: string; topic?: string | null; doneAt: string }[];
   examThisMonth: boolean;
 };
 
@@ -38,96 +39,85 @@ type Sheet = CourseRow['sheets'][number];
 
 const STATE_TONE: Record<CourseState, TagTone> = {
   'דורש תשומת לב': 'danger',
-  'מאחור בתרגולים': 'warning',
   בקצב: 'neutral',
 };
 const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
 const DELETE_FAILED = 'לא הצלחנו למחוק את הדף. הוא חזר לרשימה.';
 const HEADING_ID = 'courses-heading';
 
+const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3';
+
+/**
+ * "דף תרגול אחרון": the name and topic of the last practice done in the course. Pressing it opens
+ * the course's practice log, with a short form that records one more.
+ */
 function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: Sheet) => void }) {
   const [label, setLabel] = useState('');
+  const [topic, setTopic] = useState('');
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-  const done = row.sheets.filter((s) => s.done).length;
-  const total = row.sheets.length;
-
-  const run = (action: () => Promise<{ error: boolean }>) =>
-    startTransition(async () => {
-      const { error } = await action();
-      if (error) toast.error(SAVE_FAILED, { id: 'sheet-save-failed' });
-    });
+  const last = row.sheets[0];
 
   const onAdd = (event: FormEvent) => {
     event.preventDefault();
     const clean = label.trim();
     if (!clean) return;
-    run(async () => {
-      const result = await addSheet(row.id, clean, requestId);
-      if (!result.error) {
-        setLabel('');
-        setRequestId(crypto.randomUUID());
+    startTransition(async () => {
+      const { error } = await addSheet(row.id, clean, requestId, topic);
+      if (error) {
+        toast.error(SAVE_FAILED, { id: 'sheet-save-failed' });
+        return;
       }
-      return result;
+      setLabel('');
+      setTopic('');
+      setRequestId(crypto.randomUUID());
     });
   };
 
   const remove = (sheet: Sheet, event: MouseEvent<HTMLButtonElement>) => {
     // Focus moves to a neighbouring sheet (or the name field) before this row leaves.
     const item = event.currentTarget.closest('li');
-    const neighbour = (item?.nextElementSibling ?? item?.previousElementSibling)?.querySelector<HTMLElement>(
-      '[role="checkbox"]',
-    );
+    const neighbour = (item?.nextElementSibling ?? item?.previousElementSibling)?.querySelector<HTMLElement>('button');
     (neighbour ?? inputRef.current)?.focus();
     onDelete(sheet);
   };
 
   return (
     <Popover
-      label={`דפי תרגול · ${row.name}`}
+      label={`מעקב תרגולים · ${row.name}`}
       triggerVariant="ghost"
-      {...(total === 0
+      {...(last
         ? {
-            // No sheets yet: an invitation to add one, not an empty 0/0 bar.
+            // The name is the content itself, so it always holds the visible text.
+            triggerClassName: 'text-start',
+            trigger: (
+              <span className="flex flex-col items-start">
+                <span>
+                  <span className="sr-only">דף תרגול אחרון ב{row.name}: </span>
+                  <bdi className="font-medium">{last.label}</bdi>
+                </span>
+                {last.topic ? <bdi className="text-sm text-text-muted">{last.topic}</bdi> : null}
+              </span>
+            ),
+          }
+        : {
+            // Nothing recorded yet: an invitation to add the first one.
             triggerLabel: `הוסף דף תרגול ב${row.name}`,
             triggerClassName: 'text-sm',
             trigger: 'הוסף דף תרגול',
-          }
-        : {
-            triggerLabel: `${done}/${total}, סגרת ${done} מתוך ${total} דפים ב${row.name}`,
-            triggerClassName: 'gap-3',
-            trigger: (
-              <>
-                <span aria-hidden="true" className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-fill-strong">
-                  <span
-                    className="block h-full rounded-full"
-                    style={{ width: `${(done / total) * 100}%`, backgroundColor: row.color }}
-                  />
-                </span>
-                <span className="tabular-nums">
-                  {done}/{total}
-                </span>
-              </>
-            ),
           })}
     >
       <div className="flex w-72 flex-col gap-3" aria-busy={pending}>
         <h3 className="text-base font-semibold">
-          דפי תרגול · <bdi>{row.name}</bdi>
+          מעקב תרגולים · <bdi>{row.name}</bdi>
         </h3>
         {row.sheets.length > 0 ? (
-          <ul className="flex flex-col">
+          <ul aria-label="תרגולים שנעשו" className="flex flex-col">
             {row.sheets.map((sheet) => (
               <li key={sheet.id} className="flex items-center gap-1">
-                <Checkbox
-                  checked={sheet.done}
-                  label={`סגור: ${sheet.label}`}
-                  hideLabel
-                  onCheckedChange={(checked) => run(() => toggleSheet(sheet.id, checked))}
-                />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <bdi className={sheet.done ? 'text-text-muted line-through' : ''}>{sheet.label}</bdi>
+                  <bdi>{sheet.label}</bdi>
                   {sheet.topic ? <bdi className="text-sm text-text-muted">{sheet.topic}</bdi> : null}
                 </span>
                 <Button variant="ghost" aria-label={`מחק ${sheet.label}`} onClick={(e) => remove(sheet, e)}>
@@ -137,21 +127,18 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-text-muted">עדיין אין דפי תרגול לקורס הזה.</p>
+          <p className="text-sm text-text-muted">עדיין לא נרשמו תרגולים בקורס הזה.</p>
         )}
-        <form onSubmit={onAdd} className="flex items-end gap-2">
-          <label className="flex flex-1 flex-col gap-1 text-sm">
-            שם הדף
-            <input
-              ref={inputRef}
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="דף 5"
-              maxLength={120}
-              className="min-h-11 rounded-md border border-checkbox-border bg-white px-3"
-            />
+        <form onSubmit={onAdd} className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1 text-sm">
+            שם התרגול
+            <input ref={inputRef} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="תרגול 5" maxLength={120} autoComplete="off" className={FIELD} />
           </label>
-          <Button type="submit" variant="primary" disabled={pending || !label.trim()}>
+          <label className="flex flex-col gap-1 text-sm">
+            נושא
+            <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="רקורסיה" maxLength={MAX_TOPIC} autoComplete="off" className={FIELD} />
+          </label>
+          <Button type="submit" variant="primary" disabled={pending || !label.trim()} className="self-start px-6">
             הוסף
           </Button>
         </form>
@@ -163,7 +150,7 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
 /**
  * Deleting a sheet hides it at once and offers "בטל" for as long as the toast stays up.
  * The delete is sent only when the toast closes (or the table unmounts), so undo restores
- * the very same sheet: its id, its order and whether it was closed.
+ * the very same sheet: its id, its topic and its day.
  */
 function useUndoableSheetDelete() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
@@ -291,7 +278,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">קורס</th>
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">מצב</th>
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">ההגשה הבאה</th>
-              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">תרגולים</th>
+              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">דף תרגול אחרון</th>
             </tr>
           </thead>
           <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-4">
@@ -327,6 +314,9 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                   )}
                 </td>
                 <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
+                  <span aria-hidden="true" className="block text-sm text-text-muted lg:hidden">
+                    דף תרגול אחרון
+                  </span>
                   <PracticePopover
                     row={hidden.size ? { ...row, sheets: row.sheets.filter((s) => !hidden.has(s.id)) } : row}
                     onDelete={remove}

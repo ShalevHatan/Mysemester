@@ -11,7 +11,6 @@ export const REMINDER_TYPE_LABEL: Record<ReminderType, string> = {
 export type ReminderInput = {
   courses: { id: string; name: string }[];
   items: (HomeItem & { course_id: string; target_date?: string | null })[];
-  sheets: { id: string; course_id: string; label: string; done_at: string | null; target_date: string | null }[];
   states: { reminder_key: string; snoozed_until: string | null; snooze_count: number }[];
   settings: { reminder_type: string; enabled: boolean }[];
 };
@@ -36,7 +35,7 @@ export type Reminder = {
 
 /**
  * Reminders that are active now: an open item past its due date, or a passed personal target on
- * an open item or sheet. Snoozed ones wait until their time; a type the student turned off makes
+ * an open item. Snoozed ones wait until their time; a type the student turned off makes
  * none. Pure and deterministic, so a refresh (or the push job) always finds the same instances.
  */
 export function activeReminders(input: ReminderInput, now: number): Reminder[] {
@@ -80,20 +79,6 @@ export function activeReminders(input: ReminderInput, now: number): Reminder[] {
         text: `היעד האישי ל${item.title} עבר`,
       });
     }
-  }
-
-  for (const sheet of input.sheets) {
-    if (sheet.done_at || !sheet.target_date || sheet.target_date >= today) continue;
-    push({
-      reason: 'target_passed',
-      itemKind: 'sheet',
-      itemId: sheet.id,
-      courseId: sheet.course_id,
-      title: sheet.label,
-      date: sheet.target_date,
-      imported: false,
-      text: `היעד האישי ל${sheet.label} עבר`,
-    });
   }
 
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'he'));
