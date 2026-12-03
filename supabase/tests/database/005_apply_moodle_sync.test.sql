@@ -29,8 +29,8 @@ select is(
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857')), 1),
   '{"added":2,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":1,"seen":2}'::jsonb,
   'first run adds 2 and echoes skipped');
-select is((select count(*)::int from public.assignments), 2, '2 assignments');
-select is((select count(*)::int from public.courses), 2, '2 courses');
+select is((select count(*)::int from public.assignments where user_id = '00000000-0000-0000-0000-00000000000a'), 2, '2 assignments');
+select is((select count(*)::int from public.courses where user_id = '00000000-0000-0000-0000-00000000000a'), 2, '2 courses');
 select is(
   (select count(*)::int from public.assignments where user_id = '00000000-0000-0000-0000-00000000000a'),
   2, 'user_id is derived from the source');
@@ -42,7 +42,7 @@ select is(
     pg_temp.item('u2', now() + interval '5 days', '61181', 'מעבדה', 'פיזיקה', '#047857'))),
   '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":2}'::jsonb,
   'second identical run adds and updates nothing');
-select is((select count(*)::int from public.assignments), 2, 'still 2 assignments');
+select is((select count(*)::int from public.assignments where user_id = '00000000-0000-0000-0000-00000000000a'), 2, 'still 2 assignments');
 
 -- 3. student fields survive a due change --------------------------------------
 update public.assignments set status = 'done', est_remaining_minutes = 90, done_at = now(),
@@ -81,7 +81,7 @@ select is(
   '{"added":1,"updated":0,"dueChanged":0,"missingFlagged":0,"skipped":0,"seen":3}'::jsonb,
   'a past item is added');
 select results_eq(
-  $$select source_uid, pre_connection from public.assignments order by source_uid$$,
+  $$select source_uid, pre_connection from public.assignments where user_id = '00000000-0000-0000-0000-00000000000a' order by source_uid$$,
   $$values ('u1'::text, false), ('u2', false), ('u3', true)$$,
   'pre_connection only on the new item due before connected_at');
 
@@ -92,10 +92,10 @@ select is(
   '{"added":0,"updated":0,"dueChanged":0,"missingFlagged":1,"skipped":0,"seen":1}'::jsonb,
   'one future item is flagged missing');
 select results_eq(
-  $$select source_uid, missing_since from public.assignments order by source_uid$$,
+  $$select source_uid, missing_since from public.assignments where user_id = '00000000-0000-0000-0000-00000000000a' order by source_uid$$,
   $$values ('u1'::text, null::timestamptz), ('u2', now()), ('u3', null)$$,
   'future missing item gets missing_since; past missing item stays unmarked');
-select is((select count(*)::int from public.assignments), 3, 'nothing was deleted');
+select is((select count(*)::int from public.assignments where user_id = '00000000-0000-0000-0000-00000000000a'), 3, 'nothing was deleted');
 select is(
   pg_temp.sync(jsonb_build_array(
     pg_temp.item('u1', now() + interval '4 days', '11129', 'מטלה מתוקנת'))),

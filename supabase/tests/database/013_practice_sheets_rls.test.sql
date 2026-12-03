@@ -110,7 +110,7 @@ select throws_ok(
 -- deleting a course cascades to its sheets
 reset role;
 delete from public.courses where id = 'c0000000-0000-0000-0000-00000000000b';
-select is((select count(*)::int from public.practice_sheets), 0, 'deleting a course cascades to its sheets');
+select is((select count(*)::int from public.practice_sheets where course_id = 'c0000000-0000-0000-0000-00000000000b'), 0, 'deleting a course cascades to its sheets');
 
 select * from finish();
 rollback;
