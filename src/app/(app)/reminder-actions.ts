@@ -9,7 +9,7 @@ import { requireUser } from '@/server/auth/require-user';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
-const KEY = /^(overdue_open|target_passed):[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}$/i;
+const KEY = /^(due_tomorrow|overdue_open|target_passed):[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}$/i;
 type Result = { ok: boolean };
 
 function revalidate() {
