@@ -59,6 +59,8 @@ demo session stored 2000 notes x 5000 chars = ~10.0 MB of text in 712 ms, in 4 r
 
 **סטטוס: תוקן בקוד.** מיגרציה `20261217000000_demo_row_caps.sql`: סשן עם `is_anonymous` מוגבל ל־50 שורות בכל טבלה (במקום 500 עד 2,000). הזריעה של הדמו רצה עם מפתח השירות ולא מוגבלת, וסטודנט רשום לא מושפע. בדיקה: pgTAP 028. אותה בדיקה חיה אחרי התיקון: 0MB נשמרו, כל בקשה של 500 שורות נדחתה ב־`54000`. **נשאר לעשות:** להחיל את המיגרציה בייצור, ולהפעיל CAPTCHA על כניסה אנונימית (סעיף 1), כי מספר חשבונות הדמו עצמו עדיין לא מוגבל לכל מבקר.
 
+**CAPTCHA: הקוד מוכן, כבוי עד שיוגדר.** הטופס ב־`/demo` מציג את Cloudflare Turnstile ומעביר את האסימון ל־`signInAnonymously` כשמוגדר `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; בלי המשתנה הכול כמו קודם. ה־CSP מתיר את ה־frame של Cloudflare רק ב־`/demo`. סדר ההפעלה: (1) widget ב־Cloudflare Turnstile למארח של האתר; (2) ה־Site Key כמשתנה סביבה ב־Vercel, ופריסה; (3) רק אז, ב־Supabase ← Authentication ← Attack Protection: להפעיל CAPTCHA, לבחור Turnstile ולהדביק את ה־Secret Key. הפעלה ב־Supabase לפני שלב 2 שוברת את הדמו. נבדק מקומית עם מפתח הבדיקה הציבורי של Cloudflare; האימות בצד Supabase לא נבדק, כי הסביבה המקומית רצה בלי CAPTCHA.
+
 משתמש Google רשום יכול לאחסן כמות דומה, אבל צריך חשבון Google לכל 10MB, ולכן זה לא נספר כממצא נפרד.
 
 ---

@@ -14,6 +14,7 @@ describe('parsePublicEnv', () => {
       supabasePublishableKey: 'sb_publishable_x',
       siteUrl: 'http://localhost:3000',
       enablePasswordLogin: false,
+      turnstileSiteKey: null,
     });
   });
   it('enables password login only for the exact string "true"', () => {
@@ -58,5 +59,17 @@ describe('parsePublicEnv', () => {
   });
   it('ignores the branch URL in production', () => {
     expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_VERCEL_ENV: 'production', NEXT_PUBLIC_VERCEL_BRANCH_URL: 'x.vercel.app' }).siteUrl).toBe('http://localhost:3000');
+  });
+
+  it('reads the Turnstile site key when it is set, and has none otherwise', () => {
+    expect(parsePublicEnv(valid).turnstileSiteKey).toBeNull();
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: '' }).turnstileSiteKey).toBeNull();
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: ' 0x4AAAAAAAabcDEF_123-xyz ' }).turnstileSiteKey).toBe('0x4AAAAAAAabcDEF_123-xyz');
+  });
+
+  it('rejects a Turnstile site key that could not be one (it is written into the page)', () => {
+    for (const bad of ['"><script>', 'has space', 'x'.repeat(200)]) {
+      expect(() => parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: bad })).toThrow(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
+    }
   });
 });

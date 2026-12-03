@@ -7,7 +7,9 @@ export async function proxy(request: NextRequest) {
   // A fresh nonce per request. Next reads it from the request's Content-Security-Policy header
   // and puts it on its own scripts; setting both headers here also discards any value a client sent.
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  const csp = buildCsp({ nonce, supabaseUrl: publicEnv.supabaseUrl, isDev: process.env.NODE_ENV === 'development' });
+  // The CAPTCHA frame is allowed on the one page that shows it, and only when it is configured.
+  const turnstile = publicEnv.turnstileSiteKey !== null && request.nextUrl.pathname === '/demo';
+  const csp = buildCsp({ nonce, supabaseUrl: publicEnv.supabaseUrl, isDev: process.env.NODE_ENV === 'development', turnstile });
   request.headers.set('x-nonce', nonce);
   request.headers.set('Content-Security-Policy', csp);
 

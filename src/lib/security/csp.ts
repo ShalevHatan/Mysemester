@@ -1,7 +1,10 @@
 // Content Security Policy and the static security headers (stage 12, ADR-0015).
 // No imports: next.config.ts and the proxy both load this file.
 
-export type CspInput = { nonce: string; supabaseUrl: string; isDev: boolean };
+/** `turnstile`: the page shows the Cloudflare Turnstile CAPTCHA (the demo, when it is configured). */
+export type CspInput = { nonce: string; supabaseUrl: string; isDev: boolean; turnstile?: boolean };
+
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 /**
  * A fresh policy per request (the nonce comes from the proxy). Next reads the nonce from the
@@ -13,12 +16,15 @@ export type CspInput = { nonce: string; supabaseUrl: string; isDev: boolean };
  *   form-action  the Google sign-in form is answered with a redirect to Supabase and then to
  *                Google, and browsers apply form-action to those redirects when the form is
  *                submitted without JavaScript.
+ *   frame-src    only on a page with the CAPTCHA: the widget is a frame from Cloudflare. Its
+ *                script is added by our own code ('strict-dynamic'); the host is also named in
+ *                script-src for browsers that do not know 'strict-dynamic'.
  */
-export function buildCsp({ nonce, supabaseUrl, isDev }: CspInput): string {
+export function buildCsp({ nonce, supabaseUrl, isDev, turnstile = false }: CspInput): string {
   const supabaseOrigin = new URL(supabaseUrl).origin;
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}${turnstile ? ` ${TURNSTILE_ORIGIN}` : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
@@ -29,6 +35,7 @@ export function buildCsp({ nonce, supabaseUrl, isDev }: CspInput): string {
     "base-uri 'self'",
     `form-action 'self' ${supabaseOrigin} https://accounts.google.com`,
     "frame-ancestors 'none'",
+    ...(turnstile ? [`frame-src ${TURNSTILE_ORIGIN}`] : []),
   ].join('; ');
 }
 
