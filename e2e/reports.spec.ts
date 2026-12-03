@@ -18,6 +18,10 @@ test.beforeAll(async () => {
   [student, ready] = await Promise.all([createTestUser('e2e-reports'), createTestUser('e2e-ready')]);
   await Promise.all([seedMoodleSource(student.id), seedMoodleSource(ready.id)]);
   items = await seedHomeItems(student.id);
+  // Scenario 9 counts overdue reminders. The seed's items due today and tomorrow would add
+  // due_tomorrow reminders depending on the time of day, so that type is off for this student.
+  const off = await student.client.from('reminder_settings').insert({ reminder_type: 'due_tomorrow', enabled: false });
+  if (off.error) throw off.error;
   totals = await seedPracticeTotals(student.id);
   readiness = await seedExamReadiness(ready.id);
 });

@@ -1,9 +1,11 @@
 import { isOverdue, type HomeItem } from './assignment-status';
+import { addDays, slotInstant } from './calendar';
 import { jerusalemDay } from './jerusalem-day';
 
-export const REMINDER_TYPES = ['overdue_open', 'target_passed'] as const;
+export const REMINDER_TYPES = ['due_tomorrow', 'overdue_open', 'target_passed'] as const;
 export type ReminderType = (typeof REMINDER_TYPES)[number];
 export const REMINDER_TYPE_LABEL: Record<ReminderType, string> = {
+  due_tomorrow: 'מטלה שמועד ההגשה שלה מחר',
   overdue_open: 'מטלה שמועדה עבר והיא עדיין פתוחה',
   target_passed: 'יעד אישי שעבר',
 };
@@ -33,9 +35,12 @@ export type Reminder = {
   text: string;
 };
 
+/** The day-before reminder starts at this Jerusalem wall-clock time on the day before the due day. */
+export const DUE_TOMORROW_TIME = '07:30';
+
 /**
- * Reminders that are active now: an open item past its due date, or a passed personal target on
- * an open item. Snoozed ones wait until their time; a type the student turned off makes
+ * Reminders that are active now: an open item due tomorrow (from 07:30 the day before until the
+ * deadline), an open item past its due date, or a passed personal target on an open item. Snoozed ones wait until their time; a type the student turned off makes
  * none. Pure and deterministic, so a refresh (or the push job) always finds the same instances.
  */
 export function activeReminders(input: ReminderInput, now: number): Reminder[] {
@@ -56,6 +61,7 @@ export function activeReminders(input: ReminderInput, now: number): Reminder[] {
   for (const item of input.items) {
     if (item.removed_at || item.kind === 'quiz_open') continue;
     const open = item.status === 'not_started' || item.status === 'in_progress';
+    const imported = item.source === 'moodle';
     if (isOverdue(item, now)) {
       push({
         reason: 'overdue_open',
@@ -64,10 +70,25 @@ export function activeReminders(input: ReminderInput, now: number): Reminder[] {
         courseId: item.course_id,
         title: item.title,
         date: jerusalemDay(item.due_at),
-        imported: item.source === 'moodle',
+        imported,
         text: `המועד של ${item.title} עבר, והיא עדיין פתוחה`,
       });
-    } else if (open && item.target_date && item.target_date < today && !item.pre_connection) {
+      continue;
+    }
+    const dueDay = jerusalemDay(item.due_at);
+    if (open && !item.pre_connection && slotInstant(addDays(dueDay, -1), DUE_TOMORROW_TIME).getTime() <= now) {
+      push({
+        reason: 'due_tomorrow',
+        itemKind: 'assignment',
+        itemId: item.id,
+        courseId: item.course_id,
+        title: item.title,
+        date: dueDay,
+        imported,
+        text: `ההגשה של ${item.title} ${dueDay === today ? 'היום' : 'מחר'}`,
+      });
+    }
+    if (open && item.target_date && item.target_date < today && !item.pre_connection) {
       push({
         reason: 'target_passed',
         itemKind: 'assignment',
