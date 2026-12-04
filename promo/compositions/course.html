@@ -1,0 +1,66 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; color: #17313a; }
+    .ground { position: absolute; inset: 0; background:
+        radial-gradient(832px 672px at 0% 0%, #bfe8da 0%, transparent 72%),
+        radial-gradient(864px 736px at 100% 100%, #cbe1f6 0%, transparent 72%),
+        radial-gradient(672px 608px at 100% 0%, #dedaf9 0%, transparent 68%),
+        linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%); }
+    #cs-stage { position: absolute; inset: 0; }
+    .cam { position: absolute; left: 0; top: 0; width: 1280px; height: 900px; }
+    #cs-full { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(23, 49, 58, 0.22); }
+    #cs-full img { display: block; width: 1280px; height: 900px; }
+    .panel { position: absolute; left: 20px; top: 110px; width: 1000px; background-size: 1280px 900px; background-position: -20px -110px; -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+        -webkit-mask-composite: source-in;
+        mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+        mask-composite: intersect; }
+    #cs-panel { height: 350px; } #cs-cal { height: 545px; }
+    .t { position: absolute; left: 110px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.02; }
+    #cs-t1 { top: 706px; font-size: 96px; }
+    #cs-t1b { top: 836px; font-size: 48px; font-weight: 700; letter-spacing: -0.01em; color: #4a5e66; }
+    #cs-t2 { top: 900px; font-size: 88px; }
+    #cs-flood { position: absolute; left: 198px; top: 355px; width: 1523px; height: 166px; background: #0f5f63; border-radius: 26px; }
+  </style>
+  <div id="root" data-composition-id="course" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div id="cs-stage">
+      <div class="cam" id="cs-cam">
+        <div id="cs-full"><img src="assets/course.png" alt="" /></div>
+        <div class="panel" id="cs-panel" style="background-image:url(assets/course.png)"></div>
+      </div>
+      <div class="cam" id="cs-cam2">
+        <div class="panel" id="cs-cal" style="background-image:url(assets/calendar.png)"></div>
+      </div>
+      <h2 class="t clip" id="cs-t1" data-start="1.4" data-duration="2.1" data-track-index="1"><span id="cs-t1-i">Every course gets a page</span></h2>
+      <div class="t clip" id="cs-t1b" data-start="1.9" data-duration="1.6" data-track-index="2"><span id="cs-t1b-i">Exam countdown, tasks, notes</span></div>
+      <h2 class="t clip" id="cs-t2" data-start="3.6" data-duration="1.6" data-track-index="1"><span id="cs-t2-i">Then plan the week</span></h2>
+    </div>
+    <div id="cs-flood"></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      gsap.set("#cs-cam", { transformOrigin: "0 0", x: 256, y: 45, scale: 1.1 });
+      gsap.set("#cs-cam2", { transformOrigin: "0 0", x: 128, y: -170, scale: 1.6 });
+      gsap.set(["#cs-panel", "#cs-cal", "#cs-flood"], { opacity: 0 });
+
+      tl.fromTo("#cs-stage", { x: 760, opacity: 0, filter: "blur(22px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.42, ease: "power3.out" }, 0);
+      tl.set("#cs-panel", { opacity: 1 }, 0.8);
+      tl.to("#cs-cam", { x: 76, y: -121, scale: 1.7, duration: 0.6, ease: "power2.inOut" }, 0.8);
+      tl.to("#cs-full", { opacity: 0, duration: 0.35, ease: "power2.in" }, 0.85);
+      tl.fromTo("#cs-t1-i", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 1.45);
+      tl.fromTo("#cs-t1b-i", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 1.95);
+
+      // blur swap on one stage: the course page gives way to the calendar
+      tl.to(["#cs-panel", "#cs-t1-i", "#cs-t1b-i"], { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power2.in" }, 3.28);
+      tl.fromTo("#cs-cal", { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 3.46);
+      tl.fromTo("#cs-t2-i", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 3.66);
+      tl.to("#cs-t2-i", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 5.0);
+
+      // the calendar's own header grows into the end card
+      tl.set("#cs-flood", { opacity: 1 }, 5.08);
+      tl.fromTo("#cs-flood", { scaleX: 1, scaleY: 1, y: 0, borderRadius: 26 }, { scaleX: 1.4, scaleY: 9, y: 102, borderRadius: 0, duration: 0.5, ease: "power2.inOut" }, 5.1);
+      window.__timelines["course"] = tl;
+    })();
+  </script>
+</template>

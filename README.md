@@ -4,6 +4,8 @@ A personal dashboard for a university semester, in Hebrew and right-to-left: it 
 
 **[Live site](https://mysemester-iota.vercel.app)** · **[Try the demo, no sign-up](https://mysemester-iota.vercel.app/demo)**
 
+![A 20-second tour: deadlines from three places land in one weekly list](docs/media/promo.gif)
+
 ![Home: this week's tasks and study plan](docs/screenshots/home-desktop.png)
 
 ## Why I built it
