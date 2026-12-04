@@ -1,0 +1,26 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; background: #0f5f63; color: #fff; }
+    .w { display: inline-block; }
+    #en-name { position: absolute; left: 0; right: 0; top: 196px; text-align: center; font-size: 120px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; color: #bfe8da; }
+    #en-join { position: absolute; left: 0; right: 0; top: 392px; text-align: center; font-size: 150px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.04; }
+    #en-url { position: absolute; left: 0; right: 0; top: 800px; text-align: center; font-size: 50px; font-weight: 700; color: #e1efef; }
+  </style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+    <h2 class="clip" id="en-name" data-start="0" data-duration="4.6" data-track-index="1"><span class="w" id="en-n0">M</span><span class="w" id="en-n1">y</span><span class="w" id="en-n2">&nbsp;</span><span class="w" id="en-n3">S</span><span class="w" id="en-n4">e</span><span class="w" id="en-n5">m</span><span class="w" id="en-n6">e</span><span class="w" id="en-n7">s</span><span class="w" id="en-n8">t</span><span class="w" id="en-n9">e</span><span class="w" id="en-n10">r</span></h2>
+    <h1 class="clip" id="en-join" data-start="0.6" data-duration="4.0" data-track-index="2"><span class="w" id="en-j0">Join in and</span><br /><span class="w" id="en-j1">own your week</span></h1>
+    <div class="clip" id="en-url" data-start="1.5" data-duration="3.1" data-track-index="3"><span class="w" id="en-url-i">mysemester-iota.vercel.app</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      for (let i = 0; i < 11; i++) {
+        tl.fromTo("#en-n" + i, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "power2.out" }, 0.1 + i * 0.03);
+      }
+      tl.fromTo("#en-j0", { opacity: 0, filter: "blur(14px)", y: 40 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.4, ease: "power4.out" }, 0.7);
+      tl.fromTo("#en-j1", { opacity: 0, filter: "blur(14px)", y: 40 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.4, ease: "power4.out" }, 0.88);
+      tl.fromTo("#en-url-i", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 1.6);
+      window.__timelines["end"] = tl;
+    })();
+  </script>
+</template>

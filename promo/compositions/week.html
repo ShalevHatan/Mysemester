@@ -1,0 +1,128 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Inter", sans-serif; color: #17313a; }
+    .ground { position: absolute; inset: 0; background:
+        radial-gradient(832px 672px at 0% 0%, #bfe8da 0%, transparent 72%),
+        radial-gradient(864px 736px at 100% 100%, #cbe1f6 0%, transparent 72%),
+        radial-gradient(672px 608px at 100% 0%, #dedaf9 0%, transparent 68%),
+        linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%); }
+    #wk-stage { position: absolute; inset: 0; }
+    #wk-cam { position: absolute; left: 0; top: 0; width: 1280px; height: 900px; }
+    #wk-full { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(23, 49, 58, 0.22); }
+    #wk-full img { display: block; width: 1280px; height: 900px; }
+    .panel { position: absolute; left: 404px; top: 224px; width: 608px; height: 676px; background-size: 1280px 900px; background-position: -404px -224px; -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+        -webkit-mask-composite: source-in;
+        mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+        mask-composite: intersect; }
+    .slip { position: absolute; background-size: 1280px 900px; background-repeat: no-repeat; border-radius: 10px; }
+    .t { position: absolute; font-weight: 900; letter-spacing: -0.03em; line-height: 1.02; }
+    .w { display: inline-block; }
+    #wk-title { left: 110px; top: 96px; font-size: 104px; width: 1700px; }
+    .lab { position: absolute; top: 410px; width: 560px; text-align: center; font-size: 46px; font-weight: 700; color: #0f5f63; letter-spacing: -0.01em; }
+    #wk-l1 { left: 50px; } #wk-l2 { left: 680px; } #wk-l3 { left: 1290px; }
+    #wk-t2 { left: 110px; top: 400px; font-size: 104px; width: 440px; }
+    .call { position: absolute; right: 1090px; width: 700px; text-align: right; font-size: 84px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+    #wk-c1 { top: 222px; color: #b42318; } #wk-c2 { top: 405px; } #wk-c3 { top: 648px; }
+    #wk-t3 { left: 110px; top: 400px; font-size: 96px; width: 740px; }
+    #wk-t3 .acc { color: #0f5f63; }
+    #wk-cursor { position: absolute; left: 0; top: 0; width: 84px; height: 84px; }
+  </style>
+  <div id="root" data-composition-id="week" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div id="wk-stage">
+      <div id="wk-cam">
+        <div id="wk-full"><img src="assets/home.png" alt="" /></div>
+        <div class="panel" id="wk-panel" style="background-image:url(assets/home.png)"></div>
+        <div class="panel" id="wk-panel-done" style="background-image:url(assets/home-done.png)"></div>
+        <div class="slip" id="wk-s0" style="left:445px;top:350px;width:526px;height:77px;background-image:url(assets/home.png);background-position:-445px -350px"></div>
+        <div class="slip" id="wk-s1" style="left:445px;top:463px;width:526px;height:76px;background-image:url(assets/home.png);background-position:-445px -463px"></div>
+        <div class="slip" id="wk-s2" style="left:445px;top:575px;width:526px;height:77px;background-image:url(assets/home.png);background-position:-445px -575px"></div>
+        <div class="slip" id="wk-s3" style="left:445px;top:652px;width:526px;height:77px;background-image:url(assets/home.png);background-position:-445px -652px"></div>
+        <div class="slip" id="wk-s4" style="left:60px;top:322px;width:328px;height:60px;background-image:url(assets/home.png);background-position:-60px -322px"></div>
+        <div class="slip" id="wk-s5" style="left:776px;top:312px;width:212px;height:112px;background-image:url(assets/course.png);background-position:-776px -312px"></div>
+        <div class="slip" id="wk-s6" style="left:176px;top:722px;width:216px;height:62px;background-image:url(assets/course.png);background-position:-176px -722px"></div>
+      </div>
+      <h1 class="t clip" id="wk-title" data-start="0" data-duration="4.3" data-track-index="1"><span class="w">Your tasks and deadlines,</span><br /><span class="w">scattered everywhere?</span></h1>
+      <div class="lab clip" id="wk-l1" data-start="0.5" data-duration="3.8" data-track-index="2"><span id="wk-l1-i">Moodle</span></div>
+      <div class="lab clip" id="wk-l2" data-start="1.2" data-duration="3.1" data-track-index="3"><span id="wk-l2-i">College calendar</span></div>
+      <div class="lab clip" id="wk-l3" data-start="1.9" data-duration="2.4" data-track-index="4"><span id="wk-l3-i">My head</span></div>
+      <h2 class="t clip" id="wk-t2" data-start="5.2" data-duration="1.9" data-track-index="1"><span id="wk-t2-i">Now it's<br />one list</span></h2>
+      <div class="call clip" id="wk-c1" data-start="7.6" data-duration="2.0" data-track-index="2"><span class="w" id="wk-c1-i">Overdue</span></div>
+      <div class="call clip" id="wk-c2" data-start="8.1" data-duration="1.5" data-track-index="3"><span class="w" id="wk-c2-i">Today</span></div>
+      <div class="call clip" id="wk-c3" data-start="8.6" data-duration="1.0" data-track-index="4"><span class="w" id="wk-c3-i">This week</span></div>
+      <h2 class="t clip" id="wk-t3" data-start="9.7" data-duration="2.9" data-track-index="1"><span id="wk-t3-i">Mark it done,<br /><span class="acc">undo</span> anytime</span></h2>
+      <div id="wk-cursor"><svg viewBox="0 0 24 24" width="84" height="84"><path d="M5 2.5 L5 19.5 L9.6 15.6 L12.4 22 L15.2 20.8 L12.4 14.5 L18.6 14.5 Z" fill="#17313a" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const CAM0 = { x: 560, y: 90, scale: 1 };
+      const CAM1 = { x: 233, y: -365, scale: 1.62 };
+      gsap.set("#wk-cam", { transformOrigin: "0 0", ...CAM0 });
+      gsap.set("#wk-full", { opacity: 0 });
+      gsap.set(["#wk-panel", "#wk-panel-done"], { opacity: 0 });
+      gsap.set("#wk-cursor", { x: 700, y: 1200 });
+
+      // The same deadlines, scattered across three places: [id, dx, dy, rotation, scale, appearAt]
+      const slips = [
+        ["#wk-s0", -923, 82, -5, 1.05, 0],
+        ["#wk-s1", -958, 74, 4, 1.05, 0],
+        ["#wk-s2", -913, 58, -3, 1.05, 0],
+        ["#wk-s3", -948, 80, 5, 1.05, 0],
+        ["#wk-s5", -482, 242, 3, 2.0, 1.2],
+        ["#wk-s4", 786, 158, -4, 1.55, 1.9],
+        ["#wk-s6", 716, -43, 3, 2.1, 2.15],
+      ];
+      const shadow = "0 14px 34px rgba(23,49,58,0.20)";
+      slips.forEach(([id, dx, dy, rot, sc, at], i) => {
+        const sway = i % 2 ? 1 : -1;
+        gsap.set(id, { x: dx, y: dy, rotation: rot, scale: sc, boxShadow: shadow, backgroundColor: "#fbfdfe", opacity: at ? 0 : 1 });
+        if (at) tl.fromTo(id, { opacity: 0, scale: sc * 0.86 }, { opacity: 1, scale: sc, duration: 0.3, ease: "power4.out" }, at);
+        // the old way never sits still
+        tl.fromTo(id, { x: dx, y: dy, rotation: rot }, { x: dx + 16 * sway, y: dy - 10 * sway, rotation: rot + 2.2 * sway, duration: 4.2 - Math.max(at, 0) - (at ? 0.3 : 0), ease: "sine.inOut" }, at ? at + 0.3 : 0);
+      });
+
+      [["#wk-l1-i", 0.5], ["#wk-l2-i", 1.2], ["#wk-l3-i", 1.9]].forEach(([l, at]) => {
+        tl.fromTo(l, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, at);
+      });
+      tl.to(["#wk-title .w", "#wk-l1-i", "#wk-l2-i", "#wk-l3-i"], { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power2.in" }, 3.95);
+
+      // everything lands in one list
+      const home = ["#wk-s0", "#wk-s1", "#wk-s2", "#wk-s3", "#wk-s4"];
+      home.forEach((id, i) => {
+        tl.to(id, { x: 0, y: 0, rotation: 0, scale: 1, boxShadow: "0 0px 0px rgba(23,49,58,0)", duration: 0.85, ease: "power3.inOut" }, 4.2 + i * 0.06);
+      });
+      // the exam and the note belong to their course: they slip into the sidebar
+      tl.to("#wk-s5", { x: 336, y: -93, rotation: 0, scale: 0.12, opacity: 0, duration: 0.8, ease: "power3.inOut" }, 4.3);
+      tl.to("#wk-s6", { x: 934, y: -574, rotation: 0, scale: 0.12, opacity: 0, duration: 0.8, ease: "power3.inOut" }, 4.36);
+      tl.fromTo("#wk-full", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 4.62);
+      tl.set(home, { opacity: 0 }, 5.35);
+
+      tl.fromTo("#wk-t2-i", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 5.25);
+      tl.to("#wk-t2-i", { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, 6.85);
+
+      // push in on the list; the rest of the app steps back
+      tl.set("#wk-panel", { opacity: 1 }, 7.0);
+      tl.to("#wk-cam", { ...CAM1, duration: 0.6, ease: "power2.inOut" }, 7.0);
+      tl.to("#wk-full", { opacity: 0, duration: 0.35, ease: "power2.in" }, 7.05);
+      [["#wk-c1-i", 7.65], ["#wk-c2-i", 8.15], ["#wk-c3-i", 8.65]].forEach(([c, at]) => {
+        tl.fromTo(c, { opacity: 0, filter: "blur(10px)", x: 40 }, { opacity: 1, filter: "blur(0px)", x: 0, duration: 0.28, ease: "power4.out" }, at);
+      });
+      tl.to(["#wk-c1-i", "#wk-c2-i", "#wk-c3-i"], { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, 9.4);
+      tl.fromTo("#wk-t3-i", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 9.75);
+
+      // the cursor marks today's assignment done; the page answers
+      tl.to("#wk-cursor", { x: 1752, y: 428, duration: 0.6, ease: "power3.out" }, 9.9);
+      tl.to("#wk-cursor", { scale: 0.82, duration: 0.07, ease: "power2.in" }, 10.55);
+      tl.to("#wk-cursor", { scale: 1, duration: 0.14, ease: "power2.out" }, 10.62);
+      tl.fromTo("#wk-panel-done", { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "power1.out" }, 10.62);
+      tl.set("#wk-panel", { opacity: 0 }, 10.78);
+      tl.to("#wk-cursor", { x: 1840, y: 700, duration: 0.7, ease: "power2.inOut" }, 11.0);
+
+      // whip out to the next page
+      tl.to("#wk-stage", { x: -760, opacity: 0, filter: "blur(22px)", duration: 0.32, ease: "power3.in" }, 12.06);
+      window.__timelines["week"] = tl;
+    })();
+  </script>
+</template>
