@@ -56,3 +56,8 @@ private/
 # separate test stack (npm run db:test:env) and the E2E dev server build directory
 .env.test
 /.next-test/
+
+# impeccable design tool: its installed skill, agents and local state (third-party, reinstallable)
+/.impeccable/
+/.claude/skills/impeccable/
+/.claude/agents/impeccable-*.md
