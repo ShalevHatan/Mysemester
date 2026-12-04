@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { addDays, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
-import type { CalendarEvent, CalendarWeek, StudyTarget, UntimedStudy } from '@/domain/calendar-view';
-import { AllocationDialog, BlockDialog, OccurrenceDialog, type AllocationEdit, type OccurrenceEdit } from './CalendarDialogs';
-import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
+import type { CalendarEvent, CalendarWeek, HiddenSession, StudyTarget, UntimedStudy } from '@/domain/calendar-view';
+import { AllocationDialog, BlockDialog, OccurrenceDialog, SessionDialog, type AllocationEdit, type OccurrenceEdit, type SessionEdit } from './CalendarDialogs';
+import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, HiddenSessions, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
 
 /** The visible hours of the week grid (events outside are clamped to its edges). */
 const FIRST_HOUR = 7;
@@ -60,12 +60,15 @@ export function CalendarView({
   today,
   targets,
   legend,
+  hidden,
   loadFailed,
 }: {
   week: CalendarWeek;
   today: string;
   targets: StudyTarget[];
   legend: CourseLegend[];
+  /** Class sessions the student removed from the calendar. */
+  hidden: HiddenSession[];
   loadFailed: boolean;
 }) {
   const { days } = week;
@@ -73,10 +76,13 @@ export function CalendarView({
   const [allocation, setAllocation] = useState<AllocationEdit | null>(null);
   const [blockOpen, setBlockOpen] = useState<{ n: number; day: string } | null>(null);
   const [occurrence, setOccurrence] = useState<OccurrenceEdit | null>(null);
+  const [session, setSession] = useState<SessionEdit | null>(null);
   const [opening, setOpening] = useState(0);
 
   const byDay = (day: string) => week.events.filter((e) => e.date === day);
   const untimedOf = (day: string) => week.untimed.filter((u) => u.day === day);
+  /** Due on the day with no hour: shown at the top of the day, not on the hour grid. */
+  const allDayOf = (day: string) => week.events.filter((e) => e.date === day && e.allDay);
   const weekTotal = days.reduce((s, d) => s + (week.totals[d] ?? 0), 0);
 
   const openNewAllocation = (day: string) => {
@@ -89,6 +95,8 @@ export function CalendarView({
       setAllocation({ mode: 'edit', id: e.allocationId, title: e.title, day: e.date, start: e.start, minutes: toMinutes(e.end) - toMinutes(e.start) });
     } else if (e.kind === 'block' && e.blockId && e.originalDate) {
       setOccurrence({ blockId: e.blockId, originalDate: e.originalDate, title: e.title, date: e.date, start: e.start, end: e.end, repeats: Boolean(e.repeats) });
+    } else if (e.kind === 'session' && e.session) {
+      setSession({ ...e.session, title: e.title, meta: e.meta, date: e.date, start: e.start, end: e.end });
     }
   };
   const openUntimed = (u: UntimedStudy) => {
@@ -99,7 +107,7 @@ export function CalendarView({
 
   /** What a screen reader hears after the visible title and hours. */
   const eventRest = (e: CalendarEvent) => `, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
-  const interactive = (e: CalendarEvent) => e.kind === 'study' || e.kind === 'block';
+  const interactive = (e: CalendarEvent) => e.kind === 'study' || e.kind === 'block' || (e.kind === 'session' && Boolean(e.session));
 
   return (
     <div className="flex flex-col gap-5">
@@ -153,6 +161,7 @@ export function CalendarView({
       ) : null}
 
       <Legend courses={legend} />
+      <HiddenSessions items={hidden} />
 
       {/* Phone: a day picker and the day in order. */}
       <section aria-label="היומן לפי יום" className="flex flex-col gap-3 lg:hidden">
@@ -197,7 +206,9 @@ export function CalendarView({
             <ul className="flex flex-col gap-1.5">
               {byDay(selected).map((e) => (
                 <li key={e.id} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 ${EVENT_TONE[e.kind]}`} style={eventColor(e.color)}>
-                  <span className="w-24 shrink-0 pt-0.5 text-sm tabular-nums text-text-muted">{e.kind === 'due' ? e.start : <Range from={e.start} to={e.end} />}</span>
+                  <span className="w-24 shrink-0 pt-0.5 text-sm tabular-nums text-text-muted">
+                    {e.allDay ? 'כל היום' : e.kind === 'due' ? e.start : <Range from={e.start} to={e.end} />}
+                  </span>
                   <div className="flex min-w-0 flex-1 items-start gap-2">
                     {e.kind === 'due' ? <FlagIcon className="mt-1 size-4 text-[color:var(--ev)]" /> : null}
                     {interactive(e) ? (
@@ -259,6 +270,23 @@ export function CalendarView({
                   ))}
                 </div>
               ) : null}
+              {allDayOf(d).length > 0 ? (
+                <ul aria-label={`מועדים בלי שעה, ${dayName(d)} ${shortDate(d)}`} className="flex flex-col gap-1">
+                  {allDayOf(d).map((e) => (
+                    <li
+                      key={e.id}
+                      aria-label={eventLabel(e)}
+                      className={`flex min-h-8 items-center gap-1.5 rounded-md px-1.5 text-xs text-foreground ${EVENT_TONE.due}`}
+                      style={eventColor(e.color)}
+                    >
+                      <FlagIcon className="size-3 text-[color:var(--ev)]" />
+                      <span className={`min-w-0 flex-1 truncate ${e.done ? 'text-text-muted line-through' : 'font-medium'}`}>
+                        <bdi>{e.title}</bdi>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           ))}
         </div>
@@ -272,7 +300,7 @@ export function CalendarView({
           </div>
           {days.map((d) => {
             const timed = byDay(d).filter((e) => e.kind !== 'due');
-            const dues = byDay(d).filter((e) => e.kind === 'due');
+            const dues = byDay(d).filter((e) => e.kind === 'due' && !e.allDay);
             // A due label takes a lane of its own next to whatever happens at that hour.
             const layout = lanes([...timed, ...dues.map((e) => ({ ...e, end: fromMinutes(Math.min(toMinutes(e.start) + DUE_LABEL_MINUTES, 24 * 60)) }))]);
             return (
@@ -362,6 +390,7 @@ export function CalendarView({
       <AllocationDialog key={`a${opening}`} edit={allocation} onClose={() => setAllocation(null)} targets={targets} />
       <BlockDialog key={`b${blockOpen?.n ?? 0}`} open={blockOpen !== null} day={blockOpen?.day ?? defaultDay} onClose={() => setBlockOpen(null)} />
       <OccurrenceDialog key={`o${opening}`} edit={occurrence} onClose={() => setOccurrence(null)} />
+      <SessionDialog key={`s${opening}`} edit={session} onClose={() => setSession(null)} />
     </div>
   );
 }

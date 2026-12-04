@@ -63,3 +63,31 @@ export async function seedExam(userId: string, daysAhead: number, location: stri
   if (e.error) throw new Error(`seed exam: ${e.error.message}`);
   return { startsAt };
 }
+
+/**
+ * A weekly lecture from the Yedion in the student's first course: Tuesday 10:00-12:00 of the
+ * seeded week and of the week after it (two meetings of one series).
+ */
+export async function seedClassSeries(userId: string, days: string[]): Promise<void> {
+  const db = admin();
+  const course = await db.from('courses').select('id').eq('user_id', userId).order('name').limit(1).single();
+  if (course.error || !course.data) throw new Error(`seed class series: no course (${course.error?.message})`);
+  const src = await db
+    .from('calendar_sources')
+    .upsert({ user_id: userId, kind: 'yedion', url_host: 'info.braude.ac.il' }, { onConflict: 'user_id,kind,url_host' })
+    .select('id')
+    .single();
+  if (src.error || !src.data) throw new Error(`seed class series source: ${src.error?.message}`);
+  const s = await db.from('class_sessions').insert(
+    [days[2], addDays(days[2], 7)].map((day) => ({
+      user_id: userId,
+      source_id: src.data.id,
+      source_uid: `seed-class-${randomUUID()}`,
+      course_id: course.data.id,
+      starts_at: slotInstant(day, '10:00').toISOString(),
+      ends_at: slotInstant(day, '12:00').toISOString(),
+      session_type: 'lecture',
+    })),
+  );
+  if (s.error) throw new Error(`seed class series: ${s.error.message}`);
+}

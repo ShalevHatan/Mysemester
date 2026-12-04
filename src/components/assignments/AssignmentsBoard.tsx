@@ -184,7 +184,7 @@ export function AssignmentsBoard({
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums">
                           {item.kind === 'quiz_close' ? 'בוחן · ' : item.kind === 'task' ? 'משימה · ' : ''}
-                          {formatDue(item.due_at)}
+                          {formatDue(item.due_at, item.due_has_time)}
                         </span>
                       </p>
                       <label className="flex items-center gap-2 text-sm">

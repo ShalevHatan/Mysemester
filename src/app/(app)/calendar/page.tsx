@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { MonthView } from '@/components/calendar/MonthView';
 import { monthDays, weekDays } from '@/domain/calendar';
-import { calendarWeek, studyTargets } from '@/domain/calendar-view';
+import { calendarWeek, hiddenSessions, studyTargets } from '@/domain/calendar-view';
 import { jerusalemDay } from '@/domain/jerusalem-day';
 import { requireUser } from '@/server/auth/require-user';
 import { loadCalendarInput } from '@/server/calendar/load-week';
@@ -26,7 +26,7 @@ async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string
     const month = typeof params.month === 'string' && MONTH.test(params.month) ? params.month : today.slice(0, 7);
     const days = monthDays(month);
     const { input, failed } = await loadCalendarInput(supabase, days[0], days[days.length - 1]);
-    return <MonthView month={month} data={calendarWeek(input, days, today)} today={today} legend={input.courses} loadFailed={failed} />;
+    return <MonthView month={month} data={calendarWeek(input, days, today)} today={today} legend={input.courses} hidden={hiddenSessions(input)} loadFailed={failed} />;
   }
 
   const asked = params.week;
@@ -38,7 +38,7 @@ async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string
 
   const targets = studyTargets(input, today);
 
-  return <CalendarView week={week} today={today} targets={targets} legend={input.courses} loadFailed={failed} />;
+  return <CalendarView week={week} today={today} targets={targets} legend={input.courses} hidden={hiddenSessions(input)} loadFailed={failed} />;
 }
 
 export default function CalendarPage(props: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {

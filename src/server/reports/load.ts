@@ -28,7 +28,7 @@ export async function loadReports(supabase: Client, opts: { termId?: string; cou
     courses,
     supabase
       .from('assignments')
-      .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at')
+      .select('id, course_id, title, kind, due_at, due_has_time, status, pre_connection, missing_since, source, is_manual_date, removed_at')
       .is('removed_at', null),
     supabase.from('practice_sheets').select('id, course_id, label, topic, done_at'),
     supabase.from('exams').select('course_id, kind, moed, starts_at'),

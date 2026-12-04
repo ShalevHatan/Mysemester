@@ -7,7 +7,9 @@ import {
   createBlock,
   deleteAllocation,
   deleteBlock,
+  hideSession,
   moveOccurrence,
+  restoreSession,
   updateAllocation,
   type CalendarResult,
   type Conflict,
@@ -395,6 +397,97 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
           )}
         </div>
       </form>
+    </Dialog>
+  );
+}
+
+export type SessionEdit = { courseId: string; sessionType: string; title: string; meta: string; date: string; start: string; end: string };
+
+const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const dayName = (day: string) => DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
+
+/**
+ * A class session from the Yedion: remove this meeting from the calendar, or every meeting of its
+ * weekly series. Nothing changes in the Yedion; "הוסרו מהיומן" (and "בטל" on the toast) bring it back.
+ */
+export function SessionDialog({ edit, onClose }: { edit: SessionEdit | null; onClose: () => void }) {
+  const [confirmSeries, setConfirmSeries] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const remove = (scope: 'one' | 'series') => {
+    if (!edit || pending) return;
+    startTransition(async () => {
+      const r = await hideSession({ courseId: edit.courseId, sessionType: edit.sessionType, date: edit.date, start: edit.start, scope });
+      if (!r.ok) {
+        setFailed(true);
+        return;
+      }
+      onClose();
+      const id = r.id;
+      toast(scope === 'series' ? 'כל המפגשים הוסרו מהיומן' : 'המפגש הוסר מהיומן', {
+        action: id
+          ? {
+              label: 'בטל',
+              onClick: async () => {
+                const back = await restoreSession(id);
+                toast(back.ok ? 'הוחזר ליומן' : 'לא הצלחנו להחזיר. נסה שוב.');
+              },
+            }
+          : undefined,
+      });
+    });
+  };
+
+  return (
+    <Dialog open={edit !== null} onOpenChange={(o) => !o && onClose()} title={edit?.title ?? ''} description={edit?.meta}>
+      <div className="flex flex-col gap-4" aria-busy={pending}>
+        {edit ? (
+          <p className="tabular-nums">
+            יום {dayName(edit.date)} {shortDate(edit.date)},{' '}
+            <span dir="ltr">
+              {edit.start}–{edit.end}
+            </span>
+          </p>
+        ) : null}
+        <p className="text-sm text-text-muted">
+          השיעור הגיע מתחנת המידע. אפשר להסיר אותו מהיומן שלך, ולהחזיר אותו בכל רגע מ״הוסרו מהיומן״.
+        </p>
+        {confirmSeries && edit ? (
+          <p role="alert" className="text-sm font-medium">
+            להסיר את כל המפגשים של יום {dayName(edit.date)} ב־<span dir="ltr">{edit.start}</span>, גם בשבועות הבאים?
+          </p>
+        ) : null}
+        {failed ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            לא הצלחנו להסיר. נסה שוב.
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {confirmSeries ? (
+            <>
+              <Button type="button" variant="primary" disabled={pending} className="px-4" onClick={() => remove('series')}>
+                כן, הסר את כולם
+              </Button>
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => setConfirmSeries(false)}>
+                ביטול
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="primary" disabled={pending} className="px-4" onClick={() => remove('one')}>
+                הסר את המפגש הזה
+              </Button>
+              <Button type="button" variant="secondary" disabled={pending} className="px-4" onClick={() => setConfirmSeries(true)}>
+                הסר את כל המפגשים
+              </Button>
+              <Button type="button" variant="ghost" onClick={onClose}>
+                סגור
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
     </Dialog>
   );
 }

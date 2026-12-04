@@ -7,14 +7,14 @@ type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 /**
  * Everything the calendar needs between two Jerusalem days (inclusive), read with the student's
- * own client (RLS). Blocks, exceptions, assignments and sheets are read whole: a block's series,
+ * own client (RLS). Blocks, exceptions, assignments, sheets and session removals are read whole: a block's series,
  * an allocation's target and a moved occurrence may all lie outside the range.
  */
 export async function loadCalendarInput(supabase: Client, from: string, to: string): Promise<{ input: CalendarInput; failed: boolean }> {
   const start = slotInstant(from, '00:00').toISOString();
   const end = slotInstant(addDays(to, 1), '00:00').toISOString();
 
-  const [courses, sessions, exams, blocks, exceptions, allocations, assignments, sheets] = await Promise.all([
+  const [courses, sessions, exams, blocks, exceptions, allocations, assignments, sheets, hides] = await Promise.all([
     supabase.from('courses').select('id, name, color').is('archived_at', null).order('name'),
     supabase
       .from('class_sessions')
@@ -29,11 +29,13 @@ export async function loadCalendarInput(supabase: Client, from: string, to: stri
       .select('id, day, duration_minutes, start_time, course_id, assignment_id, practice_sheet_id, kind, note')
       .gte('day', from)
       .lte('day', to),
-    supabase.from('assignments').select('id, course_id, title, kind, due_at, status, removed_at').is('removed_at', null),
+    supabase.from('assignments').select('id, course_id, title, kind, due_at, due_has_time, status, removed_at').is('removed_at', null),
     supabase.from('practice_sheets').select('id, course_id, label, done_at'),
+    // Read whole: a removed series applies to every week.
+    supabase.from('session_hides').select('id, course_id, session_type, weekday, start_time, on_date'),
   ]);
 
-  const failed = [courses, sessions, exams, blocks, exceptions, allocations, assignments, sheets].some((r) => r.error);
+  const failed = [courses, sessions, exams, blocks, exceptions, allocations, assignments, sheets, hides].some((r) => r.error);
   return {
     failed,
     input: {
@@ -45,6 +47,7 @@ export async function loadCalendarInput(supabase: Client, from: string, to: stri
       allocations: allocations.data ?? [],
       assignments: assignments.data ?? [],
       sheets: sheets.data ?? [],
+      sessionHides: hides.data ?? [],
     },
   };
 }

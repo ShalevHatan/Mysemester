@@ -16,13 +16,13 @@ export type CourseReport = {
   name: string;
   code: string | null;
   byStatus: { not_started: number; in_progress: number; done: number; not_relevant: number };
-  overdueOpen: { id: string; title: string; dueAt: string }[];
+  overdueOpen: { id: string; title: string; dueAt: string; dueHasTime?: boolean }[];
   /** Practice sheets the student recorded as done. */
   sheetsDone: number;
   /** Which ones: name and topic, newest first. */
   practice: { label: string; topic: string | null }[];
   plannedMinutes: number;
-  nextDeadline: { title: string; dueAt: string } | null;
+  nextDeadline: { title: string; dueAt: string; dueHasTime?: boolean } | null;
   nextExam: { label: string; startsAt: string; days: number } | null;
   /** "4 תרגולים שנעשו, 5 ימים למועד א׳". */
   examLine: string;
@@ -63,11 +63,11 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     name: input.course.name,
     code: input.course.code,
     byStatus,
-    overdueOpen: items.filter((i) => isOverdue(i, now)).map((i) => ({ id: i.id, title: i.title, dueAt: i.due_at })),
+    overdueOpen: items.filter((i) => isOverdue(i, now)).map((i) => ({ id: i.id, title: i.title, dueAt: i.due_at, dueHasTime: i.due_has_time })),
     sheetsDone,
     practice,
     plannedMinutes: input.allocations.reduce((s, a) => s + a.duration_minutes, 0),
-    nextDeadline: next ? { title: next.title, dueAt: next.due_at } : null,
+    nextDeadline: next ? { title: next.title, dueAt: next.due_at, dueHasTime: next.due_has_time } : null,
     nextExam,
     examLine: examLineText(sheetsDone, nextExam),
   };

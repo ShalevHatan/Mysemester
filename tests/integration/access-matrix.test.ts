@@ -16,7 +16,7 @@ const untouched = (r: Reply): boolean => r.status >= 400 || (r.status < 300 && r
 const TABLES = [
   'activity_log', 'assignments', 'calendar_markers', 'calendar_source_secrets', 'calendar_sources', 'class_sessions',
   'course_aliases', 'courses', 'exams', 'notes', 'practice_sheets', 'profiles', 'push_deliveries', 'push_subscriptions',
-  'reminder_settings', 'reminder_states', 'study_allocations', 'sync_runs', 'terms', 'unavailable_blocks', 'unavailable_exceptions',
+  'reminder_settings', 'reminder_states', 'session_hides', 'study_allocations', 'sync_runs', 'terms', 'unavailable_blocks', 'unavailable_exceptions',
 ] as const;
 const ownerColumn = (table: string) => (table === 'profiles' ? 'id' : 'user_id');
 
@@ -58,6 +58,7 @@ async function seed(userId: string): Promise<Seeded> {
   const block = await insert('unavailable_blocks', { start_date: '2026-12-10', start_time: '10:00', end_time: '11:00', title: 'private block' });
   await insert('unavailable_exceptions', { block_id: block.id, original_date: '2026-12-10', cancelled: true });
   await insert('study_allocations', { course_id: course.id, day: '2026-12-11', duration_minutes: 60 });
+  await insert('session_hides', { course_id: course.id, session_type: 'lecture', weekday: 2, start_time: '10:00' });
   await insert('reminder_states', { reminder_key: 'k1' });
   await insert('reminder_settings', { reminder_type: 'overdue_open', enabled: true });
   const sub = await insert('push_subscriptions', { endpoint: `https://fcm.googleapis.com/fcm/send/${userId}`, p256dh: 'k', auth: 's' });
@@ -168,6 +169,7 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
       ['study_allocations', { assignment_id: b.assignmentId, day: '2026-12-11', duration_minutes: 30 }],
       ['study_allocations', { practice_sheet_id: b.sheetId, day: '2026-12-11', duration_minutes: 30 }],
       ['unavailable_exceptions', { block_id: b.blockId, original_date: '2026-12-17', cancelled: true }],
+      ['session_hides', { course_id: b.courseId, session_type: 'lecture', weekday: 2, start_time: '10:00' }],
       ['calendar_sources', { user_id: victim.id, kind: 'yedion', url_host: 'info.braude.ac.il' }],
       ['push_subscriptions', { user_id: victim.id, endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: 'k', auth: 's' }],
       ['reminder_states', { user_id: victim.id, reminder_key: 'z' }],

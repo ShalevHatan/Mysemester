@@ -51,7 +51,7 @@ function Next({ row }: { row: CourseSummary }) {
       <bdi>{row.next.title}</bdi>
       <span className={`text-sm tabular-nums ${row.next.overdue ? 'font-medium text-danger' : 'text-text-muted'}`}>
         {row.next.overdue ? 'באיחור · ' : ''}
-        {formatDue(row.next.dueAt)}
+        {formatDue(row.next.dueAt, row.next.dueHasTime)}
       </span>
     </span>
   );

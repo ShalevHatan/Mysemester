@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { seedCalendar, type SeededCalendar } from '../tests/integration/helpers/calendar';
+import { addDays } from '../src/domain/calendar';
+import { seedCalendar, seedClassSeries, type SeededCalendar } from '../tests/integration/helpers/calendar';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
 
@@ -195,6 +196,51 @@ test('the month view shows the due date on its day, and a day opens its week', a
   await month.locator(`[data-day="${thu}"]`).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`week=${thu}`));
   await expect(grid(page)).toBeVisible();
+});
+
+test('a class from the Yedion is removed from the calendar: one meeting, then the whole series, and "החזר" brings it back', async ({ page }) => {
+  // Seeded here, not for the whole file: the scenarios above find the course's study time by name.
+  await seedClassSeries(student.id, seed.days);
+  await signIn(page, student);
+  await openWeek(page);
+  const nextWeek = `/calendar?week=${addDays(seed.days[0], 7)}`;
+  const lecture = () => grid(page).getByRole('button', { name: /ידיעון/ });
+  const removed = page.getByRole('list', { name: 'שיעורים שהוסרו מהיומן' });
+  await expect(lecture()).toHaveCount(1);
+  await expect(page.getByText(/^הוסרו מהיומן/)).toHaveCount(0);
+
+  // One meeting: the next week keeps its own.
+  await lecture().click();
+  const dialog = page.getByRole('dialog', { name: seed.courseName });
+  await expect(dialog).toContainText('10:00–12:00');
+  await settle(page);
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'הסר את המפגש הזה' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'המפגש הוסר מהיומן' })).toBeVisible();
+  await expect(lecture()).toHaveCount(0);
+  await page.getByText(/^הוסרו מהיומן/).click();
+  await expect(removed.getByRole('listitem')).toHaveCount(1);
+  await expect(removed).toContainText(`המפגש של ${shortDate(seed.days[2])}`);
+
+  // The whole series, from the next week's meeting: it replaces the single removal.
+  await page.goto(nextWeek);
+  await expect(lecture()).toHaveCount(1);
+  await lecture().click();
+  await dialog.getByRole('button', { name: 'הסר את כל המפגשים' }).click();
+  await dialog.getByRole('button', { name: 'כן, הסר את כולם' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(lecture()).toHaveCount(0);
+  await page.getByText(/^הוסרו מהיומן/).click();
+  await expect(removed.getByRole('listitem')).toHaveCount(1);
+  await expect(removed).toContainText('כל המפגשים');
+
+  // "החזר": both meetings are back.
+  await removed.getByRole('button', { name: /^החזר/ }).click();
+  await expect(lecture()).toHaveCount(1);
+  await expect(page.getByText(/^הוסרו מהיומן/)).toHaveCount(0);
+  await openWeek(page);
+  await expect(lecture()).toHaveCount(1);
 });
 
 for (const width of [1280, 375]) {

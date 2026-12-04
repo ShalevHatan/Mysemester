@@ -79,7 +79,7 @@ async function CourseReportView({ params }: { params: Params }) {
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-sm text-text-muted">הדדליין הבא</dt>
-            <dd>{r.nextDeadline ? <><bdi>{r.nextDeadline.title}</bdi> · <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt)}</span></> : 'אין'}</dd>
+            <dd>{r.nextDeadline ? <><bdi>{r.nextDeadline.title}</bdi> · <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt, r.nextDeadline.dueHasTime)}</span></> : 'אין'}</dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-sm text-text-muted">המבחן הבא</dt>
@@ -94,7 +94,7 @@ async function CourseReportView({ params }: { params: Params }) {
             <ul className="list-disc ps-5">
               {r.overdueOpen.map((o) => (
                 <li key={o.id}>
-                  <bdi>{o.title}</bdi> · <span className="tabular-nums">{formatDue(o.dueAt)}</span>
+                  <bdi>{o.title}</bdi> · <span className="tabular-nums">{formatDue(o.dueAt, o.dueHasTime)}</span>
                 </li>
               ))}
             </ul>

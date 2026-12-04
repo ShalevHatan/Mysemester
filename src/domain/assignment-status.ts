@@ -6,6 +6,8 @@ export type HomeItem = {
   title: string;
   kind: string;
   due_at: string;
+  /** False for a manual item due on its day with no hour (due_at is then the end of that day). */
+  due_has_time?: boolean;
   status: string;
   pre_connection: boolean;
   missing_since: string | null;

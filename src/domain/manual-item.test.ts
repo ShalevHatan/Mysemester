@@ -9,7 +9,7 @@ describe('parseManualItem', () => {
     const r = parseManualItem(base);
     expect(r).toEqual({
       ok: true,
-      value: { kind: 'assignment', title: 'תרגיל 3', courseId: COURSE, dueAt: '2026-12-09T21:59:00.000Z', topic: null },
+      value: { kind: 'assignment', title: 'תרגיל 3', courseId: COURSE, dueAt: '2026-12-09T21:59:00.000Z', dueHasTime: true, topic: null },
     });
   });
 
@@ -18,9 +18,21 @@ describe('parseManualItem', () => {
     expect(r.ok && r.value.dueAt).toBe('2027-06-01T07:00:00.000Z');
   });
 
-  it('defaults an empty time to 23:59', () => {
+  it('takes an empty time as "due on the day": the end of that day, marked as having no hour', () => {
     const r = parseManualItem({ ...base, time: '' });
     expect(r.ok && r.value.dueAt).toBe('2026-12-09T21:59:00.000Z');
+    expect(r.ok && r.value.dueHasTime).toBe(false);
+  });
+
+  it('keeps the end of the local day across a clock change (summer, UTC+3)', () => {
+    const r = parseManualItem({ ...base, date: '2027-06-01', time: '' });
+    expect(r.ok && r.value.dueAt).toBe('2027-06-01T20:59:00.000Z');
+    expect(r.ok && r.value.dueHasTime).toBe(false);
+  });
+
+  it('marks an item with an explicit time as having an hour, 23:59 included', () => {
+    const r = parseManualItem({ ...base, time: '23:59' });
+    expect(r.ok && r.value.dueHasTime).toBe(true);
   });
 
   it('trims the topic, and treats a blank one as no topic', () => {

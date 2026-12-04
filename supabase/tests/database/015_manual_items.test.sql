@@ -15,13 +15,13 @@ insert into public.assignments (id, user_id, course_id, source, source_uid, kind
   ('a0000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'c0000000-0000-0000-0000-00000000000b', 'manual', null, 'assignment', 'Manual B', '2030-01-01');
 
 -- privileges ------------------------------------------------------------------------
-select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text'],
+select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text', 'boolean'],
   'anon', array[]::text[], 'anon cannot execute create_manual_item');
-select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text'],
+select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text', 'boolean'],
   'authenticated', array['EXECUTE'], 'authenticated can execute create_manual_item');
-select function_privs_are('public', 'update_manual_item', array['uuid', 'uuid', 'text', 'text', 'timestamp with time zone', 'text'],
+select function_privs_are('public', 'update_manual_item', array['uuid', 'uuid', 'text', 'text', 'timestamp with time zone', 'text', 'boolean'],
   'anon', array[]::text[], 'anon cannot execute update_manual_item');
-select function_privs_are('public', 'update_manual_item', array['uuid', 'uuid', 'text', 'text', 'timestamp with time zone', 'text'],
+select function_privs_are('public', 'update_manual_item', array['uuid', 'uuid', 'text', 'text', 'timestamp with time zone', 'text', 'boolean'],
   'authenticated', array['EXECUTE'], 'authenticated can execute update_manual_item');
 select function_privs_are('public', 'delete_manual_item', array['uuid'],
   'anon', array[]::text[], 'anon cannot execute delete_manual_item');

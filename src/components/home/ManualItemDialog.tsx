@@ -5,11 +5,11 @@ import { createManualItem, deleteManualItem, updateManualItem } from '@/app/(app
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { toast } from '@/components/ui/Toaster';
-import { DEFAULT_TIME, MAX_TITLE, MAX_TOPIC, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
+import { MAX_TITLE, MAX_TOPIC, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
 
 export type ManualCourse = { id: string; name: string };
 /** An existing manual item, for "עריכת פריט". */
-export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string; topic?: string | null };
+export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string; dueHasTime?: boolean; topic?: string | null };
 
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
 const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
@@ -20,7 +20,8 @@ const emptyForm = (courses: ManualCourse[]): ManualItemInput => ({
   title: '',
   courseId: courses.length === 1 ? courses[0].id : '',
   date: '',
-  time: DEFAULT_TIME,
+  // No hour unless the student gives one: the item is then due on the day.
+  time: '',
   topic: '',
 });
 
@@ -30,12 +31,13 @@ const fromItem = (item: ManualItemValue): ManualItemInput => ({
   courseId: item.courseId,
   topic: item.topic ?? '',
   ...toLocalFields(item.dueAt),
+  ...(item.dueHasTime === false ? { time: '' } : {}),
 });
 
 /**
  * "פריט חדש" / "עריכת פריט": a type the student picks (a task of their own or an assignment; there
- * is no default), a name, a course, an optional topic and a Jerusalem date and time (23:59 by
- * default). Quizzes arrive from the sync; editing one added before keeps "בוחן" as a choice.
+ * is no default), a name, a course, an optional topic, a Jerusalem date and an optional time
+ * (with none, the item is due on the day). Quizzes arrive from the sync; editing one added before keeps "בוחן" as a choice.
  * The form keeps its values when a save fails; a repeated save
  * (double click, retry) creates one row, through the client_request_id made when it opened.
  * The parent gives it a new `key` for each opening, so every opening starts from a fresh form.
@@ -190,20 +192,23 @@ export function ManualItemDialog({
             />
             {fieldError('date', ids.date)}
           </label>
-          <label className="flex w-32 flex-col gap-1 text-sm font-medium">
-            שעה
+          <label className="flex w-36 flex-col gap-1 text-sm font-medium">
+            שעה (לא חובה)
             <input
               id={ids.time}
               type="time"
               value={form.time}
               onChange={(e) => set('time')(e.target.value)}
               aria-invalid={errors.time ? true : undefined}
-              aria-describedby={describedBy('time', ids.time)}
+              aria-describedby={errors.time ? `${ids.time}-error` : `${ids.time}-hint`}
               className={`${FIELD} tabular-nums`}
             />
             {fieldError('time', ids.time)}
           </label>
         </div>
+        <p id={`${ids.time}-hint`} className="-mt-2 text-sm text-text-muted">
+          בלי שעה, המועד הוא היום כולו.
+        </p>
 
         {failed ? (
           <p id={ids.error} role="alert" className="text-sm font-medium text-danger">
