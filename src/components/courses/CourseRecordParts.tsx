@@ -66,7 +66,7 @@ export function CourseLink({ courseId, url }: { courseId: string; url: string | 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {url ? (
           <>
-            <a href={url} target="_blank" rel="noopener noreferrer" className={`${'pressable inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-accent px-4 font-medium text-white hover:bg-accent-strong'}`}>
+            <a href={url} target="_blank" rel="noopener noreferrer" className={`${'pressable inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-accent px-4 font-medium text-on-accent hover:bg-accent-strong'}`}>
               פתח את הקורס ב־Moodle
               <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5" fill="none">
                 <path d="M6 3H3.5A.5.5 0 003 3.5v9a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V10M9 3h4v4M13 3L7.5 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

@@ -23,7 +23,7 @@ function NavItems({ pathname }: { pathname: string | null }) {
             <a
               href={item.href}
               aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
-              className={`${ROW} pressable font-medium aria-[current=page]:bg-white/70 aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(16,60,80,0.08)]`}
+              className={`${ROW} pressable font-medium aria-[current=page]:bg-[var(--glass-fill-strong)] aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_1px_0_var(--glass-highlight),0_2px_8px_rgba(16,60,80,0.08)]`}
             >
               {item.label}
             </a>

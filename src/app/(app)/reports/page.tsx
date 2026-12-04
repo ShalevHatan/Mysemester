@@ -41,7 +41,7 @@ async function Report({ searchParams }: { searchParams: Search }) {
       <form method="get" className="flex flex-wrap items-end gap-3 print:hidden">
         <label className="flex flex-col gap-1 text-sm font-medium">
           סמסטר
-          <select name="term" defaultValue={term} className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal">
+          <select name="term" defaultValue={term} className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal on-light">
             {data.terms.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
@@ -50,7 +50,7 @@ async function Report({ searchParams }: { searchParams: Search }) {
             <option value="none">ללא סמסטר</option>
           </select>
         </label>
-        <button type="submit" className="pressable min-h-11 rounded-[10px] border border-separator bg-white px-4 font-medium">
+        <button type="submit" className="pressable min-h-11 rounded-[10px] border border-separator bg-white px-4 font-medium on-light">
           הצג
         </button>
         <PrintButton />

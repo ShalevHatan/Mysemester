@@ -3,6 +3,7 @@ import Link from 'next/link';
 const PAGES = [
   { key: 'sources', href: '/settings/sources', label: 'מקורות' },
   { key: 'notifications', href: '/settings/notifications', label: 'תזכורות והתראות' },
+  { key: 'appearance', href: '/settings/appearance', label: 'מראה' },
   { key: 'account', href: '/settings/account', label: 'חשבון ופרטיות' },
 ] as const;
 

@@ -163,7 +163,7 @@ export function CalendarView({
               type="button"
               aria-pressed={d === selected}
               onClick={() => setSelected(d)}
-              className="pressable flex min-h-14 flex-col items-center justify-center rounded-lg text-sm tabular-nums aria-pressed:bg-accent aria-pressed:text-white"
+              className="pressable flex min-h-14 flex-col items-center justify-center rounded-lg text-sm tabular-nums aria-pressed:bg-accent aria-pressed:text-on-accent"
             >
               <span className="font-medium" aria-hidden="true">
                 {dayLetter(d)}

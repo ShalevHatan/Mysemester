@@ -24,11 +24,36 @@
    * hues. The tints' peaks are the darkest points of the canvas, and a unit test keeps muted,
    * danger, warning and accent text at 4.5:1 or more on every color named here.
    */
-  --app-gradient:
+  --canvas-mint:
     radial-gradient(52rem 42rem at 0% 0%, #bfe8da 0%, transparent 72%),
     radial-gradient(54rem 46rem at 100% 100%, #cbe1f6 0%, transparent 72%),
     radial-gradient(42rem 38rem at 100% 0%, #dedaf9 0%, transparent 68%),
     linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%);
+  /*
+   * The other canvases a student can pick (settings, "מראה"; decision 0017). Pink is as light as
+   * mint, so every color token holds on it unchanged. Black is a dark canvas under light cards:
+   * see "The black canvas" below.
+   */
+  --canvas-pink:
+    radial-gradient(52rem 42rem at 0% 0%, #f7d3e2 0%, transparent 72%),
+    radial-gradient(54rem 46rem at 100% 100%, #f9dad5 0%, transparent 72%),
+    radial-gradient(42rem 38rem at 100% 0%, #eed8f7 0%, transparent 68%),
+    linear-gradient(135deg, #f8dfe9 0%, #fae4e1 50%, #f2e2f8 100%);
+  --canvas-black:
+    radial-gradient(52rem 42rem at 0% 0%, #1d3a40 0%, transparent 72%),
+    radial-gradient(54rem 46rem at 100% 100%, #1c2b47 0%, transparent 72%),
+    radial-gradient(42rem 38rem at 100% 0%, #2a2547 0%, transparent 68%),
+    linear-gradient(135deg, #0c1418 0%, #0e141d 50%, #131222 100%);
+  --app-gradient: var(--canvas-mint);
+
+  /* The frame's glass: white washes over the canvas. The black canvas thins them (below). */
+  --glass-fill: rgba(255, 255, 255, 0.3);
+  --glass-fill-strong: rgba(255, 255, 255, 0.7);
+  --glass-control: rgba(255, 255, 255, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-control-border: rgba(255, 255, 255, 0.85);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-opaque: #ffffff;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -50,6 +75,8 @@
   --color-accent: #0f5f63;
   --color-accent-strong: #0a4a4d;
   --color-accent-bg: #e1efef;
+  /* Text on a solid accent or danger fill (a primary button, a count badge). */
+  --color-on-accent: #ffffff;
   --color-danger: #b42318;
   --color-danger-bg: #fde8e6;
   --color-warning: #9a4a00;
@@ -119,16 +146,107 @@ body {
 
 /* Frame material (sidebar, top bar, page header): strong glass, a thin fill under a heavy blur. */
 @utility material-heavy {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--glass-fill);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--glass-border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 1px 0 var(--glass-highlight),
     0 10px 28px rgba(16, 60, 80, 0.14);
 }
 
+/* The pink canvas: only the canvas changes. */
+:root[data-canvas='pink'] {
+  --app-gradient: var(--canvas-pink);
+}
+
+/*
+ * The black canvas (decision 0017): a dark canvas and dark glass under the same light cards.
+ * Text also sits straight on the canvas and on the glass (sidebar, top bar, page header, settings
+ * tabs), so inside .app-canvas every color token takes an on-dark value, and every opaque light
+ * surface (card, dialog, popover, toast, and a white control marked .on-light) takes the light
+ * values back. A unit test keeps that second list equal to the tokens above, and keeps the
+ * on-dark text at 4.5:1 or more on the canvas and on the glass.
+ * With prefers-contrast: more, and in print, the canvas is white, so none of this applies.
+ */
+@media screen and (not (prefers-contrast: more)) {
+  :root[data-canvas='black'] {
+    --app-gradient: var(--canvas-black);
+    --glass-fill: rgba(255, 255, 255, 0.08);
+    --glass-fill-strong: rgba(255, 255, 255, 0.16);
+    --glass-control: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-control-border: rgba(255, 255, 255, 0.28);
+    --glass-highlight: rgba(255, 255, 255, 0.14);
+    --glass-opaque: #18262b;
+  }
+
+  /* A card is 90% white: over a dark canvas that reads gray, so here it is nearly opaque. */
+  :root[data-canvas='black'] .material {
+    background: rgba(255, 255, 255, 0.97);
+  }
+
+  /* No white under the canvas when the page is pulled past its edge. */
+  :root[data-canvas='black'] body:has(.app-canvas) {
+    background: #0c1418;
+  }
+
+  @layer components {
+    :root[data-canvas='black'] .app-canvas {
+      --foreground: #eef4f5;
+      --color-text-muted: #bccace;
+      --color-accent: #8fe0d9;
+      --color-accent-strong: #a9ebe5;
+      --color-accent-bg: rgba(143, 224, 217, 0.16);
+      --color-on-accent: #0b2a2c;
+      --color-danger: #ffb4ab;
+      --color-danger-bg: rgba(255, 180, 171, 0.16);
+      --color-warning: #ffc98a;
+      --color-warning-bg: rgba(255, 201, 138, 0.16);
+      --color-fill: rgba(255, 255, 255, 0.1);
+      --color-fill-strong: rgba(255, 255, 255, 0.16);
+      --color-separator: rgba(255, 255, 255, 0.2);
+      --color-control-border: rgba(255, 255, 255, 0.4);
+      --color-checkbox-border: #9fb2b9;
+      color: var(--foreground);
+    }
+
+    :root[data-canvas='black'] :is(.material, .ui-dialog, .ui-popover, .on-light, [data-sonner-toast]) {
+      --foreground: #10232b;
+      --color-text-muted: #4a5e66;
+      --color-accent: #0f5f63;
+      --color-accent-strong: #0a4a4d;
+      --color-accent-bg: #e1efef;
+      --color-on-accent: #ffffff;
+      --color-danger: #b42318;
+      --color-danger-bg: #fde8e6;
+      --color-warning: #9a4a00;
+      --color-warning-bg: #fdf0dd;
+      --color-fill: #eef3f4;
+      --color-fill-strong: #e2eaec;
+      --color-separator: #d5e0e3;
+      --color-control-border: #8ea2aa;
+      --color-checkbox-border: #6f858d;
+      color: var(--foreground);
+    }
+  }
+}
+
 @layer components {
+  /* The canvas swatches of the settings picker: the three tints of each canvas, side by side. */
+  .canvas-swatch[data-canvas-swatch='mint'] {
+    background: linear-gradient(135deg, #bfe8da 0%, #cbe1f6 55%, #dedaf9 100%);
+  }
+
+  .canvas-swatch[data-canvas-swatch='pink'] {
+    background: linear-gradient(135deg, #f7d3e2 0%, #f9dad5 55%, #eed8f7 100%);
+  }
+
+  .canvas-swatch[data-canvas-swatch='black'] {
+    background: linear-gradient(135deg, #1d3a40 0%, #0e141d 55%, #2a2547 100%);
+    color: #eef4f5;
+  }
+
   /*
    * The app canvas: its color sits on a fixed layer behind the page, so the glass of the frame has
    * color to refract while the page scrolls, and a long page is never white below the first screen.
@@ -185,6 +303,11 @@ body {
     background: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  /* The frame stays the color its text was chosen for: white, or opaque dark on the black canvas. */
+  .material-heavy {
+    background: var(--glass-opaque);
   }
 }
 
@@ -425,7 +548,7 @@ body {
   border-radius: 10px;
   font-size: 0.875rem;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 /*

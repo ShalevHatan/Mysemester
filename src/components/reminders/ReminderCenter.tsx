@@ -40,7 +40,7 @@ export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
               strokeLinejoin="round"
             />
           </svg>
-          {n > 0 ? <span className="min-w-5 rounded-full bg-danger px-1.5 text-xs font-semibold tabular-nums text-white">{n}</span> : null}
+          {n > 0 ? <span className="min-w-5 rounded-full bg-danger px-1.5 text-xs font-semibold tabular-nums text-on-accent">{n}</span> : null}
         </>
       }
       triggerLabel={n === 0 ? 'תזכורות: אין' : `תזכורות: ${n}`}

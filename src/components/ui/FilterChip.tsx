@@ -5,7 +5,7 @@ function chipClasses(on: boolean, empty: boolean) {
   if (on) return `${base} border-accent bg-accent-bg font-semibold text-accent`;
   // Nothing to show: still read out with its count, but quiet and inert.
   if (empty) return `${base} cursor-not-allowed border-separator bg-transparent text-text-muted`;
-  return `${base} border-checkbox-border bg-white`;
+  return `${base} on-light border-checkbox-border bg-white`;
 }
 
 /** A filter with its count ("דורש תשומת לב 2"), pressed or not. Empty and off, it is inert. */
