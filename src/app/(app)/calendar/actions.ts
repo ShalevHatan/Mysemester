@@ -24,7 +24,7 @@ const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v
 export type Conflict = { title: string; meta: string; date: string; start: string; end: string };
 
 export type CalendarResult =
-  | { ok: true }
+  | { ok: true; id?: string }
   | { ok: false; errors?: Record<string, string>; conflicts?: Conflict[]; failed?: boolean };
 
 /** Weekly series checked for overlaps (a semester and a bit). */
@@ -271,5 +271,83 @@ export async function deleteBlock(blockId: string): Promise<CalendarResult> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from('unavailable_blocks').delete().eq('id', blockId);
   if (error) return fail(claims.sub, 'block.delete', error.code ?? 'db');
+  return done();
+}
+
+// Class sessions from the Yedion --------------------------------------------------------------
+
+const SESSION_TYPES = ['lecture', 'tutorial', 'unknown'];
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export type HideSessionInput = { courseId: string; sessionType: string; date: string; start: string; scope: 'one' | 'series' };
+
+/**
+ * "הסר מהיומן": removes one meeting of a class, or every meeting of its weekly series (the same
+ * course, type, weekday and start time). The sync owns the sessions themselves, so this writes a
+ * rule of the student's own; `id` is the rule, for "בטל".
+ */
+export async function hideSession(input: HideSessionInput): Promise<CalendarResult> {
+  const claims = await requireUser();
+  const day = typeof input?.date === 'string' && DATE.test(input.date) ? Date.parse(`${input.date}T12:00:00Z`) : NaN;
+  if (
+    !isUuid(input?.courseId) ||
+    !SESSION_TYPES.includes(input.sessionType) ||
+    Number.isNaN(day) ||
+    typeof input.start !== 'string' ||
+    !TIME.test(input.start) ||
+    (input.scope !== 'one' && input.scope !== 'series')
+  ) {
+    return fail(claims.sub, 'session.hide', 'input');
+  }
+  const supabase = await createSupabaseServerClient();
+  const rule = {
+    course_id: input.courseId,
+    session_type: input.sessionType,
+    weekday: new Date(day).getUTCDay(),
+    start_time: input.start,
+  };
+  const same = () =>
+    supabase
+      .from('session_hides')
+      .select('id')
+      .eq('course_id', rule.course_id)
+      .eq('session_type', rule.session_type)
+      .eq('weekday', rule.weekday)
+      .eq('start_time', rule.start_time);
+  const onDate = input.scope === 'one' ? input.date : null;
+
+  if (input.scope === 'series') {
+    // The series covers its single meetings: one line in "הוסרו מהיומן", not many.
+    const { error } = await supabase
+      .from('session_hides')
+      .delete()
+      .eq('course_id', rule.course_id)
+      .eq('session_type', rule.session_type)
+      .eq('weekday', rule.weekday)
+      .eq('start_time', rule.start_time)
+      .not('on_date', 'is', null);
+    if (error) return fail(claims.sub, 'session.hide', error.code ?? 'db');
+  }
+
+  const inserted = await supabase.from('session_hides').insert({ ...rule, on_date: onDate }).select('id').maybeSingle();
+  if (inserted.error && inserted.error.code !== '23505') return fail(claims.sub, 'session.hide', inserted.error.code ?? 'db');
+  let id = inserted.data?.id;
+  if (!id) {
+    // Already removed (a double click): the rule that is there.
+    const existing = await (onDate ? same().eq('on_date', onDate) : same().is('on_date', null)).maybeSingle();
+    id = existing.data?.id;
+  }
+  revalidatePath('/calendar');
+  revalidatePath('/');
+  return { ok: true, id };
+}
+
+/** "החזר": takes a removal back, and the meetings return to the calendar. */
+export async function restoreSession(id: string): Promise<CalendarResult> {
+  const claims = await requireUser();
+  if (!isUuid(id)) return fail(claims.sub, 'session.restore', 'id');
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from('session_hides').delete().eq('id', id);
+  if (error) return fail(claims.sub, 'session.restore', error.code ?? 'db');
   return done();
 }

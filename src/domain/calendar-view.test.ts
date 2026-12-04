@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyEvents, calendarWeek, type CalendarInput } from './calendar-view';
+import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, type CalendarInput, type SessionHide } from './calendar-view';
 import { monthDays, weekDays } from './calendar';
 
 const days = weekDays('2026-12-09');
@@ -97,5 +97,86 @@ describe('calendarWeek', () => {
     const w = calendarWeek(done, days, '2026-12-09');
     expect(w.totals['2026-12-08']).toBe(150); // past: the plan as it was
     expect(w.totals['2026-12-10']).toBe(0);
+  });
+});
+
+describe('an item due on the day with no hour', () => {
+  const input = { ...base, assignments: [{ ...base.assignments[0], due_has_time: false }] };
+  const due = calendarWeek(input, days, '2026-12-07').events.find((e) => e.kind === 'due')!;
+
+  it('is an all-day marker on its Jerusalem day, not a point at 23:59', () => {
+    expect(due).toMatchObject({ date: '2026-12-10', start: '00:00', end: '00:00', allDay: true });
+  });
+
+  it('comes first in its day', () => {
+    const day = calendarWeek(
+      { ...input, sessions: [{ ...base.sessions[0], starts_at: '2026-12-10T06:00:00Z', ends_at: '2026-12-10T08:00:00Z' }] },
+      days,
+      '2026-12-07',
+    ).events.filter((e) => e.date === '2026-12-10');
+    expect(day[0].kind).toBe('due');
+  });
+
+  it('an item with an hour is not all-day', () => {
+    const timed = calendarWeek(base, days, '2026-12-07').events.find((e) => e.kind === 'due')!;
+    expect(timed.allDay).toBeUndefined();
+    expect(timed.start).toBe('23:59');
+  });
+});
+
+describe('class sessions removed from the calendar', () => {
+  // A lecture every Tuesday 10:00-12:00 Jerusalem; 2027-03-30 is after the clock change (UTC+3).
+  const lecture = (id: string, starts_at: string, ends_at: string) => ({ id, course_id: 'c1', starts_at, ends_at, session_type: 'lecture', room: null, cancelled: false });
+  const sessions = [
+    lecture('w1', '2026-12-08T08:00:00Z', '2026-12-08T10:00:00Z'),
+    lecture('w2', '2026-12-15T08:00:00Z', '2026-12-15T10:00:00Z'),
+    lecture('dst', '2027-03-30T07:00:00Z', '2027-03-30T09:00:00Z'),
+    // The same course on the same day: a tutorial at 10:00, and a lecture at 14:00.
+    { ...lecture('tut', '2026-12-08T08:00:00Z', '2026-12-08T10:00:00Z'), session_type: 'tutorial' },
+    lecture('late', '2026-12-08T12:00:00Z', '2026-12-08T14:00:00Z'),
+  ];
+  const rule: SessionHide = { id: 'h1', course_id: 'c1', session_type: 'lecture', weekday: 2, start_time: '10:00:00', on_date: null };
+  const shown = (hides: SessionHide[], from: string) =>
+    calendarWeek({ ...base, sessions, sessionHides: hides }, weekDays(from), '2026-12-07')
+      .events.filter((e) => e.kind === 'session')
+      .map((e) => e.id);
+
+  it('a single meeting is removed and the rest of the series stays', () => {
+    const one = [{ ...rule, on_date: '2026-12-08' }];
+    expect(shown(one, '2026-12-09')).toEqual(['s:tut', 's:late']);
+    expect(shown(one, '2026-12-16')).toEqual(['s:w2']);
+  });
+
+  it('a series is removed in every week, also after the clock change', () => {
+    expect(shown([rule], '2026-12-09')).toEqual(['s:tut', 's:late']);
+    expect(shown([rule], '2026-12-16')).toEqual([]);
+    expect(shown([rule], '2027-03-30')).toEqual([]);
+  });
+
+  it('another type, hour or course at the same time is not removed', () => {
+    expect(isSessionHidden(sessions[3], [rule])).toBe(false);
+    expect(isSessionHidden(sessions[4], [rule])).toBe(false);
+    expect(isSessionHidden({ ...sessions[0], course_id: 'c2' }, [rule])).toBe(false);
+    expect(isSessionHidden(sessions[0], [rule])).toBe(true);
+  });
+
+  it('a removed session is no longer busy time', () => {
+    const busy = (hides: SessionHide[]) => busyEvents(calendarWeek({ ...base, sessions, sessionHides: hides }, days, '2026-12-07')).filter((e) => e.kind === 'session');
+    expect(busy([])).toHaveLength(3);
+    expect(busy([rule])).toHaveLength(2);
+  });
+
+  it('a session carries what is needed to remove it', () => {
+    const e = calendarWeek({ ...base, sessions }, days, '2026-12-07').events.find((x) => x.id === 's:w1')!;
+    expect(e.session).toEqual({ courseId: 'c1', sessionType: 'lecture' });
+    expect(e).toMatchObject({ date: '2026-12-08', start: '10:00' });
+  });
+
+  it('lists the removals in words, whole series first', () => {
+    const list = hiddenSessions({ courses: base.courses, sessionHides: [{ ...rule, id: 'h2', on_date: '2026-12-08' }, rule] });
+    expect(list).toEqual([
+      { id: 'h1', label: 'הרצאה · פיזיקה · יום ג׳ 10:00 · כל המפגשים', color: '#123456' },
+      { id: 'h2', label: 'הרצאה · פיזיקה · יום ג׳ 10:00 · המפגש של 8.12', color: '#123456' },
+    ]);
   });
 });

@@ -38,7 +38,7 @@ select is_empty(
 select results_eq(
   $$select tbl from pg_temp.table_privs('authenticated', array['DELETE'])$$,
   $$values ('calendar_sources'), ('notes'), ('practice_sheets'), ('push_subscriptions'), ('reminder_states'),
-           ('study_allocations'), ('unavailable_blocks'), ('unavailable_exceptions')$$,
+           ('session_hides'), ('study_allocations'), ('unavailable_blocks'), ('unavailable_exceptions')$$,
   'authenticated deletes only from the listed tables');
 
 select results_eq(
@@ -50,6 +50,7 @@ select results_eq(
     ('push_subscriptions', 'auth,endpoint,p256dh'),
     ('reminder_settings', 'enabled,reminder_type'),
     ('reminder_states', 'reminder_key,snooze_count,snoozed_until'),
+    ('session_hides', 'course_id,on_date,session_type,start_time,weekday'),
     ('study_allocations', 'assignment_id,client_request_id,course_id,day,duration_minutes,kind,note,practice_sheet_id,start_time'),
     ('unavailable_blocks', 'client_request_id,end_time,repeat_until,repeats_weekly,start_date,start_time,title'),
     ('unavailable_exceptions', 'block_id,cancelled,new_date,new_end_time,new_start_time,original_date')$$,

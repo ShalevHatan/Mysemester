@@ -353,6 +353,32 @@ test('"+ משימה / מטלה": the type must be chosen, and a task shows with 
   await expect(row.getByText('משימה', { exact: true })).toBeVisible();
 });
 
+test('"+ משימה / מטלה" with no hour: the task is due on its day, with no "23:59", and sits at the top of the day in the calendar', async ({ page }) => {
+  await signIn(page, student);
+  await page.getByRole('button', { name: '+ משימה / מטלה' }).click();
+  const dialog = page.getByRole('dialog', { name: 'פריט חדש' });
+  await expect(dialog.getByLabel('שעה (לא חובה)')).toHaveValue('');
+
+  const title = `בלי שעה ${Date.now() % 100000}`;
+  const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await dialog.getByText('משימה', { exact: true }).click();
+  await dialog.getByLabel('שם').fill(title);
+  await dialog.getByLabel('קורס').selectOption({ index: 1 });
+  await dialog.getByLabel('תאריך').fill(day);
+  await dialog.getByRole('button', { name: 'שמור' }).click();
+  await expect(dialog).toBeHidden();
+
+  const row = card(page).getByRole('listitem').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('23:59');
+
+  await page.goto(`/calendar?week=${day}`);
+  const week = page.getByRole('region', { name: 'היומן השבועי' });
+  // In the header of its day, and nowhere on the hour grid.
+  await expect(week.locator(`[data-day="${day}"]`).getByRole('list', { name: /^מועדים בלי שעה/ }).getByText(title)).toBeVisible();
+  await expect(week.getByText(title)).toHaveCount(1);
+});
+
 for (const [button, name] of [
   ['+ משימה / מטלה', 'פריט חדש'],
   ['+ זמן לימוד', 'קבע זמן למידה'],

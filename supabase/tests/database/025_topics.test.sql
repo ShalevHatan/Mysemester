@@ -14,11 +14,11 @@ insert into public.assignments (id, user_id, course_id, source, source_uid, kind
 
 select has_column('public', 'practice_sheets', 'topic', 'practice sheets have a topic');
 select has_column('public', 'assignments', 'topic', 'assignments have a topic');
-select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text'],
+select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text', 'boolean'],
   'authenticated', array['EXECUTE'], 'authenticated can execute create_manual_item with a topic');
-select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text'],
+select function_privs_are('public', 'create_manual_item', array['uuid', 'text', 'text', 'timestamp with time zone', 'uuid', 'text', 'boolean'],
   'anon', array[]::text[], 'anon cannot execute create_manual_item');
-select function_privs_are('public', 'update_manual_item', array['uuid', 'uuid', 'text', 'text', 'timestamp with time zone', 'text'],
+select function_privs_are('public', 'update_manual_item', array['uuid', 'uuid', 'text', 'text', 'timestamp with time zone', 'text', 'boolean'],
   'anon', array[]::text[], 'anon cannot execute update_manual_item');
 
 set local role authenticated;

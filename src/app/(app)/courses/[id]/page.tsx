@@ -72,7 +72,7 @@ async function Record({ params }: { params: Params }) {
     id: t.id,
     title: t.item.title,
     url: itemMoodleUrl(t.item, taskCourse),
-    due: `${formatDue(t.item.due_at)}${t.item.is_manual_date ? ' · מועד ידני' : ' · לפי Moodle'}`,
+    due: `${formatDue(t.item.due_at, t.item.due_has_time)}${t.item.is_manual_date ? ' · מועד ידני' : ' · לפי Moodle'}`,
     status: t.status,
     targetDate: (t.item as { target_date?: string | null }).target_date ?? null,
   });

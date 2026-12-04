@@ -22,7 +22,7 @@ async function loadBoard() {
     supabase
       .from('assignments')
       .select(
-        'id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at',
+        'id, course_id, title, kind, due_at, due_has_time, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at',
       )
       .is('removed_at', null)
       .neq('kind', 'quiz_open')

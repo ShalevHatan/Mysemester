@@ -67,7 +67,7 @@ async function loadHome() {
     supabase
       .from('assignments')
       .select(
-        'id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at, topic',
+        'id, course_id, title, kind, due_at, due_has_time, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, first_seen_at, seen_at, previous_due_at, due_changed_at, topic',
       )
       .is('removed_at', null)
       .neq('kind', 'quiz_open')
@@ -145,7 +145,7 @@ async function Home() {
       code: course.code,
       color: course.color,
       state: courseState({ items: courseItems, now }),
-      next: next ? { title: next.title, due: formatDue(next.due_at), overdue: Date.parse(next.due_at) < now } : null,
+      next: next ? { title: next.title, due: formatDue(next.due_at, next.due_has_time), overdue: Date.parse(next.due_at) < now } : null,
       sheets: practiceLog(courseSheets).map((s) => ({ id: s.id, label: s.label, topic: s.topic, doneAt: s.done_at })),
       examThisMonth: (exams.data ?? []).some((e) => {
         if (e.course_id !== course.id) return false;

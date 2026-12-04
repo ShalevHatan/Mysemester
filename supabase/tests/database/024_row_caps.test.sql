@@ -14,7 +14,7 @@ select is(
    from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where t.tgfoid = 'public.enforce_row_cap'::regproc and not t.tgisinternal),
   array['assignments:500', 'calendar_sources:10', 'notes:2000', 'practice_sheets:500', 'push_subscriptions:10',
-        'reminder_states:2000', 'study_allocations:2000', 'unavailable_blocks:500', 'unavailable_exceptions:2000'],
+        'reminder_states:2000', 'session_hides:2000', 'study_allocations:2000', 'unavailable_blocks:500', 'unavailable_exceptions:2000'],
   'every table the student inserts into has a cap');
 select function_privs_are('public', 'enforce_row_cap', array[]::text[], 'authenticated', array[]::text[], 'the cap function is not callable');
 select function_privs_are('public', 'enforce_row_cap', array[]::text[], 'anon', array[]::text[], 'not by anon either');

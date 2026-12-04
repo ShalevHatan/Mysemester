@@ -115,7 +115,7 @@ async function Report({ searchParams }: { searchParams: Search }) {
                       <PracticeList practice={r.practice} />
                     </td>
                     <td className="py-2 pe-3 tabular-nums">{formatHours(r.plannedMinutes)}</td>
-                    <td className="py-2 pe-3">{r.nextDeadline ? <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt)}</span> : '—'}</td>
+                    <td className="py-2 pe-3">{r.nextDeadline ? <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt, r.nextDeadline.dueHasTime)}</span> : '—'}</td>
                     <td className="py-2">{r.examLine}</td>
                   </tr>
                 ))}

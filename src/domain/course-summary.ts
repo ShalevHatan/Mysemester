@@ -18,7 +18,7 @@ export type CourseSummary = {
   color: string;
   moodleUrl: string | null;
   state: CourseState;
-  next: { id: string; title: string; dueAt: string; overdue: boolean } | null;
+  next: { id: string; title: string; dueAt: string; dueHasTime?: boolean; overdue: boolean } | null;
   openCount: number;
   /** How many practice sheets were done, and the last one. */
   practiceCount: number;
@@ -62,7 +62,7 @@ export function courseSummaries(input: SummaryInput, now: number): CourseSummary
       color: c.color,
       moodleUrl: c.moodle_url,
       state: courseState({ items, now }),
-      next: next ? { id: next.id, title: next.title, dueAt: next.due_at, overdue: Date.parse(next.due_at) < now } : null,
+      next: next ? { id: next.id, title: next.title, dueAt: next.due_at, dueHasTime: next.due_has_time, overdue: Date.parse(next.due_at) < now } : null,
       openCount: open.length,
       practiceCount: log.length,
       lastPractice: log[0] ? { label: log[0].label, topic: log[0].topic ?? null, doneAt: log[0].done_at } : null,

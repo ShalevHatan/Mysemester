@@ -17,7 +17,7 @@ export async function loadCourseSummaryInput(
     byCourse(
       supabase
         .from('assignments')
-        .select('id, course_id, title, kind, due_at, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, target_date')
+        .select('id, course_id, title, kind, due_at, due_has_time, status, pre_connection, missing_since, source, is_manual_date, removed_at, moodle_url, target_date')
         .is('removed_at', null)
         .order('due_at', { ascending: true }),
     ),

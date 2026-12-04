@@ -1,6 +1,10 @@
+'use client';
+
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
-import type { CalendarEvent } from '@/domain/calendar-view';
+import { useTransition, type CSSProperties } from 'react';
+import { restoreSession } from '@/app/(app)/calendar/actions';
+import { toast } from '@/components/ui/Toaster';
+import type { CalendarEvent, HiddenSession } from '@/domain/calendar-view';
 
 export type CourseLegend = { id: string; name: string; color: string };
 
@@ -53,7 +57,7 @@ export const dueWord = (e: CalendarEvent) => e.meta.split(' · ')[0];
 /** The full spoken name of an event. */
 export const eventLabel = (e: CalendarEvent) =>
   e.kind === 'due'
-    ? `${e.title}, ${e.meta}, ${dayName(e.date)} ${shortDate(e.date)} ${e.start}${e.done ? ', בוצע' : ''}`
+    ? `${e.title}, ${e.meta}, ${dayName(e.date)} ${shortDate(e.date)}${e.allDay ? '' : ` ${e.start}`}${e.done ? ', בוצע' : ''}`
     : `${e.title} ${e.start}–${e.end}, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
 
 export function FlagIcon({ className = 'size-3' }: { className?: string }) {
@@ -93,5 +97,42 @@ export function Legend({ courses }: { courses: CourseLegend[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * "הוסרו מהיומן (N)": the class sessions the student removed, each with "החזר". Closed until
+ * asked for, and absent when nothing was removed.
+ */
+export function HiddenSessions({ items }: { items: HiddenSession[] }) {
+  const [pending, startTransition] = useTransition();
+  if (items.length === 0) return null;
+  const restore = (id: string) =>
+    startTransition(async () => {
+      const r = await restoreSession(id);
+      toast(r.ok ? 'הוחזר ליומן' : 'לא הצלחנו להחזיר. נסה שוב.');
+    });
+  return (
+    <details className="text-sm">
+      <summary className="pressable inline-flex min-h-11 cursor-pointer items-center rounded-[10px] px-2 font-medium text-accent hover:bg-fill">
+        הוסרו מהיומן (<span className="tabular-nums">{items.length}</span>)
+      </summary>
+      <ul aria-label="שיעורים שהוסרו מהיומן" className="flex flex-col gap-1 pt-1" aria-busy={pending}>
+        {items.map((h) => (
+          <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-[4px]" style={{ backgroundColor: h.color ?? 'var(--color-control-border)' }} />
+            <bdi className="min-w-0 flex-1">{h.label}</bdi>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => restore(h.id)}
+              className="pressable inline-flex min-h-11 items-center rounded-[10px] px-3 font-medium text-accent hover:bg-fill disabled:opacity-60"
+            >
+              החזר<span className="sr-only">: {h.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

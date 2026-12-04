@@ -19,6 +19,10 @@ export type CalendarEvent = LocalSlot & {
   allocationId?: string;
   /** Due markers: the item is already done or not relevant. */
   done?: boolean;
+  /** Due markers: the item is due on the day, with no hour (start and end are then "00:00"). */
+  allDay?: boolean;
+  /** Class sessions: what "הסר מהיומן" needs to name this meeting and its weekly series. */
+  session?: { courseId: string; sessionType: string };
 };
 
 export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null };
@@ -41,9 +45,20 @@ export type CalendarInput = {
     kind?: string;
     note?: string | null;
   }[];
-  assignments: { id: string; course_id: string; title: string; kind: string; due_at: string; status: string; removed_at: string | null }[];
+  assignments: { id: string; course_id: string; title: string; kind: string; due_at: string; due_has_time?: boolean; status: string; removed_at: string | null }[];
   sheets: { id: string; course_id: string; label: string; done_at: string | null }[];
+  /** Class sessions the student removed from the calendar. */
+  sessionHides?: SessionHide[];
 };
+
+/**
+ * A removal of Yedion class sessions: the meetings of a course and type that start at this
+ * Jerusalem weekday (0 = Sunday) and time; all of them, or only the one on `on_date`.
+ */
+export type SessionHide = { id: string; course_id: string; session_type: string; weekday: number; start_time: string; on_date: string | null };
+
+/** A removed session (or series) as the "הוסרו מהיומן" list shows it. */
+export type HiddenSession = { id: string; label: string; color: string | null };
 
 export type CalendarWeek = {
   days: string[];
@@ -57,6 +72,46 @@ const SESSION_TYPE: Record<string, string> = { lecture: 'הרצאה', tutorial: 
 const EXAM_KIND: Record<string, string> = { midterm: 'בוחן אמצע', moed_a: 'מועד א׳', moed_b: 'מועד ב׳', other: 'מבחן' };
 
 const local = (iso: string) => toLocalFields(iso);
+const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
+const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+const dayMonth = (day: string) => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}`;
+
+/** Whether the student removed this session: its own meeting, or its whole weekly series. */
+export function isSessionHidden(session: { course_id: string; session_type: string; starts_at: string }, hides: SessionHide[]): boolean {
+  if (hides.length === 0) return false;
+  const at = local(session.starts_at);
+  const weekday = weekdayOf(at.date);
+  return hides.some(
+    (h) =>
+      h.course_id === session.course_id &&
+      h.session_type === session.session_type &&
+      h.weekday === weekday &&
+      hhmm(h.start_time) === at.time &&
+      (h.on_date === null || h.on_date === at.date),
+  );
+}
+
+/** The removals in words ("תרגול · אלגברה · יום ג׳ 10:30 · כל המפגשים"), whole series first. */
+export function hiddenSessions(input: Pick<CalendarInput, 'courses' | 'sessionHides'>): HiddenSession[] {
+  return [...(input.sessionHides ?? [])]
+    .sort(
+      (a, b) =>
+        Number(a.on_date !== null) - Number(b.on_date !== null) ||
+        (a.on_date ?? '').localeCompare(b.on_date ?? '') ||
+        a.weekday - b.weekday ||
+        a.start_time.localeCompare(b.start_time),
+    )
+    .map((h) => {
+      const course = input.courses.find((c) => c.id === h.course_id);
+      const when = `יום ${DAY_LETTERS[h.weekday]} ${hhmm(h.start_time)}`;
+      const scope = h.on_date ? `המפגש של ${dayMonth(h.on_date)}` : 'כל המפגשים';
+      return {
+        id: h.id,
+        label: [SESSION_TYPE[h.session_type] ?? 'שיעור', course?.name ?? 'קורס', when, scope].join(' · '),
+        color: course?.color ?? null,
+      };
+    });
+}
 
 /** The label of an allocation's target, and whether that target is done. */
 export function allocationTarget(a: CalendarInput['allocations'][number], input: CalendarInput) {
@@ -85,8 +140,9 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
   const courseOf = (id: string) => input.courses.find((c) => c.id === id);
   const events: CalendarEvent[] = [];
 
+  const hides = input.sessionHides ?? [];
   for (const s of input.sessions) {
-    if (s.cancelled) continue;
+    if (s.cancelled || isSessionHidden(s, hides)) continue;
     const a = local(s.starts_at);
     const b = local(s.ends_at);
     if (!inRange(a.date)) continue;
@@ -100,6 +156,7 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
       title: c?.name ?? 'שיעור',
       meta: [SESSION_TYPE[s.session_type] ?? 'שיעור', s.room, 'ידיעון'].filter(Boolean).join(' · '),
       color: c?.color ?? null,
+      session: { courseId: s.course_id, sessionType: s.session_type },
     });
   }
 
@@ -159,12 +216,15 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
     const a = local(item.due_at);
     if (!inRange(a.date)) continue;
     const c = courseOf(item.course_id);
+    // Due on the day with no hour: first in the day, and never drawn at 23:59.
+    const allDay = item.due_has_time === false;
     events.push({
       id: `d:${item.id}`,
       kind: 'due',
       date: a.date,
-      start: a.time,
-      end: a.time,
+      start: allDay ? '00:00' : a.time,
+      end: allDay ? '00:00' : a.time,
+      ...(allDay ? { allDay } : {}),
       title: item.title,
       meta: `${item.kind === 'quiz_close' ? 'בוחן' : item.kind === 'task' ? 'משימה' : 'הגשה'}${c ? ` · ${c.name}` : ''}`,
       color: c?.color ?? null,

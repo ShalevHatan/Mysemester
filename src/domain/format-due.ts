@@ -11,10 +11,13 @@ const parts = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 });
 
-/** "רביעי 2.12, 23:59" in Asia/Jerusalem. Weekday names are mapped by hand, so no locale data is needed. */
-export function formatDue(iso: string): string {
+/**
+ * "רביעי 2.12, 23:59" in Asia/Jerusalem; "רביעי 2.12" for an item due on the day with no hour
+ * (`hasTime` false). Weekday names are mapped by hand, so no locale data is needed.
+ */
+export function formatDue(iso: string, hasTime: boolean = true): string {
   const p: Record<string, string> = {};
   for (const { type, value } of parts.formatToParts(new Date(iso))) p[type] = value;
   const day = DAYS[WEEKDAY_INDEX[p.weekday] ?? 0];
-  return `${day} ${p.day}.${p.month}, ${p.hour}:${p.minute}`;
+  return hasTime ? `${day} ${p.day}.${p.month}, ${p.hour}:${p.minute}` : `${day} ${p.day}.${p.month}`;
 }

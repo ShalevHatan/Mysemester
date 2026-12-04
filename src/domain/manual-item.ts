@@ -5,12 +5,14 @@ export const MANUAL_KINDS = ['assignment', 'quiz_close', 'task'] as const;
 export type ManualKind = (typeof MANUAL_KINDS)[number];
 
 export type ManualItemInput = { kind: string; title: string; courseId: string; date: string; time: string; topic?: string };
-export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string; topic: string | null };
+/** `dueHasTime` false: due on the day, with no hour (dueAt is then the end of that day). */
+export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string; dueHasTime: boolean; topic: string | null };
 export type ManualItemErrors = Partial<Record<'kind' | 'title' | 'courseId' | 'date' | 'time' | 'topic', string>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+/** Where an item with no hour is stored: the end of its day, so it is overdue only once the day is over. */
 export const DEFAULT_TIME = '23:59';
 export const MAX_TITLE = 200;
 /** The free-text topic of a manual item or a practice sheet. */
@@ -34,8 +36,9 @@ function validDate(date: string): { y: number; mo: number; d: number } | null {
 }
 
 /**
- * Checks the "הוספת מטלה" form and turns its Jerusalem date and time into a UTC instant.
- * Errors are in the student's words, one per field.
+ * Checks the "הוספת מטלה" form and turns its Jerusalem date and time into a UTC instant. The
+ * time is optional: left empty, the item is due on the day (stored at DEFAULT_TIME, `dueHasTime`
+ * false). Errors are in the student's words, one per field.
  */
 export function parseManualItem(input: ManualItemInput): { ok: true; value: ManualItem } | { ok: false; errors: ManualItemErrors } {
   const errors: ManualItemErrors = {};
@@ -49,6 +52,7 @@ export function parseManualItem(input: ManualItemInput): { ok: true; value: Manu
   const day = input.date ? validDate(input.date) : null;
   if (!input.date) errors.date = 'בחר תאריך';
   else if (!day) errors.date = 'תאריך לא תקין';
+  const dueHasTime = Boolean(input.time);
   const time = input.time || DEFAULT_TIME;
   const t = TIME.exec(time);
   if (!t) errors.time = 'שעה לא תקינה';
@@ -57,7 +61,7 @@ export function parseManualItem(input: ManualItemInput): { ok: true; value: Manu
 
   if (Object.keys(errors).length > 0 || !kind || !day || !t || topic === undefined) return { ok: false, errors };
   const dueAt = zonedLocalToUtc({ ...day, h: Number(t[1]), mi: Number(t[2]), s: 0 }, 'Asia/Jerusalem').toISOString();
-  return { ok: true, value: { kind, title, courseId: input.courseId, dueAt, topic } };
+  return { ok: true, value: { kind, title, courseId: input.courseId, dueAt, dueHasTime, topic } };
 }
 
 const localParts = new Intl.DateTimeFormat('en-CA', {

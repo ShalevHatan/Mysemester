@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { addDays } from '@/domain/calendar';
-import type { CalendarEvent, CalendarWeek } from '@/domain/calendar-view';
+import type { CalendarEvent, CalendarWeek, HiddenSession } from '@/domain/calendar-view';
 import {
   CAL_DIM,
   CAL_HEAD,
@@ -15,6 +15,7 @@ import {
   eventColor,
   eventLabel,
   FlagIcon,
+  HiddenSessions,
   Legend,
   MONTH_NAMES,
   shortDate,
@@ -42,6 +43,7 @@ export function MonthView({
   data,
   today,
   legend,
+  hidden,
   loadFailed,
 }: {
   /** "YYYY-MM". */
@@ -49,6 +51,8 @@ export function MonthView({
   data: CalendarWeek;
   today: string;
   legend: CourseLegend[];
+  /** Class sessions the student removed from the calendar. */
+  hidden: HiddenSession[];
   loadFailed: boolean;
 }) {
   const { days } = data;
@@ -92,6 +96,7 @@ export function MonthView({
       ) : null}
 
       <Legend courses={legend} />
+      <HiddenSessions items={hidden} />
 
       {/* Phone: the month as a small grid, then the chosen day. */}
       <section aria-label="החודש לפי יום" className="flex flex-col gap-3 lg:hidden">
@@ -142,9 +147,13 @@ export function MonthView({
             <ul className="flex flex-col gap-1.5">
               {eventsOf(selected).map((e) => (
                 <li key={e.id} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 ${EVENT_TONE[e.kind]}`} style={eventColor(e.color)}>
-                  <span dir="ltr" className="w-24 shrink-0 pt-0.5 text-end text-sm tabular-nums text-text-muted">
-                    {e.kind === 'due' || e.start === e.end ? e.start : `${e.start}–${e.end}`}
-                  </span>
+                  {e.allDay ? (
+                    <span className="w-24 shrink-0 pt-0.5 text-sm text-text-muted">כל היום</span>
+                  ) : (
+                    <span dir="ltr" className="w-24 shrink-0 pt-0.5 text-end text-sm tabular-nums text-text-muted">
+                      {e.kind === 'due' || e.start === e.end ? e.start : `${e.start}–${e.end}`}
+                    </span>
+                  )}
                   <div className="flex min-w-0 flex-1 items-start gap-2">
                     {e.kind === 'due' ? <FlagIcon className="mt-1 size-4 text-[color:var(--ev)]" /> : null}
                     <div className="flex flex-col">

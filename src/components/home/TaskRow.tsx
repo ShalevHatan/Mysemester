@@ -108,7 +108,7 @@ export function TaskRow({ item, course, checked, overdue, flags, leaving = false
           ) : null}
           {/* On a phone the date takes its own line, so no separator dangles at a line start. */}
           <span className="tabular-nums max-sm:basis-full">
-            {formatDue(item.due_at)}
+            {formatDue(item.due_at, item.due_has_time)}
             {flags?.movedFrom ? <span className="text-warning"> · היה {formatDue(flags.movedFrom)}</span> : null}
           </span>
         </p>
