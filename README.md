@@ -6,8 +6,6 @@ A personal dashboard for a university semester, in Hebrew and right-to-left: it 
 
 ![A 20-second tour: deadlines from three places land in one weekly list](docs/media/promo.gif)
 
-![Home: this week's tasks and study plan](docs/screenshots/home-desktop.png)
-
 ## Why I built it
 
 I'm a fourth-year software engineering student, and my deadlines lived in three places: Moodle, the college's schedule system, and my head. I built the tool I wanted and I use it every week, with my real data. It is also where I practiced building a full product end to end: database, sync, security, tests and deployment.
