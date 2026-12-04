@@ -65,12 +65,12 @@ export function FlagIcon({ className = 'size-3' }: { className?: string }) {
 }
 
 const SWITCH =
-  'pressable inline-flex min-h-11 items-center rounded-[10px] px-4 font-medium text-accent hover:bg-fill aria-[current=page]:bg-accent aria-[current=page]:text-white';
+  'pressable inline-flex min-h-11 items-center rounded-[10px] px-4 font-medium text-accent hover:bg-fill aria-[current=page]:bg-accent aria-[current=page]:text-on-accent';
 
 /** "שבוע / חודש": two links, the open one marked as the current page. */
 export function ViewSwitch({ view, weekHref, monthHref }: { view: 'week' | 'month'; weekHref: string; monthHref: string }) {
   return (
-    <nav aria-label="תצוגת היומן" className="flex items-center gap-1 rounded-xl bg-white/70 p-1">
+    <nav aria-label="תצוגת היומן" className="flex items-center gap-1 rounded-xl bg-[var(--glass-fill-strong)] p-1">
       <Link href={weekHref} aria-current={view === 'week' ? 'page' : undefined} className={SWITCH}>
         שבוע
       </Link>

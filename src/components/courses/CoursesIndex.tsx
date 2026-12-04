@@ -103,7 +103,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="שם או מספר קורס"
             aria-describedby={countId}
-            className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal"
+            className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal on-light"
           />
         </label>
         <p id={countId} role="status" className="pb-3 text-sm text-text-muted">
@@ -123,7 +123,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
               aria-pressed={pressed}
               aria-disabled={empty || undefined}
               onClick={() => !empty && setFilter({ ...filter, state: f.key })}
-              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-separator bg-white px-4 text-sm font-medium aria-disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent-bg aria-pressed:text-accent"
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full on-light border border-separator bg-white px-4 text-sm font-medium aria-disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent-bg aria-pressed:text-accent"
             >
               {f.label}
               <span className="tabular-nums text-text-muted">{n}</span>
@@ -135,7 +135,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
           type="button"
           aria-pressed={filter.examMonth}
           onClick={() => setFilter({ ...filter, examMonth: !filter.examMonth })}
-          className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-separator bg-white px-4 text-sm font-medium aria-pressed:border-accent aria-pressed:bg-accent-bg aria-pressed:text-accent"
+          className="pressable inline-flex min-h-11 items-center gap-2 rounded-full on-light border border-separator bg-white px-4 text-sm font-medium aria-pressed:border-accent aria-pressed:bg-accent-bg aria-pressed:text-accent"
         >
           מבחן בחודש הקרוב
           <span className="tabular-nums text-text-muted">{counts.examMonth}</span>

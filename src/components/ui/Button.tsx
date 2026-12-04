@@ -8,11 +8,11 @@ const BASE =
 // Opaque fills, since a button may sit inside a card. `glass` is for the frame only (page header,
 // sidebar strip), over the canvas or the frame material, never inside a card.
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent-strong',
-  secondary: 'border border-control-border bg-white text-foreground hover:bg-fill',
+  primary: 'bg-accent text-on-accent hover:bg-accent-strong',
+  secondary: 'on-light border border-control-border bg-white text-foreground hover:bg-fill',
   ghost: 'bg-transparent text-accent hover:bg-fill',
   glass:
-    'border border-white/85 bg-white/45 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_12px_rgba(16,60,80,0.1)] backdrop-blur-xl hover:bg-white/70',
+    'border border-[color:var(--glass-control-border)] bg-[var(--glass-control)] text-foreground shadow-[inset_0_1px_0_var(--glass-highlight),0_4px_12px_rgba(16,60,80,0.1)] backdrop-blur-xl hover:bg-[var(--glass-fill-strong)]',
 };
 
 /** Classes for a link or a native control that should look like a Button. */

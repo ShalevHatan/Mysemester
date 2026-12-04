@@ -24,24 +24,42 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 const ms = (value: string) => Number(value.replace('ms', ''));
+const hexes = (value: string) => [...value.matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
+
+/** The declarations of the first rule whose selector is exactly `selector`. */
+const block = (selector: string) => {
+  const start = css.indexOf(`${selector} {`);
+  if (start === -1) throw new Error(`missing rule ${selector}`);
+  const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+  return Object.fromEntries([...body.matchAll(/(--[a-z-]+|color):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+};
+/** A white wash of the given alpha over an opaque color. */
+const whiteOver = (hex: string, alpha: number) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - alpha) + 255 * alpha).toString(16).padStart(2, '0')).join('')}`;
+const alphaOf = (rgba: string) => Number(rgba.match(/,\s*([\d.]+)\)$/)?.[1]);
 
 describe('design tokens', () => {
   it('outlines the unchecked checkbox at 3:1 or more (WCAG 1.4.11) on white and on the card material', () => {
     expect(checkbox).toContain('border-checkbox-border');
     const border = token('color-checkbox-border');
     expect(contrast(border, '#ffffff')).toBeGreaterThanOrEqual(3);
-    // The card material at its most tinted point: 90% white over the canvas's darkest tint (#bfe8da).
-    expect(contrast(border, '#f9fdfb')).toBeGreaterThanOrEqual(3);
+    // The card material at its most tinted point: 90% white over each light canvas's darkest tint.
+    for (const canvas of ['canvas-mint', 'canvas-pink']) {
+      for (const peak of hexes(token(canvas))) expect(contrast(border, whiteOver(peak, 0.9))).toBeGreaterThanOrEqual(3);
+    }
   });
 
-  it('keeps muted, danger, warning and accent text at 4.5:1 or more on every color of the canvas', () => {
-    const peaks = [...token('app-gradient').matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
-    expect(peaks).toHaveLength(6);
-    for (const peak of peaks) {
-      for (const name of ['color-text-muted', 'color-danger', 'color-warning', 'color-accent']) {
-        expect(contrast(token(name), peak), `${name} on ${peak}`).toBeGreaterThanOrEqual(4.5);
+  it('keeps muted, danger, warning and accent text at 4.5:1 or more on every color of each light canvas', () => {
+    for (const canvas of ['canvas-mint', 'canvas-pink']) {
+      const peaks = hexes(token(canvas));
+      expect(peaks, canvas).toHaveLength(6);
+      for (const peak of peaks) {
+        for (const name of ['color-text-muted', 'color-danger', 'color-warning', 'color-accent']) {
+          expect(contrast(token(name), peak), `${name} on ${peak} (${canvas})`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
+    expect(token('app-gradient')).toBe('var(--canvas-mint)');
   });
 
   it('enters the phone sheet in --dur-sheet and leaves it faster', () => {
@@ -87,6 +105,59 @@ describe('design tokens', () => {
     expect(names).toEqual(['ui-spin']);
     const spinner = css.match(/\[aria-busy='true'\]\s*\.ui-spinner\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(spinner).toMatch(/animation:\s*ui-spin\s+\d+ms\s+linear\s+infinite/);
+  });
+});
+
+describe('the black canvas', () => {
+  const onDark = block(":root[data-canvas='black'] .app-canvas");
+  const light = block(":root[data-canvas='black'] :is(.material, .ui-dialog, .ui-popover, .on-light, [data-sonner-toast])");
+  const glass = block(":root[data-canvas='black']");
+  const canvas = hexes(token('canvas-black'));
+  const text = ['--foreground', '--color-text-muted', '--color-accent', '--color-danger', '--color-warning'];
+
+  it('keeps on-dark text at 4.5:1 or more on every color of the canvas and on the glass over it', () => {
+    expect(canvas).toHaveLength(6);
+    const wash = alphaOf(glass['--glass-fill']);
+    expect(wash).toBeGreaterThan(0);
+    for (const color of canvas) {
+      for (const name of text) {
+        expect(contrast(onDark[name], color), `${name} on ${color}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(onDark[name], whiteOver(color, wash)), `${name} on glass over ${color}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('keeps the current nav item and a hovered glass button readable: foreground and accent on the strong glass', () => {
+    const wash = alphaOf(glass['--glass-fill-strong']);
+    for (const color of canvas) {
+      for (const name of ['--foreground', '--color-accent']) {
+        expect(contrast(onDark[name], whiteOver(color, wash)), `${name} on strong glass over ${color}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('puts dark text on the light accent and danger fills, and outlines a checkbox at 3:1 or more', () => {
+    for (const fill of ['--color-accent', '--color-accent-strong', '--color-danger']) {
+      expect(contrast(onDark['--color-on-accent'], onDark[fill]), fill).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const color of canvas) {
+      expect(contrast(onDark['--color-checkbox-border'], whiteOver(color, alphaOf(glass['--glass-fill'])))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('gives every light surface back exactly the tokens of the light canvases', () => {
+    expect(Object.keys(light).sort()).toEqual(Object.keys(onDark).sort());
+    for (const [name, value] of Object.entries(light)) {
+      if (name === 'color') expect(value).toBe('var(--foreground)');
+      else expect(value, name).toBe(token(name.slice(2)));
+    }
+  });
+
+  it('applies only on screen and without prefers-contrast: more, where the canvas is white', () => {
+    const start = css.indexOf('@media screen and (not (prefers-contrast: more))');
+    expect(start).toBeGreaterThan(-1);
+    expect(css.indexOf(":root[data-canvas='black']")).toBeGreaterThan(start);
+    expect(css.lastIndexOf(":root[data-canvas='black']")).toBeLessThan(css.indexOf('@layer components {\n  /* The canvas swatches'));
   });
 });
 

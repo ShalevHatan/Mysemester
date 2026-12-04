@@ -47,7 +47,7 @@ export function DeleteAccount() {
         <button
           type="submit"
           disabled={pending}
-          className="pressable inline-flex min-h-11 items-center rounded-[10px] bg-danger px-5 font-medium text-white disabled:opacity-60"
+          className="pressable inline-flex min-h-11 items-center rounded-[10px] bg-danger px-5 font-medium text-on-accent disabled:opacity-60"
         >
           מחק את החשבון לצמיתות
         </button>

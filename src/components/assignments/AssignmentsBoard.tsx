@@ -87,7 +87,7 @@ export function AssignmentsBoard({
             id={filterId}
             value={course}
             onChange={(e) => setCourse(e.target.value)}
-            className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal"
+            className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal on-light"
           >
             <option value="">כל הקורסים</option>
             {courses.map((c) => (

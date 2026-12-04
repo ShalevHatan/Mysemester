@@ -111,7 +111,7 @@ export function MonthView({
                   aria-pressed={d === selected}
                   aria-label={`${dayName(d)} ${shortDate(d)}, ${events.length === 0 ? 'אין אירועים' : `${events.length} אירועים`}`}
                   onClick={() => setSelected(d)}
-                  className={`pressable flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-sm tabular-nums aria-pressed:bg-accent aria-pressed:text-white ${inMonth(d) ? '' : 'text-text-muted'}`}
+                  className={`pressable flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-sm tabular-nums aria-pressed:bg-accent aria-pressed:text-on-accent ${inMonth(d) ? '' : 'text-text-muted'}`}
                 >
                   <span className={d === today ? 'font-bold underline underline-offset-2' : ''}>{dayNumber(d)}</span>
                   <span aria-hidden="true" className="flex h-2 items-center gap-0.5">
@@ -190,7 +190,7 @@ export function MonthView({
                 <Link
                   href={`/calendar?week=${d}`}
                   aria-label={`${dayName(d)} ${shortDate(d)}, לשבוע הזה`}
-                  className={`pressable inline-flex size-8 items-center justify-center self-start rounded-full text-sm tabular-nums hover:bg-fill ${d === today ? 'bg-accent font-bold text-white hover:bg-accent' : inMonth(d) ? 'font-semibold' : 'text-text-muted'}`}
+                  className={`pressable inline-flex size-8 items-center justify-center self-start rounded-full text-sm tabular-nums hover:bg-fill ${d === today ? 'bg-accent font-bold text-on-accent hover:bg-accent' : inMonth(d) ? 'font-semibold' : 'text-text-muted'}`}
                 >
                   {dayNumber(d)}
                 </Link>
