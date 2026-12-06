@@ -8,6 +8,7 @@ import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { runSourceSync } from '@/sync/run-source-sync';
 import { type SourceKind, validateSourceUrl } from '@/sync/source-url';
+import { isUuid } from '@/domain/uuid';
 
 export type ConnectState = { error: SourceErrorCode | null };
 
@@ -15,7 +16,6 @@ export type ConnectState = { error: SourceErrorCode | null };
 const USER_SYNC_INTERVAL = '2 minutes';
 const KINDS: readonly SourceKind[] = ['moodle', 'yedion'];
 // Each kind lives on exactly one host (calendar_sources_kind_host_check).
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function revalidateSourceViews(): void {
   revalidatePath('/settings/sources');
@@ -144,7 +144,7 @@ export async function refreshSources(): Promise<{ results: SyncResultView[] }> {
 /** Removes the source and its sealed link. Courses, assignments and exams stay; Yedion sessions go with it. */
 export async function disconnectSource(sourceId: string): Promise<{ error: boolean }> {
   const claims = await requireUser();
-  if (!UUID.test(sourceId)) return { error: true };
+  if (!isUuid(sourceId)) return { error: true };
   const supabase = await createSupabaseServerClient();
   // The secret and run history go with the source row (ON DELETE CASCADE); RLS limits this to the owner.
   const del = await supabase.from('calendar_sources').delete().eq('id', sourceId).eq('user_id', claims.sub);
@@ -156,7 +156,7 @@ export async function disconnectSource(sourceId: string): Promise<{ error: boole
 /** The student says the Yedion course `fromId` is the same as `intoId`: everything moves into `intoId`. */
 export async function mergeCourse(fromId: string, intoId: string): Promise<{ error: boolean }> {
   const claims = await requireUser();
-  if (!UUID.test(fromId) || !UUID.test(intoId) || fromId === intoId) return { error: true };
+  if (!isUuid(fromId) || !isUuid(intoId) || fromId === intoId) return { error: true };
   const supabase = await createSupabaseServerClient();
   // merge_courses checks ownership of both and refuses two coded courses.
   const { error } = await supabase.rpc('merge_courses', { p_from: fromId, p_into: intoId });
@@ -168,7 +168,7 @@ export async function mergeCourse(fromId: string, intoId: string): Promise<{ err
 /** The student says this course has no twin: its names stop asking for a match. */
 export async function keepCourseSeparate(courseId: string): Promise<{ error: boolean }> {
   const claims = await requireUser();
-  if (!UUID.test(courseId)) return { error: true };
+  if (!isUuid(courseId)) return { error: true };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc('confirm_course_separate', { p_course_id: courseId });
   logEvent('courses.keep_separate', { userId: claims.sub, status: error ? 'error' : 'success', code: error?.code });

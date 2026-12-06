@@ -30,7 +30,7 @@ export function PracticeLog({ courseId, entries }: { courseId: string; entries: 
     if (!label.trim()) return;
     start(async () => {
       const r = await addSheet(courseId, label, requestId, topic);
-      if (r.error) {
+      if (!r.ok) {
         toast.error('לא הצלחנו להוסיף. נסה שוב.');
         return;
       }

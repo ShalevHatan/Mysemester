@@ -18,7 +18,7 @@ beforeEach(() => insert.mockClear());
 
 describe('addSheet', () => {
   it('saves the sheet with a trimmed topic', async () => {
-    expect(await addSheet(COURSE, ' דף 1 ', REQUEST, '  גבולות ')).toEqual({ error: false });
+    expect(await addSheet(COURSE, ' דף 1 ', REQUEST, '  גבולות ')).toEqual({ ok: true });
     expect(insert).toHaveBeenCalledWith({ course_id: COURSE, label: 'דף 1', client_request_id: REQUEST, topic: 'גבולות' });
   });
 
@@ -30,7 +30,7 @@ describe('addSheet', () => {
   });
 
   it('refuses a topic longer than 80 characters without touching the database', async () => {
-    expect(await addSheet(COURSE, 'דף 1', REQUEST, 'x'.repeat(81))).toEqual({ error: true });
+    expect(await addSheet(COURSE, 'דף 1', REQUEST, 'x'.repeat(81))).toEqual({ ok: false });
     expect(insert).not.toHaveBeenCalled();
   });
 });

@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('setAssignmentStatus', () => {
   it('writes the status only (never done_at) through the RLS client and revalidates the home', async () => {
-    expect(await setAssignmentStatus(ID, 'done')).toEqual({ error: false });
+    expect(await setAssignmentStatus(ID, 'done')).toEqual({ ok: true });
     expect(requireUser).toHaveBeenCalled();
     expect(table).toBe('assignments');
     expect(update).toHaveBeenCalledWith({ status: 'done' });
@@ -54,18 +54,18 @@ describe('setAssignmentStatus', () => {
   });
 
   it.each(['not_started', 'in_progress'] as const)('accepts %s', async (status) => {
-    expect(await setAssignmentStatus(ID, status)).toEqual({ error: false });
+    expect(await setAssignmentStatus(ID, status)).toEqual({ ok: true });
     expect(update).toHaveBeenCalledWith({ status });
   });
 
   it('rejects an id that is not a UUID without touching the database', async () => {
-    expect(await setAssignmentStatus('1; drop table', 'done')).toEqual({ error: true });
+    expect(await setAssignmentStatus('1; drop table', 'done')).toEqual({ ok: false });
     expect(update).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it.each(['not_relevant', 'DONE', '', 42, null])('rejects the status %o', async (status) => {
-    expect(await setAssignmentStatus(ID, status as never)).toEqual({ error: true });
+    expect(await setAssignmentStatus(ID, status as never)).toEqual({ ok: false });
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -76,13 +76,13 @@ describe('setAssignmentStatus', () => {
 
   it('reports a database error', async () => {
     result = { data: null, error: { message: 'boom' } };
-    expect(await setAssignmentStatus(ID, 'done')).toEqual({ error: true });
+    expect(await setAssignmentStatus(ID, 'done')).toEqual({ ok: false });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it('reports an error when no row was updated (not the student’s item, or gone)', async () => {
     result = { data: [], error: null };
-    expect(await setAssignmentStatus(ID, 'done')).toEqual({ error: true });
+    expect(await setAssignmentStatus(ID, 'done')).toEqual({ ok: false });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

@@ -13,17 +13,17 @@ import { practiceText } from '@/domain/reports';
 import { requireUser } from '@/server/auth/require-user';
 import { loadReports } from '@/server/reports/load';
 import { createSupabaseServerClient } from '@/server/supabase/server';
+import { isUuid } from '@/domain/uuid';
 
 export const metadata: Metadata = { title: 'דוח קורס' };
 
 type Params = Promise<{ courseId: string }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function CourseReportView({ params }: { params: Params }) {
   await connection();
   await requireUser();
   const { courseId } = await params;
-  if (!UUID.test(courseId)) notFound();
+  if (!isUuid(courseId)) notFound();
   const supabase = await createSupabaseServerClient();
   const data = await loadReports(supabase, { courseId });
   if (!data) {

@@ -1,4 +1,5 @@
 import { zonedLocalToUtc } from '@/ical/zoned-time';
+import { isUuid } from './uuid';
 
 /** A student-added item: an assignment, a task they set for themself, or a quiz (a Moodle quiz with a closing time). */
 export const MANUAL_KINDS = ['assignment', 'quiz_close', 'task'] as const;
@@ -9,7 +10,6 @@ export type ManualItemInput = { kind: string; title: string; courseId: string; d
 export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string; dueHasTime: boolean; topic: string | null };
 export type ManualItemErrors = Partial<Record<'kind' | 'title' | 'courseId' | 'date' | 'time' | 'topic', string>>;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 /** Where an item with no hour is stored: the end of its day, so it is overdue only once the day is over. */
@@ -48,7 +48,7 @@ export function parseManualItem(input: ManualItemInput): { ok: true; value: Manu
   if (title.length === 0) errors.title = 'צריך שם';
   else if (title.length > MAX_TITLE) errors.title = `עד ${MAX_TITLE} תווים`;
   if (!input.courseId) errors.courseId = 'בחר קורס';
-  else if (!UUID.test(input.courseId)) errors.courseId = 'בחר קורס';
+  else if (!isUuid(input.courseId)) errors.courseId = 'בחר קורס';
   const day = input.date ? validDate(input.date) : null;
   if (!input.date) errors.date = 'בחר תאריך';
   else if (!day) errors.date = 'תאריך לא תקין';

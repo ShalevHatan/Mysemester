@@ -1,5 +1,5 @@
 export type TaskStatus = 'not_started' | 'in_progress' | 'done';
-export type SaveStatus = (id: string, status: TaskStatus) => Promise<{ error: boolean }>;
+export type SaveStatus = (id: string, status: TaskStatus) => Promise<{ ok: boolean }>;
 
 type Entry = { latest: TaskStatus; sent?: TaskStatus; running: Promise<boolean> };
 
@@ -16,7 +16,7 @@ export function createStatusQueue(save: SaveStatus) {
     while (entry.sent !== entry.latest) {
       const status = entry.latest;
       try {
-        ok = !(await save(id, status)).error;
+        ok = (await save(id, status)).ok;
       } catch {
         ok = false;
       }

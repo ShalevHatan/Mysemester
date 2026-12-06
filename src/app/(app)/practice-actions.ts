@@ -2,46 +2,41 @@
 
 import { revalidatePath } from 'next/cache';
 import { cleanTopic } from '@/domain/manual-item';
-import { requireUser } from '@/server/auth/require-user';
-import { logEvent } from '@/server/log';
-import { createSupabaseServerClient } from '@/server/supabase/server';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
-
-type Result = { error: boolean };
-
-async function done(userId: string, op: string, error: unknown): Promise<Result> {
-  if (error) {
-    logEvent('home.sheet', { userId, status: 'error', code: op });
-    return { error: true };
-  }
-  revalidatePath('/');
-  return { error: false };
-}
+import { isUuid } from '@/domain/uuid';
+import { failure, refuse, studentWrite, type WriteResult } from '@/server/write/student-write';
 
 /**
  * Records practice that was done: a name and an optional topic, in one of the student's courses
  * (RLS and the FK keep it to their own). The database stamps it as done now.
  */
-export async function addSheet(courseId: string, label: string, clientRequestId: string, topic?: string | null): Promise<Result> {
-  const claims = await requireUser();
-  const clean = typeof label === 'string' ? label.trim() : '';
-  const cleanedTopic = cleanTopic(topic);
-  if (!isUuid(courseId) || !isUuid(clientRequestId) || clean.length < 1 || clean.length > 120 || cleanedTopic === undefined) return { error: true };
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
-    .from('practice_sheets')
-    .insert({ course_id: courseId, label: clean, client_request_id: clientRequestId, ...(cleanedTopic ? { topic: cleanedTopic } : {}) });
-  // A repeated request (same client_request_id) already saved the sheet.
-  if (error?.code === '23505') return done(claims.sub, 'add', null);
-  return done(claims.sub, 'add', error);
+export async function addSheet(courseId: string, label: string, clientRequestId: string, topic?: string | null): Promise<WriteResult> {
+  return studentWrite({
+    event: 'home.sheet',
+    input: () => {
+      const clean = typeof label === 'string' ? label.trim() : '';
+      const cleanedTopic = cleanTopic(topic);
+      if (!isUuid(courseId) || !isUuid(clientRequestId) || clean.length < 1 || clean.length > 120 || cleanedTopic === undefined) return refuse();
+      return { courseId, clientRequestId, label: clean, topic: cleanedTopic };
+    },
+    write: async ({ supabase }, sheet) => {
+      const res = await supabase.from('practice_sheets').insert({
+        course_id: sheet.courseId,
+        label: sheet.label,
+        client_request_id: sheet.clientRequestId,
+        ...(sheet.topic ? { topic: sheet.topic } : {}),
+      });
+      // A repeated request (same client_request_id) already saved the sheet.
+      return failure(res, { repeatOk: true }) ? 'add' : null;
+    },
+    refresh: () => revalidatePath('/'),
+  });
 }
 
-export async function deleteSheet(id: string): Promise<Result> {
-  const claims = await requireUser();
-  if (!isUuid(id)) return { error: true };
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from('practice_sheets').delete().eq('id', id);
-  return done(claims.sub, 'delete', error);
+export async function deleteSheet(id: string): Promise<WriteResult> {
+  return studentWrite({
+    event: 'home.sheet',
+    input: () => (isUuid(id) ? id : refuse()),
+    write: async ({ supabase }, sheetId) => (failure(await supabase.from('practice_sheets').delete().eq('id', sheetId)) ? 'delete' : null),
+    refresh: () => revalidatePath('/'),
+  });
 }

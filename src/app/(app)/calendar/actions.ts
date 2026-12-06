@@ -15,10 +15,9 @@ import { requireUser } from '@/server/auth/require-user';
 import { loadCalendarInput } from '@/server/calendar/load-week';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
+import { isUuid } from '@/domain/uuid';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
 
 /** One conflicting event, in words: what it is and when. */
 export type Conflict = { title: string; meta: string; date: string; start: string; end: string };
