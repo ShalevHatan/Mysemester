@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { FreshDocument } from '@/components/shell/DocumentBoundary';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { loginErrorMessage } from '@/lib/auth/messages';
 import { signInWithGoogle } from './actions';
@@ -35,6 +36,7 @@ const POINTS = [
 export default function LoginPage(props: PageProps<'/login'>) {
   return (
     <div className="app-canvas flex min-h-screen items-center justify-center px-4 py-10">
+      <FreshDocument />
       <main id="main" tabIndex={-1} className="material welcome-enter flex w-full max-w-md flex-col gap-6 p-7 max-sm:p-5">
         <div className="flex flex-col gap-2">
           <h1 className="text-page">הסמסטר שלי</h1>

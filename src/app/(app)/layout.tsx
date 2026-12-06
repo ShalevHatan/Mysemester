@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { DemoBanner } from "@/components/shell/DemoBanner";
+import { SignedInDocument } from "@/components/shell/DocumentBoundary";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { Toaster } from "@/components/ui/Toaster";
@@ -7,6 +8,7 @@ import { Toaster } from "@/components/ui/Toaster";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
+    <SignedInDocument />
     <Suspense fallback={null}>
       <DemoBanner />
     </Suspense>
