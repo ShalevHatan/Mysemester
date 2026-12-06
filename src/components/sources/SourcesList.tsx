@@ -37,31 +37,40 @@ function Instructions() {
   );
 }
 
+/** A source as the page read it. `failed`: the read itself failed, so null does not mean "not connected". */
+export type SourceRead = { failed: boolean; source: SourceView | null };
+
 /**
  * The sources screen: each source's card when it is connected, or how to connect it; then the
- * courses that wait to be matched.
+ * courses that wait to be matched. A source that could not be read is said, never offered for
+ * connecting as if it were not connected.
  */
 export function SourcesList({
   moodle,
   yedion,
   matches,
 }: {
-  moodle: SourceView | null;
-  yedion: SourceView | null;
+  moodle: SourceRead;
+  yedion: SourceRead;
   matches: { pending: PendingCourse[]; options: MatchOption[] };
 }) {
   return (
     <>
-      {moodle ? (
-        <SourceCard kind="moodle" source={moodle} />
+      {moodle.failed || yedion.failed ? (
+        <p role="alert" className="text-danger">
+          לא הצלחנו לטעון את המקורות. נסה לרענן את הדף.
+        </p>
+      ) : null}
+      {moodle.failed ? null : moodle.source ? (
+        <SourceCard kind="moodle" source={moodle.source} />
       ) : (
         <>
           <Instructions />
           <ConnectForm kind="moodle" />
         </>
       )}
-      {yedion ? (
-        <SourceCard kind="yedion" source={yedion} />
+      {yedion.failed ? null : yedion.source ? (
+        <SourceCard kind="yedion" source={yedion.source} />
       ) : (
         <section
           aria-labelledby={SOURCE_HEADING_ID.yedion}

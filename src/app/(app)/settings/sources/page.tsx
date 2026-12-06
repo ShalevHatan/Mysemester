@@ -2,7 +2,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import type { MatchOption, PendingCourse } from '@/components/sources/CourseMatchList';
 import type { SourceView } from '@/components/sources/SourceCard';
-import { SourcesList } from '@/components/sources/SourcesList';
+import { SourcesList, type SourceRead } from '@/components/sources/SourcesList';
 import { SettingsNav } from '@/components/settings/SettingsNav';
 import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
 import { SourcesAnnouncement, SourcesAnnouncer } from '@/components/sources/SourcesAnnouncer';
@@ -17,10 +17,10 @@ export const metadata = { title: 'מקורות' };
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
-/** The user's first source of `kind` as the card shows it, or null when none is connected. */
-async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promise<SourceView | null> {
-  const { source } = await loadSourceDetail(supabase, kind, Date.now());
-  if (!source) return null;
+/** The user's first source of `kind` as the card shows it: null when none is connected, `failed` when it could not be read. */
+async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promise<SourceRead> {
+  const { failed, source } = await loadSourceDetail(supabase, kind, Date.now());
+  if (!source) return { failed, source: null };
 
   let totals: SourceView['totals'];
   if (kind === 'yedion') {
@@ -36,7 +36,7 @@ async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promis
     if (!sessions.error && !exams.error) totals = { sessions: sessions.count ?? 0, exams: exams.count ?? 0 };
   }
 
-  return {
+  const view: SourceView = {
     id: source.id,
     urlHost: source.urlHost,
     label: source.label,
@@ -48,6 +48,7 @@ async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promis
     emptyExport: source.emptyExport,
     totals,
   };
+  return { failed: false, source: view };
 }
 
 /** Courses whose Yedion name waits for the student, one row per course, and the coded courses to join them to. */
