@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { TurnstileField } from '@/components/demo/TurnstileField';
+import { FreshDocument } from '@/components/shell/DocumentBoundary';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { publicEnv } from '@/lib/env';
 import { startDemo } from './actions';
@@ -21,6 +22,7 @@ async function DemoError({ searchParams }: { searchParams: PageProps<'/demo'>['s
 export default function DemoPage(props: PageProps<'/demo'>) {
   return (
     <div className="app-canvas flex min-h-screen items-center justify-center px-4 py-10">
+      <FreshDocument />
       <main id="main" tabIndex={-1} className="material welcome-enter flex w-full max-w-md flex-col gap-5 p-7 max-sm:p-5">
       <h1 className="text-page">חשבון הדגמה</h1>
       <p>
