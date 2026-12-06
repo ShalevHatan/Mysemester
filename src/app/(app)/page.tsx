@@ -10,7 +10,6 @@ import { QuickAddButtons } from '@/components/home/QuickAdd';
 import { TasksCard } from '@/components/home/TasksCard';
 import { WeekPlanCard } from '@/components/home/WeekPlanCard';
 import { homeView } from '@/domain/home';
-import { isAccessLost } from '@/lib/sync/error-messages';
 import { requireUser } from '@/server/auth/require-user';
 import { loadHomeInput } from '@/server/home/load';
 import { createSupabaseServerClient } from '@/server/supabase/server';
@@ -76,7 +75,7 @@ async function Home() {
     <div className="flex flex-col gap-6">
       <Area delay="[--enter-delay:0ms]" className="flex flex-col gap-3">
         {header}
-        {isAccessLost(tasks.source?.lastErrorCode) ? <AccessLostBanner /> : null}
+        {tasks.source?.accessLost ? <AccessLostBanner /> : null}
       </Area>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <Area id={TASKS_ANCHOR} delay="[--enter-delay:40ms]" className="scroll-mt-4">

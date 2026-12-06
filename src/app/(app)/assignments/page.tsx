@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { AssignmentsBoard } from '@/components/assignments/AssignmentsBoard';
 import { requireUser } from '@/server/auth/require-user';
+import { loadSourceHealth } from '@/server/sources/health';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
 export const metadata: Metadata = { title: 'מטלות' };
@@ -17,7 +18,7 @@ async function loadBoard() {
   const supabase = await createSupabaseServerClient();
   const since = new Date(now - DONE_WINDOW_MS).toISOString();
   const [moodle, courses, items] = await Promise.all([
-    supabase.from('calendar_sources').select('created_at').eq('kind', 'moodle').order('created_at').limit(1).maybeSingle(),
+    loadSourceHealth(supabase, 'moodle', now),
     supabase.from('courses').select('id, name, color, moodle_url').is('archived_at', null).order('name'),
     supabase
       .from('assignments')
@@ -42,7 +43,7 @@ async function Board() {
       </p>
     );
   }
-  return <AssignmentsBoard items={items.data ?? []} courses={courses.data ?? []} connectedAt={moodle.data?.created_at ?? null} now={now} />;
+  return <AssignmentsBoard items={items.data ?? []} courses={courses.data ?? []} connectedAt={moodle.source?.connectedAt ?? null} now={now} />;
 }
 
 export default function AssignmentsPage() {

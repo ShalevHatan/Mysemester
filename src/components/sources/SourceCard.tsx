@@ -1,6 +1,6 @@
 import { formatDue } from '@/domain/format-due';
+import type { SourceHealth } from '@/domain/source-health';
 import { sourceErrorMessage } from '@/lib/sync/error-messages';
-import { connectionLabel } from '@/lib/sync/source-status';
 import { ConnectForm } from './ConnectForm';
 import { DisconnectButton } from './DisconnectButton';
 import { RefreshButton } from './RefreshButton';
@@ -11,7 +11,8 @@ export type SourceKindView = 'moodle' | 'yedion';
 export type SourceView = {
   id: string;
   urlHost: string;
-  status: string;
+  /** "מחובר", "החיבור נכשל" or "עדיין לא סונכרן". */
+  label: SourceHealth['label'];
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
   /** Decided on the server: the last attempt failed, or the last success is older than twice the kind's cadence (6h Moodle, 12h Yedion). */
@@ -54,7 +55,7 @@ export function SourceCard({ kind, source }: { kind: SourceKindView; source: Sou
         {copy.title}
       </h2>
       <p>
-        {connectionLabel(source)} · <bdi>{source.urlHost}</bdi>
+        {source.label} · <bdi>{source.urlHost}</bdi>
       </p>
       {totals && lastSuccessAt ? (
         <p>

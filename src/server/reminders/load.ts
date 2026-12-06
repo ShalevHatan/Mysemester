@@ -1,8 +1,8 @@
 import 'server-only';
 import { activeReminders, type Reminder, type ReminderInput } from '@/domain/reminders';
-import { isStale } from '@/lib/sync/freshness';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
+import { loadSourceHealth } from '@/server/sources/health';
 
 /** The student's RLS client, or the delivery job's admin client with an explicit userId. */
 type Client = SupabaseClient<Database>;
@@ -33,9 +33,9 @@ export async function loadReminders(supabase: Client): Promise<ReminderView[] | 
   const now = Date.now();
   const [input, moodle] = await Promise.all([
     loadReminderInput(supabase),
-    supabase.from('calendar_sources').select('last_success_at, last_error_code').eq('kind', 'moodle').order('created_at').limit(1).maybeSingle(),
+    loadSourceHealth(supabase, 'moodle', now),
   ]);
   if (!input) return null;
-  const stale = moodle.data ? isStale(moodle.data.last_success_at, moodle.data.last_error_code, now, 'moodle') : false;
+  const stale = moodle.source?.stale ?? false;
   return activeReminders(input, now).map((r) => ({ ...r, stale: r.imported && stale }));
 }

@@ -3,6 +3,7 @@ import { weekDays } from '@/domain/calendar';
 import { homeDoneSince, homeExamsFrom, type HomeInput } from '@/domain/home';
 import { jerusalemDay } from '@/domain/jerusalem-day';
 import { loadCalendarInput } from '@/server/calendar/load-week';
+import { loadSourceHealth } from '@/server/sources/health';
 import type { createSupabaseServerClient } from '@/server/supabase/server';
 
 type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -17,18 +18,9 @@ export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: nu
   const today = jerusalemDay(new Date(now));
   const days = weekDays(today);
 
-  const firstSource = (kind: 'moodle' | 'yedion') =>
-    supabase
-      .from('calendar_sources')
-      .select('last_success_at, last_error_code, created_at')
-      .eq('kind', kind)
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
   const [moodle, yedion, courses, items, exams, terms, sheets, plan, profile] = await Promise.all([
-    firstSource('moodle'),
-    firstSource('yedion'),
+    loadSourceHealth(supabase, 'moodle', now),
+    loadSourceHealth(supabase, 'yedion', now),
     supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
     supabase
       .from('assignments')
@@ -66,8 +58,8 @@ export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: nu
   return {
     isDemo,
     welcome: profile.error || profile.data === null ? 'unknown' : profile.data.welcome_seen_at === null ? 'pending' : 'seen',
-    moodle: { failed: Boolean(moodle.error), source: moodle.data ?? null },
-    yedion: { failed: Boolean(yedion.error), connected: Boolean(yedion.data) },
+    moodle,
+    yedion: { failed: yedion.failed, connected: yedion.source !== null },
     courses: { failed: Boolean(courses.error), rows: courses.data ?? [] },
     items: { failed: Boolean(items.error), rows: items.data ?? [] },
     sheets: sheets.data ?? [],

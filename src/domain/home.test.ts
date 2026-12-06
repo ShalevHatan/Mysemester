@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HomeItem } from './assignment-status';
 import { homeDoneSince, homeExamsFrom, homeView, type HomeInput } from './home';
+import { sourceHealth } from './source-health';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z'); // Wednesday 12:00 in Jerusalem
 
@@ -52,10 +53,17 @@ const nothing = (over: Partial<HomeInput> = {}): HomeInput => ({
   ...over,
 });
 
+/** The Moodle source of a connected student, synced an hour before NOW. */
+const MOODLE = sourceHealth(
+  'moodle',
+  { created_at: '2026-11-01T08:00:00Z', status: 'active', last_success_at: '2026-12-02T09:00:00Z', last_error_code: null },
+  NOW,
+);
+
 /** A student with Moodle connected, two courses and a few items. */
 const connected = (over: Partial<HomeInput> = {}): HomeInput =>
   nothing({
-    moodle: { failed: false, source: { last_success_at: '2026-12-02T09:00:00Z', last_error_code: null, created_at: '2026-11-01T08:00:00Z' } },
+    moodle: { failed: false, source: MOODLE },
     courses: { failed: false, rows: COURSES },
     items: {
       failed: false,
@@ -152,7 +160,7 @@ describe('homeView: the tasks card', () => {
     if (view.mode !== 'ready') throw new Error('expected the full home');
     expect(view.tasks.items.map((i) => i.id)).toEqual(['late', 'soon', 'before', 'b1']);
     expect(view.tasks.courses).toEqual(COURSES);
-    expect(view.tasks.source).toEqual({ lastSuccessAt: '2026-12-02T09:00:00Z', lastErrorCode: null });
+    expect(view.tasks.source).toEqual({ lastSuccessAt: '2026-12-02T09:00:00Z', stale: false, accessLost: false });
     expect(view.tasks.connectedAt).toBe('2026-11-01T08:00:00Z');
     expect(view.tasks.loadFailed).toBe(false);
   });
