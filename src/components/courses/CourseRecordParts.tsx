@@ -6,30 +6,22 @@ import { setAssignmentStatus } from '@/app/(app)/actions';
 import { setCourseMoodleUrl } from '@/app/(app)/courses/actions';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/Toaster';
+import { markDoneWithUndo } from './mark-next-done';
 
 /** "סמן את הבאה כהושלמה": marks the course's next open item done, with "בטל". */
 export function MarkNextDone({ item }: { item: { id: string; title: string; status: string } | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   if (!item) return null;
-  const previous = item.status === 'in_progress' ? 'in_progress' : 'not_started';
   const run = () =>
-    start(async () => {
-      const r = await setAssignmentStatus(item.id, 'done');
-      if (!r.ok) {
-        toast.error('לא הצלחנו לשמור. נסה שוב.');
-        return;
-      }
-      router.refresh();
-      toast(`"${item.title}" סומנה כהושלמה`, {
-        action: {
-          label: 'בטל',
-          onClick: () => {
-            void setAssignmentStatus(item.id, previous).then(() => router.refresh());
-          },
-        },
-      });
-    });
+    start(() =>
+      markDoneWithUndo(item, {
+        save: setAssignmentStatus,
+        refresh: () => router.refresh(),
+        failed: () => toast.error('לא הצלחנו לשמור. נסה שוב.'),
+        done: (undo) => toast(`"${item.title}" סומנה כהושלמה`, { action: { label: 'בטל', onClick: undo } }),
+      }),
+    );
   return (
     <Button variant="secondary" onClick={run} disabled={pending} className="px-4">
       סמן את הבאה כהושלמה

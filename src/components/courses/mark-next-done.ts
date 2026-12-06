@@ -1,0 +1,26 @@
+import { statusBeforeDone, type TaskStatus } from '@/domain/item-status';
+
+/** What "סמן את הבאה כהושלמה" needs from its screen. */
+export type MarkDoneDeps = {
+  save: (id: string, status: TaskStatus) => Promise<{ ok: boolean }>;
+  /** Reloads the course's record from the server. */
+  refresh: () => void;
+  /** Tells the student the save failed. */
+  failed: () => void;
+  /** Tells the student it was marked done, with "בטל". */
+  done: (undo: () => void) => void;
+};
+
+/** Marks an item done, and offers to put it back where it was. */
+export async function markDoneWithUndo(item: { id: string; status: string }, deps: MarkDoneDeps): Promise<void> {
+  const previous = statusBeforeDone(item.status);
+  const r = await deps.save(item.id, 'done');
+  if (!r.ok) {
+    deps.failed();
+    return;
+  }
+  deps.refresh();
+  deps.done(() => {
+    void deps.save(item.id, previous).then(() => deps.refresh());
+  });
+}

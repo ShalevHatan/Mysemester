@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useId, useOptimistic, useRef, useState, useTransition, type DragEvent } from 'react';
-import { markSeen, setAssignmentStatus } from '@/app/(app)/actions';
-import { createStatusQueue, type TaskStatus } from '@/components/home/status-queue';
+import { useId, useState, type DragEvent } from 'react';
 import { itemMoodleUrl, type TaskCourse } from '@/components/home/TaskRow';
+import { useItemStatus } from '@/components/home/use-item-status';
 import { Tag } from '@/components/ui/Tag';
 import { toast } from '@/components/ui/Toaster';
 import { isOverdue, type HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
-import { itemFlags, needsSeen } from '@/domain/item-flags';
+import { itemFlags } from '@/domain/item-flags';
+import type { TaskStatus } from '@/domain/item-status';
 
 const COLUMNS: { status: TaskStatus; title: string }[] = [
   { status: 'not_started', title: 'לא התחלתי' },
@@ -16,10 +16,7 @@ const COLUMNS: { status: TaskStatus; title: string }[] = [
   { status: 'done', title: 'סומנה כהושלמה' },
 ];
 const LABEL: Record<TaskStatus, string> = { not_started: 'לא התחלתי', in_progress: 'בעבודה', done: 'סומנה כהושלמה' };
-const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
 
-type Change = { id: string; status: TaskStatus };
-const apply = (items: HomeItem[], c: Change) => items.map((i) => (i.id === c.id ? { ...i, status: c.status } : i));
 const columnOf = (i: HomeItem): TaskStatus => (i.status === 'done' || i.status === 'not_relevant' ? 'done' : i.status === 'in_progress' ? 'in_progress' : 'not_started');
 
 /**
@@ -38,30 +35,17 @@ export function AssignmentsBoard({
   connectedAt: string | null;
   now: number;
 }) {
-  const [optimistic, addChange] = useOptimistic(items, apply);
-  const [, startTransition] = useTransition();
+  const { items: optimistic, change: save } = useItemStatus(items, connectedAt, 'board-save-failed');
   const [course, setCourse] = useState('');
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<TaskStatus | null>(null);
-  const queue = useRef<ReturnType<typeof createStatusQueue>>(null);
   const filterId = useId();
   const byId = new Map(courses.map((c) => [c.id, c]));
-
-  useEffect(() => {
-    const ids = items.filter((i) => needsSeen(itemFlags(i, connectedAt))).map((i) => i.id);
-    if (ids.length === 0) return;
-    const t = setTimeout(() => void markSeen(ids), 1500);
-    return () => clearTimeout(t);
-  }, [items, connectedAt]);
 
   const change = (item: HomeItem, status: TaskStatus) => {
     const previous = columnOf(item);
     if (previous === status) return;
-    startTransition(async () => {
-      addChange({ id: item.id, status });
-      const ok = await (queue.current ??= createStatusQueue(setAssignmentStatus)).set(item.id, status);
-      if (!ok) toast.error(SAVE_FAILED, { id: 'board-save-failed' });
-    });
+    save(item.id, status);
     toast(`"${item.title}": ${LABEL[status]}`, {
       id: `board-${item.id}`,
       action: { label: 'בטל', onClick: () => change({ ...item, status }, previous) },
