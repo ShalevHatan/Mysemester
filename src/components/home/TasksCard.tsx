@@ -1,20 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from 'react';
-import { markSeen, setAssignmentStatus } from '@/app/(app)/actions';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { toast } from '@/components/ui/Toaster';
 import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
-import { itemFlags, needsSeen } from '@/domain/item-flags';
+import { itemFlags } from '@/domain/item-flags';
+import { statusBeforeDone, type TaskStatus } from '@/domain/item-status';
 import { isStale } from '@/lib/sync/freshness';
 import { ManualItemDialog, type ManualItemValue } from './ManualItemDialog';
 import { TASKS_ANCHOR } from './PageHeader';
 import { PreConnectionList } from './PreConnectionList';
-import { createStatusQueue, type TaskStatus } from './status-queue';
 import { itemMoodleUrl, TaskRow, type TaskCourse } from './TaskRow';
+import { useItemStatus } from './use-item-status';
 
 export type { TaskCourse } from './TaskRow';
 
@@ -33,15 +33,10 @@ export type TasksCardProps = {
 };
 
 const TITLE = 'מה על הפרק';
-const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
 /** --dur-ui: the row fades out, then moves to "הושלמו". */
 const LEAVE_MS = 200;
 const OPEN_BOXES = '[data-open-tasks] [role="checkbox"]';
 const DONE_BOXES = '[data-done-list] [role="checkbox"]';
-
-type Change = { id: string; status: TaskStatus };
-const applyChange = (items: HomeItem[], { id, status }: Change) =>
-  items.map((i) => (i.id === id ? { ...i, status } : i));
 
 const connectLink = (
   <Link href="/settings/sources" className="font-medium text-accent underline underline-offset-4">
@@ -55,29 +50,17 @@ const connectLink = (
  * click wins, and a failed save reverts and says so.
  */
 export function TasksCard({ items, courses, source, connectedAt = null, loadFailed, now }: TasksCardProps) {
-  const [optimistic, addChange] = useOptimistic(items, applyChange);
+  // Pending while any save runs: the card says so in data-pending (and tests wait on it).
+  const { items: optimistic, saving, change, saveNow } = useItemStatus(items, connectedAt, 'status-save-failed');
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
   const [showDone, setShowDone] = useState(false);
   const [editing, setEditing] = useState<ManualItemValue | null>(null);
-  // Pending while any save runs: the card says so in data-pending (and tests wait on it).
-  const [saving, startTransition] = useTransition();
-  const queue = useRef<ReturnType<typeof createStatusQueue>>(null);
   // Checks still fading out (not sent yet), with the item they will mark done.
   const fading = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; item: HomeItem }>());
   const focusAfter = useRef<{ scope: string; index: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const doneButtonRef = useRef<HTMLButtonElement>(null);
   const doneListId = useId();
-
-  const getQueue = () => (queue.current ??= createStatusQueue(setAssignmentStatus));
-
-  // Items shown with "חדש" or "המועד השתנה" are marked seen once they had a moment on screen.
-  useEffect(() => {
-    const ids = items.filter((i) => needsSeen(itemFlags(i, connectedAt))).map((i) => i.id);
-    if (ids.length === 0) return;
-    const timer = setTimeout(() => void markSeen(ids), 1500);
-    return () => clearTimeout(timer);
-  }, [items, connectedAt]);
 
   useEffect(() => {
     const pending = fading.current;
@@ -86,7 +69,7 @@ export function TasksCard({ items, courses, source, connectedAt = null, loadFail
     const flush = () => {
       for (const [id, { timer }] of pending) {
         clearTimeout(timer);
-        void getQueue().set(id, 'done');
+        void saveNow(id, 'done');
       }
       pending.clear();
     };
@@ -95,7 +78,7 @@ export function TasksCard({ items, courses, source, connectedAt = null, loadFail
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, []);
+  }, [saveNow]);
 
   // A toggled row that had focus moves to another list: focus the box that took its place
   // (or "הושלמו (N)", or the card title), never <body>.
@@ -119,16 +102,8 @@ export function TasksCard({ items, courses, source, connectedAt = null, loadFail
     focusAfter.current = { scope, index: Math.max(index, 0) };
   };
 
-  const change = (id: string, status: TaskStatus) => {
-    startTransition(async () => {
-      addChange({ id, status });
-      const ok = await getQueue().set(id, status);
-      if (!ok) toast.error(SAVE_FAILED, { id: 'status-save-failed' });
-    });
-  };
-
   const markDone = (item: HomeItem) => {
-    const previous: TaskStatus = item.status === 'in_progress' ? 'in_progress' : 'not_started';
+    const previous: TaskStatus = statusBeforeDone(item.status);
     keepFocus(item.id);
     change(item.id, 'done');
     toast('סומנה כהושלמה', {

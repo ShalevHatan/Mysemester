@@ -1,4 +1,6 @@
-export type TaskStatus = 'not_started' | 'in_progress' | 'done';
+import type { TaskStatus } from '@/domain/item-status';
+
+export type { TaskStatus };
 export type SaveStatus = (id: string, status: TaskStatus) => Promise<{ ok: boolean }>;
 
 type Entry = { latest: TaskStatus; sent?: TaskStatus; running: Promise<boolean> };
