@@ -15,6 +15,8 @@ export type SourceView = {
   label: SourceHealth['label'];
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
+  /** The link stopped working and only a new one fixes it, so the replace form starts open. */
+  accessLost: boolean;
   /** Decided on the server: the last attempt failed, or the last success is older than twice the kind's cadence (6h Moodle, 12h Yedion). */
   stale: boolean;
   /** The latest successful sync read an export with no items (sync_runs.counts.seen = 0). */
@@ -22,9 +24,6 @@ export type SourceView = {
   /** Yedion only: what the source holds now. */
   totals?: { sessions: number; exams: number };
 };
-
-// These errors are fixed only by pasting a new link, so the replace form starts open.
-const NEEDS_NEW_LINK = new Set(['auth_or_moved', 'bad_content_type', 'invalid_url', 'decrypt', 'no_secret']);
 
 const COPY = {
   moodle: {
@@ -74,7 +73,7 @@ export function SourceCard({ kind, source }: { kind: SourceKindView; source: Sou
         <RefreshButton focusId={copy.headingId} />
         <DisconnectButton sourceId={source.id} kind={kind} />
       </div>
-      <details open={lastErrorCode !== null && NEEDS_NEW_LINK.has(lastErrorCode)} className="border-t border-neutral-300 pt-3">
+      <details open={source.accessLost} className="border-t border-neutral-300 pt-3">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium">החלפת הקישור</summary>
         <div className="pt-2">
           <ConnectForm kind={kind} />

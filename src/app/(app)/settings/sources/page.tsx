@@ -77,6 +77,7 @@ async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promis
     label: source.label,
     lastSuccessAt: source.lastSuccessAt,
     lastErrorCode: source.lastErrorCode,
+    accessLost: source.accessLost,
     // Nothing synced yet means nothing to be stale: the status line already says so.
     stale: source.synced && source.stale,
     emptyExport: source.emptyExport,
