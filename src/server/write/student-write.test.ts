@@ -19,7 +19,7 @@ vi.mock('@/server/auth/require-user', () => ({ requireUser }));
 vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient }));
 vi.mock('@/server/log', () => ({ logEvent }));
 
-const { failure, refuse, studentWrite } = await import('./student-write');
+const { failure, refuse, saved, studentWrite } = await import('./student-write');
 
 beforeEach(() => {
   steps.length = 0;
@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 /** A write whose every step is recorded. */
-const spec = (over: { input?: () => unknown; write?: () => Promise<string | null> } = {}) => ({
+const spec = (over: { input?: () => unknown; write?: () => Promise<unknown> } = {}) => ({
   event: 'test.write',
   input: () => {
     steps.push('input');
@@ -37,7 +37,7 @@ const spec = (over: { input?: () => unknown; write?: () => Promise<string | null
   },
   write: vi.fn(async () => {
     steps.push('write');
-    return over.write ? over.write() : null;
+    return (over.write ? over.write() : null) as Promise<string | null>;
   }),
   refresh: vi.fn(() => {
     steps.push('refresh');
@@ -107,6 +107,29 @@ describe('studentWrite: a failed write', () => {
   it('saves without a refresh when the write names none', async () => {
     const { event, input, write } = spec();
     expect(await studentWrite({ event, input, write })).toEqual({ ok: true });
+  });
+});
+
+describe('studentWrite: a write that decides for itself', () => {
+  it('answers with a refusal the write makes after reading the database, without logging or refreshing', async () => {
+    const conflicts = [{ title: 'הרצאה' }];
+    const s = spec({ write: async () => refuse({ conflicts }) });
+    expect(await studentWrite(s)).toEqual({ ok: false, conflicts });
+    expect(logEvent).not.toHaveBeenCalled();
+    expect(s.refresh).not.toHaveBeenCalled();
+  });
+
+  it('logs a refusal by the write that names a code', async () => {
+    const s = spec({ write: async () => refuse({ failed: true }, 'block.create:load') });
+    expect(await studentWrite(s)).toEqual({ ok: false, failed: true });
+    expect(logEvent).toHaveBeenCalledWith('test.write', { userId: USER, status: 'error', code: 'block.create:load' });
+  });
+
+  it('answers with what a saved write hands back, and refreshes', async () => {
+    const s = spec({ write: async () => saved({ id: 'rule-1' }) });
+    expect(await studentWrite(s)).toEqual({ ok: true, id: 'rule-1' });
+    expect(s.refresh).toHaveBeenCalled();
+    expect(logEvent).not.toHaveBeenCalled();
   });
 });
 
