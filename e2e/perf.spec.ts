@@ -14,7 +14,8 @@ const ROUTES: { path: string; ready: (page: Page) => Promise<void> }[] = [
     // Every page streams its data in place of a "טוען…" line (its <Suspense> fallback).
     ready: async (page: Page) => {
       await page.locator('main').waitFor();
-      await expect(page.getByText('טוען…')).toHaveCount(0);
+      // Only what is visible: screens opened earlier stay in the document, hidden.
+      await expect(page.getByText('טוען…').filter({ visible: true })).toHaveCount(0);
     },
   })),
 ];
@@ -101,22 +102,43 @@ test('page loads on a throttled mobile connection, three semesters of data', asy
       expect(t.lcp, `LCP of ${route.path}`).toBeLessThan(4000);
     }
 
-    // Moving between screens from the menu, as a student does all day: the cache is warm (still
-    // slow 4G and 4x CPU), and the time runs from the click until the next screen has its data.
+    // Moving between screens from the menu, as a student does all day: still slow 4G and 4x CPU,
+    // with the browser cache as it is after the first day of use (every screen's scripts are in
+    // it), and the time runs from the click until the next screen has its data.
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+    for (const route of ROUTES) {
+      await page.goto(route.path, { waitUntil: 'load' });
+      await route.ready(page);
+    }
     await page.goto('/', { waitUntil: 'load' });
     await ROUTES[0].ready(page);
     const nav = page.getByRole('navigation', { name: 'ראשי' });
-    for (const [label, path] of [['יומן', '/calendar'], ['קורסים', '/courses'], ['מטלות', '/assignments'], ['השבוע שלי', '/']] as const) {
-      const route = ROUTES.find((r) => r.path === path)!;
-      // At 390px the menu is behind its toggle; opening it is not part of the measured time.
-      if (!(await nav.isVisible())) await page.getByRole('button', { name: 'תפריט' }).click();
-      const link = nav.getByRole('link', { name: label, exact: true });
-      const started = Date.now();
-      await link.click();
-      await page.waitForURL(path);
-      await route.ready(page);
-      console.log(`PERF menu -> ${path} (warm cache, slow 4G + 4x CPU): ${Date.now() - started} ms`);
+    const MENU = [['יומן', '/calendar'], ['קורסים', '/courses'], ['מטלות', '/assignments'], ['השבוע שלי', '/']] as const;
+    // Twice around: the first visit to each screen in this document, then a return to it.
+    for (const round of ['first visit', 'return']) {
+      for (const [label, path] of MENU) {
+        const route = ROUTES.find((r) => r.path === path)!;
+        // At 390px the menu is behind its toggle; opening it is not part of the measured time.
+        if (!(await nav.isVisible())) await page.getByRole('button', { name: 'תפריט' }).click();
+        const link = nav.getByRole('link', { name: label, exact: true });
+        const started = Date.now();
+        await link.click();
+        // Checked on every frame, inside the page: Playwright's own retrying assertions wait
+        // 100, 250, 500 ms between tries, which is as long as the thing being measured. It
+        // survives a page load too, so it times a full reload and a change inside the document alike.
+        await page.waitForFunction(
+          (target) =>
+            location.pathname === target &&
+            document.querySelector('main') !== null &&
+            ![...document.querySelectorAll('[role="status"]')].some((el) => el.textContent?.trim() === 'טוען…' && el.getClientRects().length > 0),
+          path,
+          { polling: 'raf' },
+        );
+        const elapsed = Date.now() - started;
+        // And then the ordinary check, outside the measured time, that the screen really is there.
+        await route.ready(page);
+        console.log(`PERF menu -> ${path}, ${round} (slow 4G + 4x CPU): ${elapsed} ms`);
+      }
     }
   } finally {
     await deleteTestUser(user.id);
