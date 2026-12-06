@@ -7,36 +7,52 @@ type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
 /**
  * What every student write answers: saved, or not. `F` is what a screen gets with a failure
- * (a message, or errors per field); nothing by default.
+ * (a message, or errors per field) and `S` what it gets with a success (an id, say); nothing
+ * by default.
  */
-export type WriteResult<F extends object = object> = { ok: true } | ({ ok: false } & F);
+export type WriteResult<F extends object = object, S extends object = object> = ({ ok: true } & S) | ({ ok: false } & F);
 
 /** What a write works with: the student's own client (RLS) and their id. */
 export type WriteContext = { supabase: Client; userId: string };
 
-/** The answer to an input that was refused. Made with refuse(). */
+/** The answer to a write that was refused. Made with refuse(). */
 class Refusal<F extends object> {
   constructor(
     readonly answer: F,
     readonly code: string | undefined,
   ) {}
 }
+export type { Refusal };
 
 /**
- * Refuses what the browser sent: nothing is written. `answer` is what the screen gets with the
- * failure; a `code` puts the refusal in the log (most refusals are not logged).
+ * Refuses the write: what the browser sent is not valid, or (from inside `write`) what was read
+ * says it should not be saved, like a slot that is taken. `answer` is what the screen gets with
+ * the failure; a `code` puts the refusal in the log (most refusals are not logged).
  */
 export function refuse<F extends object = object>(answer?: F, code?: string): Refusal<F> {
   return new Refusal((answer ?? {}) as F, code);
 }
 
-type Spec<I, F extends object> = {
+/** A write that saved and hands something back to the screen. Made with saved(). */
+class Saved<S extends object> {
+  constructor(readonly extra: S) {}
+}
+
+/** From inside `write`: it saved, and the screen gets `extra` with the success (an id, say). */
+export function saved<S extends object>(extra: S): Saved<S> {
+  return new Saved(extra);
+}
+
+type Spec<I, F extends object, S extends object> = {
   /** The name of this write in the log, e.g. `home.status`. */
   event: string;
   /** Checks what the browser sent: the checked input, or refuse(). Runs only for a signed-in user. */
   input: () => I | Refusal<NoInfer<F>>;
-  /** Writes. Answers null when it saved, or the failure's code for the log (see failure()). */
-  write: (ctx: WriteContext, input: I) => Promise<string | null>;
+  /**
+   * Writes. Answers null when it saved (or saved() to hand something back), the failure's code
+   * for the log (see failure()), or refuse() when what it read says not to save.
+   */
+  write: (ctx: WriteContext, input: I) => Promise<string | null | Refusal<NoInfer<F>> | Saved<S>>;
   /** The pages to refresh (revalidatePath). Runs only after the write saved. */
   refresh?: (input: I) => void;
   /** What the screen gets when the write fails. */
@@ -48,24 +64,26 @@ type Spec<I, F extends object> = {
  * in is sent to /login before anything they sent is read), then the input, then the write
  * through their own client, then the log line for a failure or the refresh for a success.
  */
-export async function studentWrite<I, F extends object = object>(spec: Spec<I, F>): Promise<WriteResult<F>> {
+export async function studentWrite<I, F extends object = object, S extends object = object>(spec: Spec<I, F, S>): Promise<WriteResult<F, S>> {
   const claims = await requireUser();
   const fail = (code: string) => logEvent(spec.event, { userId: claims.sub, status: 'error', code });
+  const refused = (refusal: Refusal<F>): WriteResult<F, S> => {
+    if (refusal.code) fail(refusal.code);
+    return { ok: false, ...refusal.answer };
+  };
 
   const input = spec.input();
-  if (input instanceof Refusal) {
-    if (input.code) fail(input.code);
-    return { ok: false, ...input.answer };
-  }
+  if (input instanceof Refusal) return refused(input);
 
   const supabase = await createSupabaseServerClient();
-  const code = await spec.write({ supabase, userId: claims.sub }, input);
-  if (code !== null) {
-    fail(code);
+  const outcome = await spec.write({ supabase, userId: claims.sub }, input);
+  if (outcome instanceof Refusal) return refused(outcome);
+  if (typeof outcome === 'string') {
+    fail(outcome);
     return { ok: false, ...(spec.failed as F) };
   }
   spec.refresh?.(input);
-  return { ok: true };
+  return outcome instanceof Saved ? { ok: true, ...outcome.extra } : ({ ok: true } as WriteResult<F, S>);
 }
 
 type DbAnswer = { error: { code?: string } | null; data?: unknown };
