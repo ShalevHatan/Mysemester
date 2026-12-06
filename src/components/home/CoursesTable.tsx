@@ -11,6 +11,8 @@ import { Tag, type TagTone } from '@/components/ui/Tag';
 import { CUBE_CARD_MAX_LG, CUBE_CELL, cubeColor } from '@/components/ui/row-cube';
 import { toast } from '@/components/ui/Toaster';
 import type { CourseState } from '@/domain/course-state';
+import type { CourseSummary } from '@/domain/course-summary';
+import { formatDue } from '@/domain/format-due';
 import { MAX_TOPIC } from '@/domain/manual-item';
 import {
   NO_FILTER,
@@ -23,19 +25,7 @@ import {
   type CoursesFilter,
 } from './courses-filter';
 
-export type CourseRow = {
-  id: string;
-  name: string;
-  code: string | null;
-  color: string;
-  state: CourseState;
-  next: { title: string; due: string; overdue: boolean } | null;
-  /** The practice done in the course, newest first. */
-  sheets: { id: string; label: string; topic?: string | null; doneAt: string }[];
-  examThisMonth: boolean;
-};
-
-type Sheet = CourseRow['sheets'][number];
+type Sheet = CourseSummary['practice'][number];
 
 const STATE_TONE: Record<CourseState, TagTone> = {
   'דורש תשומת לב': 'danger',
@@ -51,13 +41,13 @@ const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3';
  * "דף תרגול אחרון שנעשה": the name and topic of the last practice done in the course. Pressing it opens
  * the course's practice log, with a short form that records one more.
  */
-function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: Sheet) => void }) {
+function PracticePopover({ row, onDelete }: { row: CourseSummary; onDelete: (sheet: Sheet) => void }) {
   const [label, setLabel] = useState('');
   const [topic, setTopic] = useState('');
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-  const last = row.sheets[0];
+  const last = row.practice[0];
 
   const onAdd = (event: FormEvent) => {
     event.preventDefault();
@@ -112,9 +102,9 @@ function PracticePopover({ row, onDelete }: { row: CourseRow; onDelete: (sheet: 
         <h3 className="text-base font-semibold">
           מעקב תרגולים שנעשו · <bdi>{row.name}</bdi>
         </h3>
-        {row.sheets.length > 0 ? (
+        {row.practice.length > 0 ? (
           <ul aria-label="תרגולים שנעשו" className="flex flex-col">
-            {row.sheets.map((sheet) => (
+            {row.practice.map((sheet) => (
               <li key={sheet.id} className="flex items-center gap-1">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <bdi>{sheet.label}</bdi>
@@ -210,7 +200,7 @@ function useUndoableSheetDelete() {
 }
 
 /** "כל הקורסים": course-state chips, an exam-this-month toggle, and one row per course. */
-export function CoursesTable({ rows }: { rows: CourseRow[] }) {
+export function CoursesTable({ rows }: { rows: CourseSummary[] }) {
   // The URL is the source of truth: a client navigation to `/?filter=…#courses` re-filters the table.
   const params = useSearchParams();
   const query = params.toString();
@@ -306,7 +296,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                       <bdi className="block font-medium">{row.next.title}</bdi>
                       <span className={`text-sm tabular-nums ${row.next.overdue ? 'font-semibold text-danger' : 'text-text-muted'}`}>
                         {row.next.overdue ? 'באיחור · ' : ''}
-                        {row.next.due}
+                        {formatDue(row.next.dueAt, row.next.dueHasTime)}
                       </span>
                     </div>
                   ) : (
@@ -318,7 +308,7 @@ export function CoursesTable({ rows }: { rows: CourseRow[] }) {
                     דף תרגול אחרון שנעשה
                   </span>
                   <PracticePopover
-                    row={hidden.size ? { ...row, sheets: row.sheets.filter((s) => !hidden.has(s.id)) } : row}
+                    row={hidden.size ? { ...row, practice: row.practice.filter((s) => !hidden.has(s.id)) } : row}
                     onDelete={remove}
                   />
                 </td>

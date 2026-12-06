@@ -1,16 +1,9 @@
 import type { ReactNode } from 'react';
-import { jerusalemDay } from '@/domain/jerusalem-day';
 
-export type TermLike = { label: string; starts_on: string; ends_on: string };
+export { currentTermLabel, type TermLike } from '@/domain/term';
 
 /** The tasks card on the home page (page.tsx); its groups are `#tasks-<group>`. */
 export const TASKS_ANCHOR = 'tasks';
-
-/** The label of the term that contains today (in Jerusalem), or null between terms. */
-export function currentTermLabel(terms: TermLike[], now: number): string | null {
-  const today = jerusalemDay(new Date(now));
-  return terms.find((t) => t.starts_on <= today && today <= t.ends_on)?.label ?? null;
-}
 
 /**
  * The semester and "השבוע שלי", with the planning link and the page's action on the inline end.

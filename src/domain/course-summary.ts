@@ -23,6 +23,8 @@ export type CourseSummary = {
   /** How many practice sheets were done, and the last one. */
   practiceCount: number;
   lastPractice: { label: string; topic: string | null; doneAt: string } | null;
+  /** The practice log: everything done in the course, newest first. */
+  practice: { id: string; label: string; topic: string | null; doneAt: string }[];
   /** The next exam from today on, with whole Jerusalem days until it (0 = today). */
   exam: { id: string; label: string; startsAt: string; location: string | null; days: number } | null;
   examThisMonth: boolean;
@@ -42,6 +44,9 @@ export function daysUntilText(days: number): string {
   if (days === 1) return 'מחר';
   return `בעוד ${days} ימים`;
 }
+
+/** Within this many days an exam counts as "מבחן בחודש הקרוב". */
+export const EXAM_MONTH_DAYS = 30;
 
 /** One row per course: state, next due item, open items, the practice done, and the next exam. */
 export function courseSummaries(input: SummaryInput, now: number): CourseSummary[] {
@@ -66,10 +71,11 @@ export function courseSummaries(input: SummaryInput, now: number): CourseSummary
       openCount: open.length,
       practiceCount: log.length,
       lastPractice: log[0] ? { label: log[0].label, topic: log[0].topic ?? null, doneAt: log[0].done_at } : null,
+      practice: log.map((s) => ({ id: s.id, label: s.label, topic: s.topic ?? null, doneAt: s.done_at })),
       exam: upcoming
         ? { id: upcoming.id, label: examLabel(upcoming), startsAt: upcoming.starts_at, location: upcoming.location, days: examDays! }
         : null,
-      examThisMonth: examDays !== null && examDays <= 30,
+      examThisMonth: examDays !== null && examDays <= EXAM_MONTH_DAYS,
     };
   });
 }
