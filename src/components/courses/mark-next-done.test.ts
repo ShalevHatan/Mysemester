@@ -47,6 +47,12 @@ describe('markDoneWithUndo: "סמן את הבאה כהושלמה"', () => {
     expect(s.seen).toEqual(['save:done', 'failed']);
   });
 
+  it('says so when the save never reached the server, and offers no "בטל"', async () => {
+    const s = screen([new Error('network')]);
+    await markDoneWithUndo({ id: 'i1', status: 'not_started' }, s.deps);
+    expect(s.seen).toEqual(['save:done', 'failed']);
+  });
+
   it.each([
     ['in_progress', 'in_progress'],
     ['not_started', 'not_started'],

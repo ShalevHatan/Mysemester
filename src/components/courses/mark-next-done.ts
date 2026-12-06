@@ -14,7 +14,8 @@ export type MarkDoneDeps = {
 /** Marks an item done, and offers to put it back where it was. */
 export async function markDoneWithUndo(item: { id: string; status: string }, deps: MarkDoneDeps): Promise<void> {
   const previous = statusBeforeDone(item.status);
-  const r = await deps.save(item.id, 'done');
+  // A save that never reached the server (no network) failed like one the server refused.
+  const r = await deps.save(item.id, 'done').catch(() => ({ ok: false }));
   if (!r.ok) {
     deps.failed();
     return;
