@@ -54,8 +54,8 @@ function PracticePopover({ row, onDelete }: { row: CourseSummary; onDelete: (she
     const clean = label.trim();
     if (!clean) return;
     startTransition(async () => {
-      const { error } = await addSheet(row.id, clean, requestId, topic);
-      if (error) {
+      const { ok } = await addSheet(row.id, clean, requestId, topic);
+      if (!ok) {
         toast.error(SAVE_FAILED, { id: 'sheet-save-failed' });
         return;
       }
@@ -157,8 +157,8 @@ function useUndoableSheetDelete() {
 
   const commit = (id: string) => {
     if (!waiting.current.delete(id)) return;
-    void deleteSheet(id).then(({ error }) => {
-      if (!error || !mounted.current) return;
+    void deleteSheet(id).then(({ ok }) => {
+      if (ok || !mounted.current) return;
       setHiddenFor(id, false);
       toast.error(DELETE_FAILED, { id: 'sheet-delete-failed' });
     });

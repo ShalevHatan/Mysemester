@@ -5,10 +5,10 @@ type Status = 'not_started' | 'in_progress' | 'done';
 
 /** A save that waits for `release()` so the test controls when a request "returns". */
 function deferredSave() {
-  const calls: { id: string; status: Status; resolve: (r: { error: boolean }) => void }[] = [];
+  const calls: { id: string; status: Status; resolve: (r: { ok: boolean }) => void }[] = [];
   const save = vi.fn(
     (id: string, status: Status) =>
-      new Promise<{ error: boolean }>((resolve) => {
+      new Promise<{ ok: boolean }>((resolve) => {
         calls.push({ id, status, resolve });
       }),
   );
@@ -23,7 +23,7 @@ describe('createStatusQueue', () => {
     const queue = createStatusQueue(save);
     const done = queue.set('a', 'done');
     expect(save).toHaveBeenCalledWith('a', 'done');
-    calls[0].resolve({ error: false });
+    calls[0].resolve({ ok: true });
     expect(await done).toBe(true);
   });
 
@@ -34,11 +34,11 @@ describe('createStatusQueue', () => {
     const second = queue.set('a', 'not_started');
     const third = queue.set('a', 'in_progress');
     expect(save).toHaveBeenCalledTimes(1);
-    calls[0].resolve({ error: false });
+    calls[0].resolve({ ok: true });
     await tick();
     expect(save).toHaveBeenCalledTimes(2);
     expect(save).toHaveBeenLastCalledWith('a', 'in_progress');
-    calls[1].resolve({ error: false });
+    calls[1].resolve({ ok: true });
     expect(await Promise.all([first, second, third])).toEqual([true, true, true]);
   });
 
@@ -48,7 +48,7 @@ describe('createStatusQueue', () => {
     const p = queue.set('a', 'done');
     queue.set('a', 'not_started');
     queue.set('a', 'done');
-    calls[0].resolve({ error: false });
+    calls[0].resolve({ ok: true });
     await p;
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -59,14 +59,14 @@ describe('createStatusQueue', () => {
     queue.set('a', 'done');
     queue.set('b', 'in_progress');
     expect(save).toHaveBeenCalledTimes(2);
-    calls.forEach((c) => c.resolve({ error: false }));
+    calls.forEach((c) => c.resolve({ ok: true }));
   });
 
   it('reports failure when the last send fails', async () => {
     const { save, calls } = deferredSave();
     const queue = createStatusQueue(save);
     const p = queue.set('a', 'done');
-    calls[0].resolve({ error: true });
+    calls[0].resolve({ ok: false });
     expect(await p).toBe(false);
   });
 
@@ -82,9 +82,9 @@ describe('createStatusQueue', () => {
     const queue = createStatusQueue(save);
     const p = queue.set('a', 'done');
     queue.set('a', 'in_progress');
-    calls[0].resolve({ error: true });
+    calls[0].resolve({ ok: false });
     await tick();
-    calls[1].resolve({ error: false });
+    calls[1].resolve({ ok: true });
     expect(await p).toBe(true);
   });
 
@@ -92,11 +92,11 @@ describe('createStatusQueue', () => {
     const { save, calls } = deferredSave();
     const queue = createStatusQueue(save);
     const p = queue.set('a', 'done');
-    calls[0].resolve({ error: false });
+    calls[0].resolve({ ok: true });
     await p;
     const q = queue.set('a', 'done');
     expect(save).toHaveBeenCalledTimes(2);
-    calls[1].resolve({ error: false });
+    calls[1].resolve({ ok: true });
     expect(await q).toBe(true);
   });
 });

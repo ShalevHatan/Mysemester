@@ -16,7 +16,7 @@ export function MarkNextDone({ item }: { item: { id: string; title: string; stat
   const run = () =>
     start(async () => {
       const r = await setAssignmentStatus(item.id, 'done');
-      if (r.error) {
+      if (!r.ok) {
         toast.error('לא הצלחנו לשמור. נסה שוב.');
         return;
       }
@@ -121,7 +121,7 @@ export function CourseLink({ courseId, url }: { courseId: string; url: string | 
  * "יעד אישי": an optional day to finish by, separate from the due date. A passed target on an
  * open item makes a reminder ("יעד אישי שעבר"). Saved when the field changes.
  */
-export function TargetField({ label, value, onSave }: { label: string; value: string | null; onSave: (day: string | null) => Promise<{ error: boolean }> }) {
+export function TargetField({ label, value, onSave }: { label: string; value: string | null; onSave: (day: string | null) => Promise<{ ok: boolean }> }) {
   const router = useRouter();
   const [day, setDay] = useState(value ?? '');
   const [pending, start] = useTransition();
@@ -130,7 +130,7 @@ export function TargetField({ label, value, onSave }: { label: string; value: st
     setDay(next);
     start(async () => {
       const r = await onSave(next || null);
-      if (r.error) {
+      if (!r.ok) {
         toast.error('לא הצלחנו לשמור את היעד. נסה שוב.');
         setDay(value ?? '');
         return;
