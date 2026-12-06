@@ -11,11 +11,11 @@ import { practiceText, termTotals } from '@/domain/reports';
 import { requireUser } from '@/server/auth/require-user';
 import { loadReports } from '@/server/reports/load';
 import { createSupabaseServerClient } from '@/server/supabase/server';
+import { isUuid } from '@/domain/uuid';
 
 export const metadata: Metadata = { title: 'דוחות' };
 
 type Search = Promise<{ [key: string]: string | string[] | undefined }>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function Report({ searchParams }: { searchParams: Search }) {
   await connection();
@@ -24,7 +24,7 @@ async function Report({ searchParams }: { searchParams: Search }) {
   const supabase = await createSupabaseServerClient();
   // The chosen semester: from the URL, else the newest one.
   const terms = await supabase.from('terms').select('id').order('starts_on', { ascending: false }).limit(1);
-  const term = typeof raw === 'string' && (raw === 'none' || UUID.test(raw)) ? raw : (terms.data?.[0]?.id ?? 'none');
+  const term = typeof raw === 'string' && (raw === 'none' || isUuid(raw)) ? raw : (terms.data?.[0]?.id ?? 'none');
   const data = await loadReports(supabase, { termId: term });
   if (!data) {
     return (

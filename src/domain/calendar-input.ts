@@ -1,6 +1,6 @@
 import { toMinutes } from './calendar';
+import { isUuid } from './uuid';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -33,7 +33,7 @@ type AllocationField = 'target' | 'day' | 'duration' | 'start' | 'kind' | 'note'
 export function parseAllocation(input: AllocationInput): Result<Allocation, AllocationField> {
   const errors: Partial<Record<AllocationField, string>> = {};
   const kind = TARGET_KINDS.find((k) => k === input.targetKind);
-  if (!kind || !UUID.test(input.targetId)) errors.target = 'בחר על מה לעבוד';
+  if (!kind || !isUuid(input.targetId)) errors.target = 'בחר על מה לעבוד';
   if (!validDate(input.day)) errors.day = 'בחר יום';
   const h = Number(input.hours || 0);
   const m = Number(input.minutes || 0);

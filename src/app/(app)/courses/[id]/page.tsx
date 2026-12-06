@@ -18,10 +18,10 @@ import { requireUser } from '@/server/auth/require-user';
 import { loadCourseSummaryInput } from '@/server/courses/load-courses';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import type { Metadata } from 'next';
+import { isUuid } from '@/domain/uuid';
 
 export const metadata: Metadata = { title: 'רשומת קורס' };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE_TONE: Record<CourseState, TagTone> = { 'דורש תשומת לב': 'danger', בקצב: 'neutral' };
 
 type Params = Promise<{ id: string }>;
@@ -35,7 +35,7 @@ async function Record({ params }: { params: Params }) {
   await connection();
   await requireUser();
   const { id } = await params;
-  if (!UUID.test(id)) notFound();
+  if (!isUuid(id)) notFound();
   const supabase = await createSupabaseServerClient();
   const [{ input, failed, now }, notes, activity] = await Promise.all([
     loadCourseSummaryInput(supabase, id),
