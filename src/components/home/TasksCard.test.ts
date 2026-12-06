@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { HomeItem } from '@/domain/assignment-status';
+import { sourceHealth } from '@/domain/source-health';
 
 vi.mock('@/app/(app)/actions', () => ({ setAssignmentStatus: vi.fn() }));
 
@@ -11,7 +12,10 @@ type Props = Parameters<typeof TasksCard>[0];
 // Tuesday 1.12.2026, 14:00 in Jerusalem.
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const course = { id: 'c1', name: 'פיזיקה', color: '#123456', moodle_url: null };
-const fresh = { lastSuccessAt: '2026-12-01T11:00:00Z', lastErrorCode: null };
+/** The Moodle source as the home hands it to the card. */
+const moodle = (lastSuccessAt: string | null, lastErrorCode: string | null = null) =>
+  sourceHealth('moodle', { created_at: '2026-11-01T08:00:00Z', status: 'active', last_success_at: lastSuccessAt, last_error_code: lastErrorCode }, NOW);
+const fresh = moodle('2026-12-01T11:00:00Z');
 
 const item = (over: Partial<HomeItem> = {}): HomeItem => ({
   id: 'i1',
@@ -184,13 +188,13 @@ describe('TasksCard', () => {
     });
 
     it('says it was never synced, and may be out of date', () => {
-      const html = render({ source: { lastSuccessAt: null, lastErrorCode: null } });
+      const html = render({ source: moodle(null) });
       expect(html).toContain('עדיין לא סונכרן');
       expect(html).toContain('המידע עשוי להיות מיושן');
     });
 
     it('warns that data may be out of date after a failed attempt', () => {
-      expect(render({ source: { ...fresh, lastErrorCode: 'network' } })).toContain('המידע עשוי להיות מיושן');
+      expect(render({ source: moodle('2026-12-01T11:00:00Z', 'network') })).toContain('המידע עשוי להיות מיושן');
     });
 
     it('keeps showing items to a disconnected student, with a link to reconnect', () => {

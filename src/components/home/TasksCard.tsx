@@ -9,7 +9,7 @@ import { homeGroups, type HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
 import { itemFlags } from '@/domain/item-flags';
 import { statusBeforeDone, type TaskStatus } from '@/domain/item-status';
-import { isStale } from '@/lib/sync/freshness';
+import type { SourceHealth } from '@/domain/source-health';
 import { ManualItemDialog, type ManualItemValue } from './ManualItemDialog';
 import { TASKS_ANCHOR } from './PageHeader';
 import { PreConnectionList } from './PreConnectionList';
@@ -23,7 +23,7 @@ export type TasksCardProps = {
   items: HomeItem[];
   courses: TaskCourse[];
   /** The Moodle source, or null when none is connected. */
-  source: { lastSuccessAt: string | null; lastErrorCode: string | null } | null;
+  source: Pick<SourceHealth, 'lastSuccessAt' | 'stale'> | null;
   /** When Moodle was connected: items synced later than the first sync can be "חדש". */
   connectedAt?: string | null;
   /** A query failed: say so instead of showing an empty card. */
@@ -206,7 +206,7 @@ export function TasksCard({ items, courses, source, connectedAt = null, loadFail
         {source ? (
           <p className="-mt-2 text-sm text-text-muted">
             {source.lastSuccessAt ? `עודכן לאחרונה: ${formatDue(source.lastSuccessAt)}` : 'עדיין לא סונכרן'}
-            {isStale(source.lastSuccessAt, source.lastErrorCode, now, 'moodle') ? (
+            {source.stale ? (
               <span className="font-medium text-foreground"> · המידע עשוי להיות מיושן</span>
             ) : null}
           </p>

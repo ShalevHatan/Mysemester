@@ -6,10 +6,9 @@ import { SourceCard, SOURCE_HEADING_ID, SOURCE_TITLE, type SourceView } from '@/
 import { SettingsNav } from '@/components/settings/SettingsNav';
 import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
 import { SourcesAnnouncement, SourcesAnnouncer } from '@/components/sources/SourcesAnnouncer';
-import { isEmptyExport } from '@/lib/sync/empty-export';
-import { isStale } from '@/lib/sync/freshness';
 import { MOODLE_EXPORT_PAGE, YEDION_PAGE } from '@/lib/sync/source-pages';
 import { requireUser } from '@/server/auth/require-user';
+import { loadSourceDetail } from '@/server/sources/health';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
 // Applies to the Server Actions used on this page: connect and refresh run a sync.
@@ -55,23 +54,8 @@ function Instructions() {
 
 /** The user's first source of `kind` as the card shows it, or null when none is connected. */
 async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promise<SourceView | null> {
-  const { data: source } = await supabase
-    .from('calendar_sources')
-    .select('id, url_host, status, last_success_at, last_error_code')
-    .eq('kind', kind)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const { source } = await loadSourceDetail(supabase, kind, Date.now());
   if (!source) return null;
-
-  const { data: lastSuccess } = await supabase
-    .from('sync_runs')
-    .select('counts')
-    .eq('source_id', source.id)
-    .eq('outcome', 'success')
-    .order('finished_at', { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
 
   let totals: SourceView['totals'];
   if (kind === 'yedion') {
@@ -89,13 +73,13 @@ async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promis
 
   return {
     id: source.id,
-    urlHost: source.url_host,
-    status: source.status,
-    lastSuccessAt: source.last_success_at,
-    lastErrorCode: source.last_error_code,
+    urlHost: source.urlHost,
+    label: source.label,
+    lastSuccessAt: source.lastSuccessAt,
+    lastErrorCode: source.lastErrorCode,
     // Nothing synced yet means nothing to be stale: the status line already says so.
-    stale: source.last_success_at !== null && isStale(source.last_success_at, source.last_error_code, Date.now(), kind),
-    emptyExport: isEmptyExport(lastSuccess?.counts),
+    stale: source.synced && source.stale,
+    emptyExport: source.emptyExport,
     totals,
   };
 }

@@ -3,6 +3,7 @@ import { weekDays } from './calendar';
 import { calendarWeek, studyTargets, type CalendarInput, type CalendarWeek, type StudyTarget } from './calendar-view';
 import { courseSummaries, type CourseSummary, type SummaryInput } from './course-summary';
 import { jerusalemDay, weekStart } from './jerusalem-day';
+import type { SourceHealth } from './source-health';
 import { currentTermLabel, type TermLike } from './term';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -23,16 +24,13 @@ export function homeExamsFrom(now: number): string {
   return new Date(now - DAY_MS).toISOString();
 }
 
-/** The student's first source of a kind, as the home reads it. */
-export type HomeSource = { last_success_at: string | null; last_error_code: string | null; created_at: string };
-
 /** Everything the home is made of. Each part that can fail to load on its own says so. */
 export type HomeInput = {
   /** A demo account (an anonymous sign-in). */
   isDemo: boolean;
   /** The first sign-in guide: not been through yet, seen or skipped, or unknown (the profile was not read). */
   welcome: 'pending' | 'seen' | 'unknown';
-  moodle: { failed: boolean; source: HomeSource | null };
+  moodle: { failed: boolean; source: SourceHealth | null };
   yedion: { failed: boolean; connected: boolean };
   courses: { failed: boolean; rows: SummaryInput['courses'] };
   /** Open items, and the ones done since `homeDoneSince`. */
@@ -65,7 +63,7 @@ export type HomeView =
         items: HomeItem[];
         courses: SummaryInput['courses'];
         /** The Moodle source, or null when none is connected. */
-        source: { lastSuccessAt: string | null; lastErrorCode: string | null } | null;
+        source: Pick<SourceHealth, 'lastSuccessAt' | 'stale' | 'accessLost'> | null;
         connectedAt: string | null;
         /** A query failed: say so instead of showing an empty card. */
         loadFailed: boolean;
@@ -110,8 +108,9 @@ export function homeView(input: HomeInput, now: number): HomeView {
     tasks: {
       items: input.items.rows,
       courses: input.courses.rows,
-      source: moodle ? { lastSuccessAt: moodle.last_success_at, lastErrorCode: moodle.last_error_code } : null,
-      connectedAt: moodle?.created_at ?? null,
+      // Only what the home shows goes to the browser.
+      source: moodle ? { lastSuccessAt: moodle.lastSuccessAt, stale: moodle.stale, accessLost: moodle.accessLost } : null,
+      connectedAt: moodle?.connectedAt ?? null,
       loadFailed: itemsFailed,
     },
     week: input.plan.failed ? null : calendarWeek(input.plan.input, weekDays(today), today),
