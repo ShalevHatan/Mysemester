@@ -59,6 +59,15 @@ describe('courseSummaries', () => {
     expect(a.exam).toMatchObject({ label: 'בוחן אמצע — מועד ב׳', days: 70 });
     expect(a.examThisMonth).toBe(false);
   });
+
+  it('lists all the practice done in the course, newest first', () => {
+    expect(b.practice).toEqual([
+      { id: 's2', label: 'דף 2', topic: 'נגזרות', doneAt: '2026-11-30T10:00:00Z' },
+      { id: 's3', label: 'דף 3', topic: null, doneAt: '2026-11-28T10:00:00Z' },
+      { id: 's1', label: 'דף 1', topic: 'גבולות', doneAt: '2026-11-25T10:00:00Z' },
+    ]);
+    expect(a.practice).toEqual([]);
+  });
 });
 
 describe('sortSummaries and searchSummaries', () => {
