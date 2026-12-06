@@ -21,6 +21,10 @@ export async function markDoneWithUndo(item: { id: string; status: string }, dep
   }
   deps.refresh();
   deps.done(() => {
-    void deps.save(item.id, previous).then(() => deps.refresh());
+    // "בטל" is a save like any other: one that did not go through is said, not dropped.
+    void deps.save(item.id, previous).then(
+      (undone) => (undone.ok ? deps.refresh() : deps.failed()),
+      () => deps.failed(),
+    );
   });
 }

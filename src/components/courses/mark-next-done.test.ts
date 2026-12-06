@@ -26,9 +26,9 @@ function screen(saves: ({ ok: boolean } | Error)[] = [{ ok: true }]) {
       },
     },
     /** Presses "בטל" and waits for it to finish. */
-    async pressUndo() {
+    async pressUndo(until: 'refresh' | 'failed' = 'refresh') {
       undo!();
-      await vi.waitFor(() => expect(seen.at(-1)).toBe('refresh'));
+      await vi.waitFor(() => expect(seen.at(-1)).toBe(until));
     },
   };
 }
@@ -56,5 +56,15 @@ describe('markDoneWithUndo: "סמן את הבאה כהושלמה"', () => {
     await s.pressUndo();
     expect(s.save).toHaveBeenLastCalledWith('i1', back);
     expect(s.seen).toEqual(['save:done', 'refresh', 'done', `save:${back}`, 'refresh']);
+  });
+
+  it.each([
+    ['was refused', { ok: false }],
+    ['never reached the server', new Error('network')],
+  ])('says so when the save of "בטל" %s', async (_why, answer) => {
+    const s = screen([{ ok: true }, answer]);
+    await markDoneWithUndo({ id: 'i1', status: 'in_progress' }, s.deps);
+    await s.pressUndo('failed');
+    expect(s.seen).toEqual(['save:done', 'refresh', 'done', 'save:in_progress', 'failed']);
   });
 });
