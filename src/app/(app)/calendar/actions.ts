@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { addDays, findOverlaps, fromMinutes, toMinutes, type LocalSlot } from '@/domain/calendar';
+import { fromMinutes, toMinutes, type LocalSlot } from '@/domain/calendar';
 import {
   parseAllocation,
   parseBlock,
@@ -9,23 +9,17 @@ import {
   type AllocationInput,
   type BlockInput,
 } from '@/domain/calendar-input';
-import { busyEvents, calendarWeek } from '@/domain/calendar-view';
-import { jerusalemDay } from '@/domain/jerusalem-day';
 import { isUuid } from '@/domain/uuid';
-import { loadCalendarInput } from '@/server/calendar/load-week';
+import { blockSlots, findConflicts, type Conflict, type Moving } from '@/server/calendar/placement';
 import { failure, refuse, saved, studentWrite, type Refusal, type WriteContext } from '@/server/write/student-write';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** One conflicting event, in words: what it is and when. */
-export type Conflict = { title: string; meta: string; date: string; start: string; end: string };
+export type { Conflict };
 
 /** Why a calendar write did not save: the form's errors, what is in the way, or a failure. */
 type CalendarFailure = { errors?: Record<string, string>; conflicts?: Conflict[]; failed?: boolean };
 export type CalendarResult = { ok: true; id?: string } | ({ ok: false } & CalendarFailure);
-
-/** Weekly series checked for overlaps (a semester and a bit). */
-const MAX_CHECKED_WEEKS = 26;
 
 const EVENT = 'calendar.write';
 /** What the screen gets when a write fails ("לא הצלחנו לשמור"). */
@@ -48,40 +42,11 @@ function coded(op: string, res: Parameters<typeof failure>[0], opts: Parameters<
 type Client = WriteContext['supabase'];
 
 /**
- * Busy events that overlap any of the slots (study time, blocks, sessions and exams). `skip`
- * leaves out the item being edited (an allocation id, or a block's own occurrences).
- */
-async function conflictsFor(
-  supabase: Client,
-  slots: LocalSlot[],
-  skip: { allocationId?: string; blockId?: string; occurrence?: { blockId: string; originalDate: string } } = {},
-): Promise<Conflict[] | null> {
-  if (slots.length === 0) return [];
-  const days = slots.map((s) => s.date).sort();
-  const from = days[0];
-  const to = days[days.length - 1];
-  const { input, failed } = await loadCalendarInput(supabase, from, to);
-  if (failed) return null;
-  const all = Array.from({ length: Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 }, (_, i) => addDays(from, i));
-  const events = busyEvents(calendarWeek(input, all, jerusalemDay(new Date()))).filter(
-    (e) =>
-      !(skip.allocationId && e.allocationId === skip.allocationId) &&
-      !(skip.blockId && e.blockId === skip.blockId) &&
-      !(skip.occurrence && e.blockId === skip.occurrence.blockId && e.originalDate === skip.occurrence.originalDate),
-  );
-  const out: Conflict[] = [];
-  for (const slot of slots) {
-    for (const e of findOverlaps(slot, events)) out.push({ title: e.title, meta: e.meta, date: e.date, start: e.start, end: e.end });
-  }
-  return out;
-}
-
-/**
  * The refusal for slots that overlap something in the calendar (the screen then asks whether to
  * save anyway), or for a calendar that could not be read; null when the slots are free.
  */
-async function taken(supabase: Client, op: string, slots: LocalSlot[], skip?: Parameters<typeof conflictsFor>[2]): Promise<Refusal<CalendarFailure> | null> {
-  const conflicts = await conflictsFor(supabase, slots, skip);
+async function taken(supabase: Client, op: string, slots: LocalSlot[], moving?: Moving): Promise<Refusal<CalendarFailure> | null> {
+  const conflicts = await findConflicts(supabase, slots, moving);
   if (conflicts === null) return rejected(op, 'load');
   return conflicts.length > 0 ? refuse({ conflicts }) : null;
 }
@@ -190,15 +155,6 @@ async function saveException(supabase: Client, blockId: string, originalDate: st
   return error;
 }
 
-function seriesSlots(b: { date: string; start: string; end: string; repeatsWeekly: boolean; repeatUntil: string | null }): LocalSlot[] {
-  const slots: LocalSlot[] = [];
-  for (let i = 0, d = b.date; i < (b.repeatsWeekly ? MAX_CHECKED_WEEKS : 1); i++, d = addDays(d, 7)) {
-    if (b.repeatUntil && d > b.repeatUntil) break;
-    slots.push({ date: d, start: b.start, end: b.end });
-  }
-  return slots;
-}
-
 /** One occurrence of a block: the block's id and the day the occurrence was first on. */
 const occurrence = (blockId: string, originalDate: string) =>
   isUuid(blockId) && typeof originalDate === 'string' && DATE.test(originalDate) ? { blockId, originalDate } : null;
@@ -215,7 +171,7 @@ export async function createBlock(input: BlockInput, clientRequestId: string, fo
     },
     write: async ({ supabase }, { block: b, requestId }) => {
       if (!force) {
-        const refusal = await taken(supabase, 'block.create', seriesSlots(b));
+        const refusal = await taken(supabase, 'block.create', blockSlots(b));
         if (refusal) return refusal;
       }
       const res = await supabase.from('unavailable_blocks').insert({
