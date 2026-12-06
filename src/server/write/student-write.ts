@@ -15,6 +15,9 @@ export type WriteResult<F extends object = object, S extends object = object> = 
 /** What a write works with: the student's own client (RLS) and their id. */
 export type WriteContext = { supabase: Client; userId: string };
 
+/** Who is writing, for an input check that depends on it. A demo account is an anonymous sign-in. */
+export type Writer = { id: string; isDemo: boolean };
+
 /** The answer to a write that was refused. Made with refuse(). */
 class Refusal<F extends object> {
   constructor(
@@ -47,7 +50,7 @@ type Spec<I, F extends object, S extends object> = {
   /** The name of this write in the log, e.g. `home.status`. */
   event: string;
   /** Checks what the browser sent: the checked input, or refuse(). Runs only for a signed-in user. */
-  input: () => I | Refusal<NoInfer<F>>;
+  input: (user: Writer) => I | Refusal<NoInfer<F>>;
   /**
    * Writes. Answers null when it saved (or saved() to hand something back), the failure's code
    * for the log (see failure()), or refuse() when what it read says not to save.
@@ -72,7 +75,7 @@ export async function studentWrite<I, F extends object = object, S extends objec
     return { ok: false, ...refusal.answer };
   };
 
-  const input = spec.input();
+  const input = spec.input({ id: claims.sub, isDemo: claims.is_anonymous === true });
   if (input instanceof Refusal) return refused(input);
 
   const supabase = await createSupabaseServerClient();

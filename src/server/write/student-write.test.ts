@@ -5,7 +5,7 @@ const USER = '00000000-0000-0000-0000-00000000000a';
 const steps: string[] = [];
 const client = { name: 'the student’s client' };
 
-const requireUser = vi.fn(async () => {
+const requireUser = vi.fn(async (): Promise<{ sub: string; is_anonymous?: boolean }> => {
   steps.push('user');
   return { sub: USER };
 });
@@ -63,6 +63,26 @@ describe('studentWrite: the order of a write', () => {
     await studentWrite(s);
     expect(s.write).toHaveBeenCalledWith({ supabase: client, userId: USER }, { id: 'checked' });
     expect(s.refresh).toHaveBeenCalledWith({ id: 'checked' });
+  });
+});
+
+describe('studentWrite: who is writing', () => {
+  const who = () => {
+    const input = vi.fn((user: { id: string; isDemo: boolean }) => user);
+    return { event: 'test.write', input, write: async () => null };
+  };
+
+  it('tells the input check who the student is', async () => {
+    const s = who();
+    await studentWrite(s);
+    expect(s.input).toHaveBeenCalledWith({ id: USER, isDemo: false });
+  });
+
+  it('tells it when the account is a demo (an anonymous sign-in)', async () => {
+    requireUser.mockResolvedValueOnce({ sub: USER, is_anonymous: true });
+    const s = who();
+    await studentWrite(s);
+    expect(s.input).toHaveBeenCalledWith({ id: USER, isDemo: true });
   });
 });
 
