@@ -60,9 +60,16 @@ async function expectNewDocument(page: Page) {
     .toBe(false);
 }
 
+type NextWindow = Window & { next?: { router: { push: (href: string) => void }; __internal_src_page?: string } };
+
 /** Changes the screen inside this document, as next/link does, to any path. */
 async function moveInside(page: Page, path: string) {
-  await page.evaluate((href) => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push(href), path);
+  // window.next.router exists as soon as Next's script has loaded, but it answers only once the
+  // router has mounted (hydration). A push sent before that, as right after page.goto(), fetches
+  // the screen and then drops it without an error, and the address never changes. A mounted
+  // router writes the page it shows on window.next, so that is what to wait for.
+  await page.waitForFunction(() => (window as NextWindow).next?.__internal_src_page !== undefined);
+  await page.evaluate((href) => (window as NextWindow).next!.router.push(href), path);
   await expect(page).toHaveURL(path);
 }
 

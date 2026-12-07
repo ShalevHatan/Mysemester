@@ -131,11 +131,15 @@ test.describe('mobile', () => {
 
 test('login and home have no axe violations', async ({ page }) => {
   await page.goto('/login');
+  // The card fades in; axe reads colors only once it stands still.
+  await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await signIn(page, userA);
-  // The title streams in after the shell; wait for it so axe sees the settled document.
+  // The title streams in after the shell, and the home's areas after that, each with a fade:
+  // wait for all of it so axe sees the settled document.
   await expect(page).toHaveTitle('הסמסטר שלי');
+  await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
