@@ -2,19 +2,29 @@ import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
 import { seedMoodleSource, seedYedionSource } from '../tests/integration/helpers/sources';
+import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
 import { readUsers, type Credentials } from './credentials';
 
-const { b: userB, c: userC } = readUsers();
+const { b: userB } = readUsers();
 const YEDION_LABEL = 'קישור היומן מתחנת המידע';
 const PHYSICS_YEDION = "פיזיקה להנדסת תכנה ל'";
 const PHYSICS_MOODLE = 'פיזיקה להנדסת תכנה';
 
-// User C gets Moodle then the Yedion (dates moved to today), so the merge test runs once, in order.
+// The student gets Moodle then the Yedion (dates moved to today), so the merge test runs once, in order.
 test.describe.configure({ mode: 'serial' });
 
+// A student of this file's own, made here: the merge and "keep separate" tests use up the waiting
+// courses, and a retry starts the file over. A new student each time gives the retry the same start.
+let userC: TestUser;
+
 test.beforeAll(async () => {
+  userC = await createTestUser('e2e-yedion');
   await seedMoodleSource(userC.id);
   await seedYedionSource(userC.id);
+});
+
+test.afterAll(async () => {
+  if (userC) await deleteTestUser(userC.id);
 });
 
 async function signIn(page: Page, user: Credentials) {
