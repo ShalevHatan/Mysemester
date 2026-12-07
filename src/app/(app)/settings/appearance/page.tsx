@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CanvasPicker } from '@/components/settings/CanvasPicker';
 import { SettingsNav } from '@/components/settings/SettingsNav';
@@ -10,7 +9,6 @@ import { requireUser } from '@/server/auth/require-user';
 export const metadata: Metadata = { title: 'מראה' };
 
 async function Settings() {
-  await connection();
   await requireUser();
   const current = parseCanvasTheme((await cookies()).get(CANVAS_COOKIE)?.value);
   return (

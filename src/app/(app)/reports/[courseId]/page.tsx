@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ReportMeta } from '@/components/reports/ReportMeta';
 import { PracticeList } from '@/components/reports/PracticeList';
@@ -20,7 +19,6 @@ export const metadata: Metadata = { title: 'דוח קורס' };
 type Params = Promise<{ courseId: string }>;
 
 async function CourseReportView({ params }: { params: Params }) {
-  await connection();
   await requireUser();
   const { courseId } = await params;
   if (!isUuid(courseId)) notFound();

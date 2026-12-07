@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { PushControls } from '@/components/settings/PushControls';
 import { ReminderTypes } from '@/components/settings/ReminderTypes';
@@ -11,7 +10,6 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 export const metadata: Metadata = { title: 'תזכורות והתראות' };
 
 async function Settings() {
-  await connection();
   const claims = await requireUser();
   const demo = claims.is_anonymous === true;
   const supabase = await createSupabaseServerClient();

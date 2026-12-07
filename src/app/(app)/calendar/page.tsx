@@ -1,4 +1,3 @@
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { MonthView } from '@/components/calendar/MonthView';
@@ -16,7 +15,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  await connection();
   await requireUser();
   const today = jerusalemDay(new Date());
   const params = await searchParams;

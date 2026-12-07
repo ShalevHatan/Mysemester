@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ReportMeta } from '@/components/reports/ReportMeta';
 import { PracticeList } from '@/components/reports/PracticeList';
@@ -18,7 +17,6 @@ export const metadata: Metadata = { title: 'דוחות' };
 type Search = Promise<{ [key: string]: string | string[] | undefined }>;
 
 async function Report({ searchParams }: { searchParams: Search }) {
-  await connection();
   await requireUser();
   const raw = (await searchParams).term;
   const supabase = await createSupabaseServerClient();

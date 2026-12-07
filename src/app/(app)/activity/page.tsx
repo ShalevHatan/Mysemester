@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ActivityList } from '@/components/courses/NotesActivity';
 import { requireUser } from '@/server/auth/require-user';
@@ -8,7 +7,6 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 export const metadata: Metadata = { title: 'פעילות אחרונה' };
 
 async function Activity() {
-  await connection();
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const [rows, courses] = await Promise.all([

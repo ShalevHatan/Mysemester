@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CourseLink, MarkNextDone } from '@/components/courses/CourseRecordParts';
 import { CourseTasks, type TaskRow } from '@/components/courses/CourseTasks';
@@ -32,7 +31,6 @@ const ACTIVITY_SHOWN = 8;
 const TASKS_ANCHOR = 'tasks';
 
 async function Record({ params }: { params: Params }) {
-  await connection();
   await requireUser();
   const { id } = await params;
   if (!isUuid(id)) notFound();
