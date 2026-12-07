@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { ConnectForm } from '@/components/sources/ConnectForm';
 import { PAGE_HEADING_ID } from '@/components/sources/heading-ids';
@@ -65,7 +64,6 @@ function Step({ n, kind, skip }: { n: 1 | 2; kind: 'moodle' | 'yedion'; skip: Re
 const SKIP = 'inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4';
 
 async function Guide({ searchParams }: { searchParams: Search }) {
-  await connection();
   const claims = await requireUser();
   // A demo account has made-up data and never connects real sources.
   if (claims.is_anonymous === true) redirect('/');

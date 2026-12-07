@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { AssignmentsBoard } from '@/components/assignments/AssignmentsBoard';
 import { requireUser } from '@/server/auth/require-user';
@@ -12,7 +11,6 @@ export const metadata: Metadata = { title: 'מטלות' };
 const DONE_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 async function loadBoard() {
-  await connection();
   await requireUser();
   const now = Date.now();
   const supabase = await createSupabaseServerClient();

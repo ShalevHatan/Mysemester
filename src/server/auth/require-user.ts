@@ -1,9 +1,17 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
-/** Verified claims of the signed-in user, or a redirect to /login. Call it in every protected page, Server Action and Route Handler. */
+/**
+ * Verified claims of the signed-in user, or a redirect to /login. Call it in every protected page, Server Action and Route Handler.
+ *
+ * It waits for the request first. Checking the token compares its expiry with the current time,
+ * and Next also runs a page ahead of any request to prepare it, where the current time must not
+ * be read. So a caller needs no `await connection()` of its own before this.
+ */
 export async function requireUser() {
+  await connection();
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect('/login');

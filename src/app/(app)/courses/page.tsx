@@ -1,4 +1,3 @@
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CoursesIndex } from '@/components/courses/CoursesIndex';
 import { courseSummaries } from '@/domain/course-summary';
@@ -10,7 +9,6 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'קורסים' };
 
 async function Courses() {
-  await connection();
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { input, failed, now } = await loadCourseSummaryInput(supabase);

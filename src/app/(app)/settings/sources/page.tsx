@@ -1,4 +1,3 @@
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import type { MatchOption, PendingCourse } from '@/components/sources/CourseMatchList';
 import type { SourceView } from '@/components/sources/SourceCard';
@@ -75,7 +74,6 @@ async function loadMatches(supabase: Supabase): Promise<{ pending: PendingCourse
 
 async function Sources() {
   // Request-time data: the session and the student's rows.
-  await connection();
   const claims = await requireUser();
   if (claims.is_anonymous === true) {
     return <p className="material p-5">בחשבון הדגמה אין חיבור למודל או לידיעון. הנתונים שמוצגים בדויים.</p>;

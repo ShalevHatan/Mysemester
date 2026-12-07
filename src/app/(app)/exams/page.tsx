@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Tag } from '@/components/ui/Tag';
 import { daysUntilText, examLabel } from '@/domain/course-summary';
@@ -12,7 +11,6 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'מבחנים' };
 
 async function Exams() {
-  await connection();
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const [exams, courses] = await Promise.all([

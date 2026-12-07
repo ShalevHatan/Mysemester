@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { AccessLostBanner } from '@/components/home/AccessLostBanner';
 import { CoursesTable } from '@/components/home/CoursesTable';
@@ -28,7 +27,6 @@ function Area({ delay, id, className = '', children }: { delay: string; id?: str
 
 /** The request's time, read once: the queries and the view use the same instant. */
 async function loadView() {
-  await connection();
   const claims = await requireUser();
   const now = Date.now();
   const supabase = await createSupabaseServerClient();

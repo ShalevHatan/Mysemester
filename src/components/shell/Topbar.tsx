@@ -1,4 +1,3 @@
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignOutForm } from "@/components/shell/SignOutForm";
 import { ReminderCenter } from "@/components/reminders/ReminderCenter";
@@ -8,8 +7,6 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 
 // Reading the session is request-time work, so it sits inside Suspense.
 async function Email() {
-  // Opt out of prerendering first: token expiry checks read the current time.
-  await connection();
   const claims = await requireUser();
   const email = typeof claims.email === "string" ? claims.email : null;
   return email ? <bdi className="truncate text-sm text-text-muted">{email}</bdi> : null;
@@ -17,7 +14,6 @@ async function Email() {
 
 // The reminder count is request-time data too.
 async function Reminders() {
-  await connection();
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const reminders = await loadReminders(supabase);
