@@ -178,4 +178,39 @@ describe('parseICal', () => {
   it('still throws for a malformed DTSTART', () => {
     expect(() => parseICal(wrap('UID:1\r\nDTSTART:garbage'))).toThrow(UnsupportedDateError)
   })
+
+  it('rejects a date that does not exist instead of rolling it over', () => {
+    for (const v of ['20270231T100000Z', '20270101T250000Z', '20271301T100000Z', '20270100T100000Z', '20270101T106000Z']) {
+      expect(() => parseICal(wrap(`UID:1\r\nDTSTART:${v}`)), v).toThrow(UnsupportedDateError)
+    }
+    expect(() => parseICal(wrap('UID:1\r\nDTSTART;TZID=Asia/Jerusalem:20270231T100000'))).toThrow(UnsupportedDateError)
+  })
+
+  it('accepts 29 February only in a leap year', () => {
+    expect(parseICal(wrap('UID:1\r\nDTSTART:20280229T100000Z'))[0].start).toBe('2028-02-29T10:00:00.000Z')
+    expect(() => parseICal(wrap('UID:1\r\nDTSTART:20270229T100000Z'))).toThrow(UnsupportedDateError)
+  })
+
+  it('ignores the lines of a component nested in the event (VALARM)', () => {
+    const [e] = parseICal(
+      wrap(
+        'UID:1\r\nDTSTART:20261129T215900Z\r\nSUMMARY:the event\r\n' +
+          'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:the alarm\r\nSUMMARY:alarm summary\r\nTRIGGER:-PT15M\r\nEND:VALARM',
+      ),
+    )
+    expect(e.summary).toBe('the event')
+    expect(e.description).toBe('')
+  })
+
+  it('reads the lines that follow a nested component', () => {
+    const [e] = parseICal(
+      wrap('UID:1\r\nDTSTART:20261129T215900Z\r\nBEGIN:VALARM\r\nDESCRIPTION:the alarm\r\nEND:VALARM\r\nLOCATION:room 5'),
+    )
+    expect(e.location).toBe('room 5')
+  })
+
+  it('reads component names in any letter case, with spaces after them', () => {
+    const text = 'begin:vcalendar\r\nbegin:vevent \r\nUID:1\r\nDTSTART:20261129T215900Z\r\nend:VEvent \r\nend:vcalendar\r\n'
+    expect(parseICalDetailed(text)).toMatchObject({ events: [{ uid: '1' }], dropped: 0 })
+  })
 })

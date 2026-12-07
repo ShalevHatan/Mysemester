@@ -91,11 +91,15 @@ function parseDate(l: Line): string {
   if (!m || (tzid !== undefined && m[7] === 'Z') || (tzid === undefined && m[7] !== 'Z')) {
     throw new UnsupportedDateError(`${l.name}: unsupported date format`)
   }
-  const [, y, mo, d, h, mi, s] = m
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number)
+  // Date.UTC rolls 31 February over to March and hour 25 to the next day: a wrong date, not an error.
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate() || h > 23 || mi > 59 || s > 60) {
+    throw new UnsupportedDateError(`${l.name}: the date does not exist`)
+  }
   const date =
     tzid !== undefined
-      ? zonedLocalToUtc({ y: +y, mo: +mo, d: +d, h: +h, mi: +mi, s: +s }, 'Asia/Jerusalem')
-      : new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s))
+      ? zonedLocalToUtc({ y, mo, d, h, mi, s }, 'Asia/Jerusalem')
+      : new Date(Date.UTC(y, mo - 1, d, h, mi, s))
   if (Number.isNaN(date.getTime())) {
     throw new UnsupportedDateError(`${l.name}: invalid date`)
   }
@@ -114,23 +118,34 @@ export function parseICalDetailed(text: string): {
   const events: IcalEvent[] = []
   let dropped = 0
   let cur: Line[] | null = null
+  // How deep inside components nested in the current event (a VALARM) the line is.
+  let nested = 0
   let isCalendar = false
 
   for (const raw of unfold(text.replace(/^\uFEFF/, ''))) {
     const line = parseLine(raw)
     if (!line) continue
-    if (line.name === 'BEGIN' && line.value.trim().toUpperCase() === 'VCALENDAR') isCalendar = true
-    if (line.name === 'BEGIN' && line.value === 'VEVENT') {
+    // Component names are case-insensitive (RFC 5545), and some exporters leave a space after them.
+    const component = line.name === 'BEGIN' || line.name === 'END' ? line.value.trim().toUpperCase() : ''
+    if (line.name === 'BEGIN' && component === 'VCALENDAR') isCalendar = true
+    if (line.name === 'BEGIN' && component === 'VEVENT') {
       if (cur) dropped++ // previous event never terminated
       cur = []
-    } else if (line.name === 'END' && line.value === 'VEVENT') {
+      nested = 0
+    } else if (line.name === 'END' && component === 'VEVENT') {
       if (cur) {
         const ev = build(cur)
         if (ev) events.push(ev)
         else dropped++
       }
       cur = null
-    } else if (cur) {
+      nested = 0
+    } else if (cur && line.name === 'BEGIN') {
+      nested++
+    } else if (cur && line.name === 'END') {
+      nested = Math.max(0, nested - 1)
+    } else if (cur && nested === 0) {
+      // A nested component's DESCRIPTION or SUMMARY is its own, not the event's.
       cur.push(line)
     }
   }
