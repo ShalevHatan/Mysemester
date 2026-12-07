@@ -38,8 +38,12 @@ export async function deliverReminders(db: SupabaseClient<Database>, now: number
       tally.failed++;
       continue;
     }
+    // Devices whose subscription expired during this run. The list itself is never changed while
+    // it is being walked: removing an entry would make the loop skip the device after it.
+    const expired = new Set<string>();
     for (const reminder of activeReminders(input, now)) {
       for (const device of devices) {
+        if (expired.has(device.id)) continue;
         const claim = await db
           .from('push_deliveries')
           .insert({ user_id: userId, delivery_key: reminder.deliveryKey, subscription_id: device.id })
@@ -64,7 +68,7 @@ export async function deliverReminders(db: SupabaseClient<Database>, now: number
           if (result === 'gone') {
             tally.gone++;
             await db.from('push_subscriptions').update({ expired_at: new Date(now).toISOString() }).eq('id', device.id);
-            devices.splice(devices.indexOf(device), 1);
+            expired.add(device.id);
           } else tally.failed++;
         }
       }

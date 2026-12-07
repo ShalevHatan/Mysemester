@@ -79,4 +79,10 @@ describe("logEvent", () => {
     const out = capture(() => logEvent("sync.done", { code: "auth_or_moved", status: "error" }));
     expect(JSON.parse(out)).toMatchObject({ code: "auth_or_moved", status: "error" });
   });
+
+  it("keeps the counts of a Yedion sync", () => {
+    const counts = { seen: 9, sessions: 5, exams: 2, markers: 1, terms: 1, coursesCreated: 3, coursesMatched: 2, examsMissingFlagged: 1, sessionsDeleted: 4 };
+    const out = capture(() => logEvent("sync.run", { status: "success", ...counts }));
+    expect(JSON.parse(out)).toMatchObject(counts);
+  });
 });
