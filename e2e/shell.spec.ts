@@ -159,6 +159,8 @@ for (const width of [1280, 375]) {
           await page.getByRole('button', { name: 'תפריט' }).click();
           await expect(page.getByRole('link', { name: 'השבוע שלי', exact: true })).toBeVisible();
         }
+        // The page's areas fade in: axe reads colors once they stand still.
+        await settle(page);
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       });
     }
