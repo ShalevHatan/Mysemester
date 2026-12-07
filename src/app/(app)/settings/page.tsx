@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 import { requireUser } from '@/server/auth/require-user';
 
+// This page only checks the session and sends the student on, so there is nothing to show while
+// it waits: it is allowed to block.
+export const instant = false;
+
 export default async function SettingsIndex() {
-  // Opt out of prerendering first: token expiry checks read the current time.
-  await connection();
   await requireUser();
   redirect('/settings/sources');
 }
