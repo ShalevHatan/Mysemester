@@ -61,16 +61,18 @@ function toCounts(kind: SourceKind, raw: Json): Record<string, number> {
 
 type Db = ReturnType<typeof createAdminClient>;
 
-/** Map a Moodle export and apply it in one transaction. Throws SyncError('parse' | 'apply'). */
+/** Map a Moodle export and apply it in one transaction. Throws SyncError('parse' | 'unrecognized' | 'apply'). */
 async function applyMoodle(db: Db, sourceId: string, body: string): Promise<Json> {
-  // Any parse failure (UnsupportedDateError, or NotACalendarError for a body without
-  // BEGIN:VCALENDAR) aborts with no writes.
+  // A body without BEGIN:VCALENDAR (NotACalendarError) aborts with no writes.
   let mapped: ReturnType<typeof mapMoodleCalendar>;
   try {
     mapped = mapMoodleCalendar(body);
   } catch {
     throw new SyncError('parse');
   }
+  // Events arrived and none was recognized (a Moodle in another language, a changed format).
+  // Applying that would flag every future item as missing, so nothing is written.
+  if (mapped.items.length === 0 && mapped.skipped > 0) throw new SyncError('unrecognized');
   const items = mapped.items.map((i) => ({
     ...i,
     course: { ...i.course, nameKey: normalizeCourseName(i.course.name), color: courseColor(i.course.code) },
@@ -102,7 +104,7 @@ async function lastSuccessSeen(db: Db, sourceId: string): Promise<number> {
 
 /**
  * Map a Yedion calendar and apply it in one transaction.
- * Throws SyncError('parse' | 'empty_export' | 'db' | 'apply').
+ * Throws SyncError('parse' | 'unrecognized' | 'empty_export' | 'db' | 'apply').
  */
 async function applyYedion(db: Db, sourceId: string, body: string): Promise<Json> {
   let mapped: ReturnType<typeof mapYedionCalendar>;
@@ -116,6 +118,8 @@ async function applyYedion(db: Db, sourceId: string, body: string): Promise<Json
   // future session and flag every future exam, so nothing is written. A source that
   // never succeeded (or whose last success was empty too) applies it as usual.
   const seen = mapped.sessions.length + mapped.exams.length + mapped.markers.length;
+  // Events arrived and none could be read: a changed format, not an empty semester.
+  if (seen === 0 && mapped.skipped > 0) throw new SyncError('unrecognized');
   if (seen === 0 && (await lastSuccessSeen(db, sourceId)) > 0) throw new SyncError('empty_export');
   // Colors are chosen here, never in SQL; the database uses one only when it creates a course.
   const courses = new Map<string, { nameKey: string; name: string; color: string }>();

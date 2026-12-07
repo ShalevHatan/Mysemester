@@ -211,14 +211,32 @@ describe('runSourceSync against local Supabase', () => {
     });
   });
 
-  it('an unparseable calendar is error/parse and writes nothing', async () => {
+  it('one event that cannot be read is skipped and counted; the rest of the calendar is applied', async () => {
     const id = await seedSource(user);
-    // Only Asia/Jerusalem is supported, so any other TZID fails the parse.
+    // Only Asia/Jerusalem is supported: an event in another time zone is never guessed.
     const tz = FIXTURE.replace('DTSTART:20261126T060000Z', 'DTSTART;TZID=Europe/London:20261126T060000');
     expect(tz).not.toBe(FIXTURE);
     const r = await runSourceSync(id, { fetchImpl: (async () => ics(tz)) as unknown as typeof fetch });
-    expect(r).toEqual({ outcome: 'error', code: 'parse' });
-    expect(await count('assignments', user.id)).toBe(0);
+    expect(r.outcome).toBe('success');
+    expect(r.counts).toMatchObject({ added: 7, skipped: 1 });
+    expect(await count('assignments', user.id)).toBe(7);
+  });
+
+  it('a calendar in which nothing is recognized is error/unrecognized: nothing is written or flagged missing', async () => {
+    const id = await seedSource(user);
+    expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
+    // The same export from a Moodle whose language is not Hebrew: every summary is in another language.
+    const english = FIXTURE.replace(/^SUMMARY:.*$/gm, 'SUMMARY:Homework is due');
+    const r = await runSourceSync(id, { fetchImpl: (async () => ics(english)) as unknown as typeof fetch });
+    expect(r).toEqual({ outcome: 'error', code: 'unrecognized' });
+    const flagged = await admin
+      .from('assignments')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .not('missing_since', 'is', null);
+    expect(flagged.count).toBe(0);
+    expect(await count('assignments', user.id)).toBe(8);
+    expect((await source(id)).last_error_code).toBe('unrecognized');
   });
 
   it('a 200 text/calendar body that is not a calendar is error/parse and flags nothing missing', async () => {

@@ -52,10 +52,18 @@ describe('sourceErrorMessage for yedion', () => {
       'היומן מהמודל הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור במודל.',
     );
   });
+  it('maps unrecognized for each kind: nothing in the file could be read', () => {
+    expect(sourceErrorMessage('unrecognized', 'moodle')).toBe(
+      'לא זיהינו אף מטלה בקובץ מהמודל, ולכן לא עדכנו כלום. אם שפת הממשק שלך במודל אינה עברית, העבר אותה לעברית ונסה שוב.',
+    );
+    expect(sourceErrorMessage('unrecognized', 'yedion')).toBe(
+      'לא הצלחנו לקרוא אף אירוע ביומן מהידיעון, ולכן לא עדכנו כלום. ננסה שוב אוטומטית.',
+    );
+  });
   it('never mentions Moodle for any known code', () => {
     const codes = ['auth_or_moved', 'bad_content_type', 'decrypt', 'no_secret', 'invalid_url', 'http_4xx',
       'not_https', 'host_not_allowed', 'path_not_allowed', 'missing_params', 'invalid', 'network', 'timeout',
-      'http_5xx', 'rate_limited', 'cooldown', 'host_busy', 'parse', 'empty_export'];
+      'http_5xx', 'rate_limited', 'cooldown', 'host_busy', 'parse', 'empty_export', 'unrecognized'];
     for (const c of codes) expect(sourceErrorMessage(c, 'yedion')).not.toContain('מודל');
   });
   it('shares codes that do not mention Moodle', () => {

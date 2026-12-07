@@ -14,7 +14,8 @@ export type IcalEvent = {
   url: string
 }
 
-export class UnsupportedDateError extends Error {
+/** A date the parser will not read (another time zone, an all-day value, a date that does not exist). It never guesses one. */
+class UnsupportedDateError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'UnsupportedDateError'
@@ -110,7 +111,11 @@ export function parseICal(text: string): IcalEvent[] {
   return parseICalDetailed(text).events
 }
 
-/** `dropped` counts VEVENTs that began but did not yield an event. */
+/**
+ * `dropped` counts VEVENTs that began but did not yield an event: unterminated, without a UID, or
+ * with a start the parser does not read. One such event never fails the file; a caller that got
+ * nothing but dropped events decides what that means (run-source-sync: 'unrecognized').
+ */
 export function parseICalDetailed(text: string): {
   events: IcalEvent[]
   dropped: number
@@ -170,8 +175,8 @@ function build(lines: Line[]): IcalEvent | null {
   const get = (n: string) => lines.find((l) => l.name === n)
   const uid = get('UID')?.value.trim()
   if (!uid) return null
-  const dtstart = get('DTSTART')
-  if (!dtstart) return null
+  const start = tryParseDate(get('DTSTART'))
+  if (!start) return null
   const dtend = get('DTEND')
   const lm = get('LAST-MODIFIED')
   return {
@@ -183,7 +188,7 @@ function build(lines: Line[]): IcalEvent | null {
     categories: lines
       .filter((l) => l.name === 'CATEGORIES')
       .flatMap((l) => splitList(l.value)),
-    start: parseDate(dtstart),
+    start,
     end: tryParseDate(dtend),
     lastModified: tryParseDate(lm),
   }

@@ -14,6 +14,7 @@ export type SourceErrorCode =
   | 'cooldown'
   | 'host_busy'
   | 'empty_export'
+  | 'unrecognized'
   | (string & {});
 
 const EXPIRED = 'הקישור למודל כבר לא עובד. צור קישור חדש במודל והדבק אותו כאן.';
@@ -51,6 +52,8 @@ const MESSAGES: Record<string, string> = {
   host_busy: 'המודל עמוס כרגע. ננסה שוב אוטומטית.',
   // The export arrived empty after one that had events: nothing was applied.
   empty_export: 'היומן מהמודל הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור במודל.',
+  // Events arrived and none was recognized: nothing was applied.
+  unrecognized: 'לא זיהינו אף מטלה בקובץ מהמודל, ולכן לא עדכנו כלום. אם שפת הממשק שלך במודל אינה עברית, העבר אותה לעברית ונסה שוב.',
 };
 
 const YEDION_MESSAGES: Record<string, string> = {
@@ -71,6 +74,7 @@ const YEDION_MESSAGES: Record<string, string> = {
   http_5xx: Y_UNAVAILABLE,
   host_busy: 'תחנת המידע עמוסה כרגע. ננסה שוב אוטומטית.',
   empty_export: 'היומן מהידיעון הגיע ריק, ולכן לא עדכנו כלום. אם זה לא צפוי, בדוק את הקישור בתחנת המידע.',
+  unrecognized: 'לא הצלחנו לקרוא אף אירוע ביומן מהידיעון, ולכן לא עדכנו כלום. ננסה שוב אוטומטית.',
 };
 
 export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'moodle'): string {

@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { NotACalendarError, parseICal, parseICalDetailed, UnsupportedDateError } from '@/ical/parse'
+import { NotACalendarError, parseICal, parseICalDetailed } from '@/ical/parse'
+
+/** One event with this DTSTART line, after a good one: what the parser makes of the pair. */
+const withGood = (dtstart: string) =>
+  parseICalDetailed(
+    `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:good\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\n` +
+      `BEGIN:VEVENT\r\nUID:odd\r\n${dtstart}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`,
+  )
+const droppedAlone = (r: ReturnType<typeof parseICalDetailed>) => r.dropped === 1 && r.events.length === 1 && r.events[0].uid === 'good'
 
 const wrap = (body: string) =>
   `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n${body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
@@ -79,10 +87,8 @@ describe('parseICal', () => {
     expect(e.categories).toEqual(['a', 'b'])
   })
 
-  it('throws UnsupportedDateError for a non-Jerusalem TZID', () => {
-    expect(() =>
-      parseICal(wrap('UID:1\r\nDTSTART;TZID=Europe/London:20261129T215900')),
-    ).toThrow(UnsupportedDateError)
+  it('drops an event in another time zone, never guessing its time, and keeps the rest of the file', () => {
+    expect(droppedAlone(withGood('DTSTART;TZID=Europe/London:20261129T215900'))).toBe(true)
   })
 
   const jer = (v: string) =>
@@ -125,10 +131,8 @@ describe('parseICal', () => {
     expect(r.dropped).toBe(0)
   })
 
-  it('throws UnsupportedDateError for VALUE=DATE', () => {
-    expect(() =>
-      parseICal(wrap('UID:1\r\nDTSTART;VALUE=DATE:20261129')),
-    ).toThrow(UnsupportedDateError)
+  it('drops an all-day event (VALUE=DATE) and keeps the rest of the file', () => {
+    expect(droppedAlone(withGood('DTSTART;VALUE=DATE:20261129'))).toBe(true)
   })
 
   it('skips events without UID', () => {
@@ -175,20 +179,20 @@ describe('parseICal', () => {
     expect(e.lastModified).toBeNull()
   })
 
-  it('still throws for a malformed DTSTART', () => {
-    expect(() => parseICal(wrap('UID:1\r\nDTSTART:garbage'))).toThrow(UnsupportedDateError)
+  it('drops an event with a malformed DTSTART and keeps the rest of the file', () => {
+    expect(droppedAlone(withGood('DTSTART:garbage'))).toBe(true)
   })
 
-  it('rejects a date that does not exist instead of rolling it over', () => {
+  it('drops an event whose date does not exist instead of rolling it over', () => {
     for (const v of ['20270231T100000Z', '20270101T250000Z', '20271301T100000Z', '20270100T100000Z', '20270101T106000Z']) {
-      expect(() => parseICal(wrap(`UID:1\r\nDTSTART:${v}`)), v).toThrow(UnsupportedDateError)
+      expect(droppedAlone(withGood(`DTSTART:${v}`)), v).toBe(true)
     }
-    expect(() => parseICal(wrap('UID:1\r\nDTSTART;TZID=Asia/Jerusalem:20270231T100000'))).toThrow(UnsupportedDateError)
+    expect(droppedAlone(withGood('DTSTART;TZID=Asia/Jerusalem:20270231T100000'))).toBe(true)
   })
 
   it('accepts 29 February only in a leap year', () => {
     expect(parseICal(wrap('UID:1\r\nDTSTART:20280229T100000Z'))[0].start).toBe('2028-02-29T10:00:00.000Z')
-    expect(() => parseICal(wrap('UID:1\r\nDTSTART:20270229T100000Z'))).toThrow(UnsupportedDateError)
+    expect(droppedAlone(withGood('DTSTART:20270229T100000Z'))).toBe(true)
   })
 
   it('ignores the lines of a component nested in the event (VALARM)', () => {
