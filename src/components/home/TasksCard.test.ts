@@ -58,7 +58,7 @@ describe('TasksCard', () => {
   it('on a Friday, what is due next week has its own group instead of "nothing open this week"', () => {
     const sunday = item({ id: 'n1', title: 'ליום ראשון', due_at: '2026-12-06T21:59:00Z' });
     const html = render({ items: [sunday], now: Date.parse('2026-12-04T08:00:00Z') });
-    expect(html).toMatch(/>השבוע הבא<\/h3>.*ליום ראשון/s);
+    expect(html).toMatch(/>השבוע הבא<\/h3>[\s\S]*ליום ראשון/);
     expect(html).not.toContain('אין מטלות פתוחות השבוע.');
     // On a weekday the same item is simply not on this week's list.
     expect(render({ items: [sunday] })).not.toContain('השבוע הבא');
