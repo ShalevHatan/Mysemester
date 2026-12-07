@@ -7,9 +7,9 @@ export default async function globalTeardown() {
   if (!existsSync(CREDENTIALS_PATH)) return;
   applyTestEnv();
 
-  const { a, b, c } = readUsers();
+  const { a, b } = readUsers();
   try {
-    await Promise.all([a, b, c].filter(Boolean).map((u) => deleteTestUser(u.id)));
+    await Promise.all([a, b].filter(Boolean).map((u) => deleteTestUser(u.id)));
   } finally {
     rmSync(CREDENTIALS_PATH, { force: true });
   }
