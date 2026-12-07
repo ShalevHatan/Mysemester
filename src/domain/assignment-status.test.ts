@@ -98,6 +98,27 @@ describe('homeGroups', () => {
     expect(ids(g.week)).toEqual([sat.id]);
     expect(Object.values(g).flat().map((x) => x.id)).not.toContain(sun.id);
   });
+  it('on Friday and Saturday the coming week has its own group, Sunday through Saturday', () => {
+    const items = [
+      item({ id: 'sun', due_at: '2026-12-06T21:59:00Z' }),
+      item({ id: 'sat', due_at: '2026-12-12T21:59:00Z' }),
+      item({ id: 'after', due_at: '2026-12-13T21:59:00Z' }),
+    ];
+    // Friday 4.12 at 10:00 and Saturday 5.12 at 20:00, Jerusalem.
+    for (const now of ['2026-12-04T08:00:00Z', '2026-12-05T18:00:00Z']) {
+      const g = homeGroups(items, new Date(now));
+      expect(g.nextWeek.map((i) => i.id), now).toEqual(['sun', 'sat']);
+      expect(g.week, now).toEqual([]);
+    }
+  });
+
+  it('from Sunday to Thursday there is no next-week group', () => {
+    const next = [item({ id: 'sun', due_at: '2026-12-13T21:59:00Z' })];
+    for (const now of ['2026-12-06T08:00:00Z', '2026-12-10T21:00:00Z']) {
+      expect(homeGroups(next, new Date(now)).nextWeek, now).toEqual([]);
+    }
+  });
+
   it('midnight boundaries: 23:59 today is today, 00:00 tomorrow is week', () => {
     const late = item({ due_at: '2026-12-02T21:59:00Z' });
     const tomorrow = item({ due_at: '2026-12-02T22:00:00Z' });
