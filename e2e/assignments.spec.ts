@@ -76,9 +76,14 @@ test('the board moves a card by drag and drop, and the move is saved', async ({ 
   await signIn(page);
   await page.goto('/assignments');
   const title = items.tagged;
+  // The card moves on screen before the save answers; a reload before the answer would cancel it.
+  const saved = page.waitForResponse((r) => {
+    const request = r.request();
+    return request.method() === 'POST' && !!request.headers()['next-action'] && (request.postData() ?? '').includes('done');
+  });
   await card(page, title).dragTo(column(page, 'סומנה כהושלמה'));
   await expect(column(page, 'סומנה כהושלמה').locator('[data-card]').filter({ hasText: title })).toBeVisible();
-  await page.waitForTimeout(500);
+  await saved;
   await page.reload();
   await expect(column(page, 'סומנה כהושלמה').locator('[data-card]').filter({ hasText: title })).toBeVisible();
 });

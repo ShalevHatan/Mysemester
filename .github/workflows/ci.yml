@@ -22,6 +22,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Only what ships to the server and the browser, and only what is rated high or critical.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -46,6 +48,9 @@ jobs:
       - name: Start the local Supabase test stack
         run: npm run db:test:start
       - run: npm run test:db
+      # A migration that changes the schema must come with the regenerated types (npm run db:types).
+      - name: Database types match the migrations
+        run: npx supabase gen types typescript --local --workdir supabase-test | diff - src/lib/supabase/database.types.ts
       - run: npm run db:test:env
       - run: npm run test:integration
       - run: npx playwright install --with-deps chromium
