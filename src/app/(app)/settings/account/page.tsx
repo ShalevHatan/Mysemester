@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { DeleteAccount } from '@/components/settings/DeleteAccount';
 import { SettingsNav } from '@/components/settings/SettingsNav';
 import { requireUser } from '@/server/auth/require-user';
@@ -7,6 +8,8 @@ import { requireUser } from '@/server/auth/require-user';
 export const metadata: Metadata = { title: 'חשבון ופרטיות' };
 
 export default async function AccountPage() {
+  // Opt out of prerendering first: token expiry checks read the current time.
+  await connection();
   await requireUser();
   return (
     <div className="flex max-w-prose flex-col gap-6">
