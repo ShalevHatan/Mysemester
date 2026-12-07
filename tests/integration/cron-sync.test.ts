@@ -5,7 +5,7 @@ import { POST } from '@/app/api/cron/sync/route';
 import { encryptSecret, loadTokenKey } from '@/server/crypto/secret-box';
 import { createAdminClient } from '@/server/supabase/admin';
 import { selectDueSources } from '@/sync/due-sources';
-import { deleteTestUser } from './helpers/users';
+import { createTestUser, deleteTestUser } from './helpers/users';
 
 const FIXTURE = readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8');
 const URL_TEXT =
@@ -171,5 +171,28 @@ describe('scheduled sync (POST /api/cron/sync)', () => {
       .filter((l) => l.event === 'cron.sync');
     expect(lines).toEqual([expect.objectContaining({ status: 'success', success: 1, errors: 1, skipped: 1 })]);
     expect(lines[0]).not.toHaveProperty('added');
+  });
+});
+
+describe('isScheduledSyncLate', () => {
+  it('is late once an enabled source was not tried for twice its pace, and not for a disabled one', async () => {
+    const { isScheduledSyncLate } = await import('@/sync/sync-health');
+    const admin = createAdminClient();
+    const user = await createTestUser('health');
+    try {
+      const old = new Date(Date.now() - 7 * 3_600_000).toISOString();
+      const { data } = await admin
+        .from('calendar_sources')
+        .insert({ user_id: user.id, kind: 'moodle', url_host: 'moodle27.braude.ac.il', last_attempt_at: old, status: 'disabled' })
+        .select('id')
+        .single();
+      const lateBefore = await isScheduledSyncLate(Date.now());
+      await admin.from('calendar_sources').update({ status: 'active' }).eq('id', data!.id);
+      expect(await isScheduledSyncLate(Date.now())).toBe(true);
+      // The disabled source alone did not make it late (other tests' sources are fresh or gone).
+      expect(lateBefore).toBe(false);
+    } finally {
+      await deleteTestUser(user.id);
+    }
   });
 });

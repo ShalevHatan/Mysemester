@@ -161,3 +161,11 @@ test('robots.txt is served to a signed-out visitor as text, not as a redirect to
   expect(body).toContain('Allow: /demo');
   expect(body).toContain('Disallow: /');
 });
+
+test('the health address answers a signed-out monitor with one word, never with the login page', async ({ request }) => {
+  const response = await request.get('/api/health', { maxRedirects: 0 });
+  // 200 while the scheduled sync keeps up, 503 when it is behind: both are answers, a redirect is not.
+  expect([200, 503]).toContain(response.status());
+  expect(response.headers()['cache-control']).toBe('no-store');
+  expect(['ok', 'late']).toContain(await response.text());
+});
