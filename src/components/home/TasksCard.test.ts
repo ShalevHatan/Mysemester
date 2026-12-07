@@ -204,6 +204,12 @@ describe('TasksCard', () => {
       expect(html).toContain('href="/settings/sources"');
     });
 
+    it('does not invite a demo visitor to connect Moodle: a demo account cannot', () => {
+      const html = render({ source: null, demo: true });
+      expect(html).toContain('בחשבון ההדגמה אין חיבור למודל.');
+      expect(html).not.toContain('href="/settings/sources"');
+    });
+
     it('shows a load failure as an alert, never as "nothing open"', () => {
       const html = render({ loadFailed: true, items: [] });
       expect(html).toContain('role="alert"');

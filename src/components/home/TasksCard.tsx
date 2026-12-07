@@ -26,6 +26,8 @@ export type TasksCardProps = {
   source: Pick<SourceHealth, 'lastSuccessAt' | 'stale'> | null;
   /** When Moodle was connected: items synced later than the first sync can be "חדש". */
   connectedAt?: string | null;
+  /** A demo account cannot connect a source: it is told so instead of being sent to connect. */
+  demo?: boolean;
   /** A query failed: say so instead of showing an empty card. */
   loadFailed: boolean;
   /** The server's render time: groups are computed against it on both sides. */
@@ -49,7 +51,7 @@ const connectLink = (
  * connecting. A check is optimistic; each item's saves go through one queue, so the last
  * click wins, and a failed save reverts and says so.
  */
-export function TasksCard({ items, courses, source, connectedAt = null, loadFailed, now }: TasksCardProps) {
+export function TasksCard({ items, courses, source, connectedAt = null, demo = false, loadFailed, now }: TasksCardProps) {
   // Pending while any save runs: the card says so in data-pending (and tests wait on it).
   const { items: optimistic, saving, change, saveNow } = useItemStatus(items, connectedAt, 'status-save-failed');
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
@@ -211,7 +213,7 @@ export function TasksCard({ items, courses, source, connectedAt = null, loadFail
             ) : null}
           </p>
         ) : (
-          <p className="-mt-2 text-sm">המודל לא מחובר. {connectLink}</p>
+          <p className="-mt-2 text-sm">{demo ? 'בחשבון ההדגמה אין חיבור למודל.' : <>המודל לא מחובר. {connectLink}</>}</p>
         )}
         {hasLinks ? <p className="-mt-2 text-sm text-text-muted">שם מטלה נפתח ב־Moodle. ייתכן שתתבקש להתחבר למודל.</p> : null}
 

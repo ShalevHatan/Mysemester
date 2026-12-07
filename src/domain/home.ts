@@ -65,6 +65,8 @@ export type HomeView =
         /** The Moodle source, or null when none is connected. */
         source: Pick<SourceHealth, 'lastSuccessAt' | 'stale' | 'accessLost'> | null;
         connectedAt: string | null;
+        /** A demo account: it cannot connect a source, so it is not invited to. */
+        demo: boolean;
         /** A query failed: say so instead of showing an empty card. */
         loadFailed: boolean;
       };
@@ -111,6 +113,7 @@ export function homeView(input: HomeInput, now: number): HomeView {
       // Only what the home shows goes to the browser.
       source: moodle ? { lastSuccessAt: moodle.lastSuccessAt, stale: moodle.stale, accessLost: moodle.accessLost } : null,
       connectedAt: moodle?.connectedAt ?? null,
+      demo: input.isDemo,
       loadFailed: itemsFailed,
     },
     week: input.plan.failed ? null : calendarWeek(input.plan.input, weekDays(today), today),
