@@ -57,7 +57,10 @@ private/
 .env.test
 /.next-test/
 
-# impeccable design tool: its installed skill, agents and local state (third-party, reinstallable)
-/.impeccable/
+# impeccable design tool: its installed skill, agents and local state (third-party, reinstallable).
+# Its shared settings (.impeccable/config.json: which findings are deliberately ignored, and why)
+# are tracked, so every checkout and worktree gets them.
+/.impeccable/*
+!/.impeccable/config.json
 /.claude/skills/impeccable/
 /.claude/agents/impeccable-*.md
