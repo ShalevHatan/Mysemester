@@ -14,6 +14,17 @@ test('the demo opens a made-up semester without signing in, marked as a demo, wi
   const tasks = page.getByRole('region', { name: 'מה על הפרק' });
   await expect(tasks.getByText('מטלה 2: תזמון תהליכים', { exact: true }).first()).toBeVisible();
 
+  // A demo account cannot connect a source, so the home page does not invite it to.
+  await expect(tasks.getByText('בחשבון ההדגמה אין חיבור למודל.')).toBeVisible();
+  await expect(tasks.getByRole('link', { name: 'חבר את המודל' })).toHaveCount(0);
+
+  // What the made-up student wrote is theirs, not the sync's.
+  await page.goto('/activity');
+  await expect(page.getByRole('listitem').filter({ hasText: 'לחזור על סמפורים' })).toContainText('שלך');
+
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { name: 'חשבון הדגמה' })).toBeVisible();
+
   await page.goto('/settings/sources');
   await expect(page.getByText('בחשבון הדגמה אין חיבור למודל או לידיעון.')).toBeVisible();
   await expect(page.getByLabel('קישור לוח השנה מהמודל')).toHaveCount(0);

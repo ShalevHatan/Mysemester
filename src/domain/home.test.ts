@@ -165,6 +165,14 @@ describe('homeView: the tasks card', () => {
     expect(view.tasks.loadFailed).toBe(false);
   });
 
+  it('says when the visitor is a demo account, which cannot connect a source', () => {
+    const demo = homeView({ ...connected(), isDemo: true }, NOW);
+    const student = homeView(connected(), NOW);
+    if (demo.mode !== 'ready' || student.mode !== 'ready') throw new Error('expected the full home');
+    expect(demo.tasks.demo).toBe(true);
+    expect(student.tasks.demo).toBe(false);
+  });
+
   it('has no source when Moodle is not connected', () => {
     const view = homeView(nothing({ yedion: { failed: false, connected: true } }), NOW);
     if (view.mode !== 'ready') throw new Error('expected the full home');

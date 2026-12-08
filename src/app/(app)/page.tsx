@@ -82,6 +82,7 @@ async function Home() {
             courses={tasks.courses}
             source={tasks.source}
             connectedAt={tasks.connectedAt}
+            demo={tasks.demo}
             loadFailed={tasks.loadFailed}
             now={now}
           />

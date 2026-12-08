@@ -79,7 +79,12 @@ export async function seedDemo(userId: string, now: Date = new Date()): Promise<
   if (block.error) return { ok: false };
 
   const note = await db.from('notes').insert({ user_id: userId, course_id: c['90002'], body: 'לחזור על סמפורים לפני הבוחן.' });
-  return { ok: !note.error };
+  if (note.error) return { ok: false };
+
+  // The activity log marks whatever is written without a signed-in user as "from the sync". That
+  // is right for the made-up Moodle items; the note and the practice are the student's own.
+  const own = await db.from('activity_log').update({ actor: 'user' }).eq('user_id', userId).neq('kind', 'item_added');
+  return { ok: !own.error };
 }
 
 /** Deletes demo accounts (anonymous users) older than 24 hours, through the account-deletion cascade. */

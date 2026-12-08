@@ -37,7 +37,7 @@ async function CourseReportView({ params }: { params: Params }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <Link href={`/courses/${r.courseId}`} className="font-medium text-accent underline underline-offset-4">
+        <Link href={`/courses/${r.courseId}`} className="inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-4">
           חזרה לקורס
         </Link>
         <PrintButton />

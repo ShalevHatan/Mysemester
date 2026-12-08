@@ -15,6 +15,12 @@ describe('demo accounts', () => {
     expect(courses.data?.length).toBe(4);
     const items = await anon.from('assignments').select('id');
     expect(items.data?.length).toBeGreaterThan(5);
+    // The activity says who did what: the items came "from the sync", the note and the practice are the student's.
+    const activity = await anon.from('activity_log').select('kind, actor');
+    const actors = (kind: string) => [...new Set(activity.data?.filter((a) => a.kind === kind).map((a) => a.actor))];
+    expect(actors('item_added')).toEqual(['sync']);
+    expect(actors('note_added')).toEqual(['user']);
+    expect(actors('sheet_added')).toEqual(['user']);
     await createAdminClient().auth.admin.deleteUser(id);
   });
 

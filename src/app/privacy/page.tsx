@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-prose flex-col gap-6 px-4 py-12 leading-7">
       <h1 className="text-page">מדיניות פרטיות</h1>
-      <p className="text-text-muted">עודכן: 2.12.2026</p>
+      <p className="text-text-muted">עודכן: 7.12.2026</p>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-card">מה נאסף ולמה</h2>
@@ -22,6 +22,14 @@ export default function PrivacyPage() {
           <li>מה שהזנת בעצמך: סטטוסים, דפי תרגול, זמני למידה, חסימות, הערות, יעדים אישיים והגדרות תזכורות.</li>
           <li>אם הפעלת התראות: כתובת המינוי של הדפדפן במכשיר. בלי מיקום, בלי אנשי קשר ובלי מעקב פרסומי.</li>
         </ul>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-card">חשבון הדגמה</h2>
+        <p>
+          בחשבון ההדגמה כל הנתונים בדויים, ואין בו מייל, שם או קישור למודל ולידיעון. מה שתשנה בו נשמר רק בו, והחשבון כולו נמחק אוטומטית
+          אחרי 24 שעות.
+        </p>
       </section>
 
       <section className="flex flex-col gap-2">
