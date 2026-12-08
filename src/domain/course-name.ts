@@ -1,5 +1,6 @@
 const BIDI_RE = /[‎‏‪-‮]/g
-const LECTURER_RE = /\s(?:גב'|מר|ד"ר|פרופ'ח|פרופ')\s/g
+// A title is written with the keyboard's quote marks, the Hebrew ones (׳ ״) or curly ones.
+const LECTURER_RE = /\s(?:גב['׳’]|מר|ד["״“”]ר|פרופ['׳’]ח|פרופ['׳’])\s/g
 
 export function normalizeCourseName(name: string): string {
   return name

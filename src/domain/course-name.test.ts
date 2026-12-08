@@ -20,6 +20,12 @@ describe('splitLecturer', () => {
       'טכנולוגיות אינטרנט מתקדמות (WEB)',
     )
   })
+  it('splits on a title written with Hebrew or curly quote marks', () => {
+    expect(splitLecturer('אלגוריתמים ד״ר ישראל ישראלי')).toEqual({ course: 'אלגוריתמים', lecturer: 'ד״ר ישראל ישראלי' })
+    expect(splitLecturer('אלגוריתמים פרופ׳ ישראל ישראלי').course).toBe('אלגוריתמים')
+    expect(splitLecturer('אלגוריתמים פרופ׳ח ישראל ישראלי').course).toBe('אלגוריתמים')
+    expect(splitLecturer('אלגוריתמים גב’ ישראלה ישראלי').course).toBe('אלגוריתמים')
+  })
   it('returns null lecturer without a title', () => {
     expect(splitLecturer('סמינר')).toEqual({ course: 'סמינר', lecturer: null })
   })

@@ -191,6 +191,14 @@ describe('Yedion sync against local Supabase', () => {
     }
   });
 
+  it('a first export in which no event can be read is error/unrecognized and writes nothing', async () => {
+    const id = await connect(user, 'yedion');
+    const foreign = YEDION.replaceAll('TZID=Asia/Jerusalem', 'TZID=Europe/London');
+    expect(foreign).not.toBe(YEDION);
+    expect(await runSourceSync(id, { fetchImpl: respond(foreign) })).toEqual({ outcome: 'error', code: 'unrecognized' });
+    expect(await count('class_sessions', user.id)).toBe(0);
+  });
+
   it('an empty export after one with events is error/empty_export and changes nothing', async () => {
     const id = await connect(user, 'yedion');
     expect((await runSourceSync(id, { fetchImpl: respond(YEDION) })).outcome).toBe('success');
