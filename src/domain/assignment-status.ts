@@ -33,6 +33,8 @@ export type HomeGroups = {
   week: HomeItem[];
   /** Friday and Saturday only: what is due in the week that starts on Sunday. */
   nextWeek: HomeItem[];
+  /** In progress and due after everything above: started work stays in view until it is due. */
+  inProgress: HomeItem[];
   done: HomeItem[];
   preConnection: HomeItem[];
 };
@@ -64,7 +66,9 @@ const byDue = (a: HomeItem, b: HomeItem) => Date.parse(a.due_at) - Date.parse(b.
  * preConnection); `today` therefore holds the items still due later today.
  * `week` is after today through Saturday. On Friday and Saturday the week is nearly over, so the
  * coming one (Sunday through Saturday) is shown too, as `nextWeek`: without it an item due on
- * Sunday would be in no group all weekend. quiz_open items appear nowhere.
+ * Sunday would be in no group all weekend. An item due after all of these is listed only once the
+ * student has started it (`inProgress`); untouched, it waits for its week. quiz_open items appear
+ * nowhere.
  */
 export function homeGroups(items: HomeItem[], now: Date | number): HomeGroups {
   const nowMs = toMs(now);
@@ -73,7 +77,7 @@ export function homeGroups(items: HomeItem[], now: Date | number): HomeGroups {
   const saturday = new Date(Date.parse(`${lastDay}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
   const nextSaturday = new Date(Date.parse(`${saturday}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
   const weekend = daysBetween(today, saturday) <= 1;
-  const g: HomeGroups = { overdue: [], today: [], week: [], nextWeek: [], done: [], preConnection: [] };
+  const g: HomeGroups = { overdue: [], today: [], week: [], nextWeek: [], inProgress: [], done: [], preConnection: [] };
 
   for (const item of items) {
     if (item.kind === 'quiz_open') continue;
@@ -87,6 +91,7 @@ export function homeGroups(items: HomeItem[], now: Date | number): HomeGroups {
       if (day === today) g.today.push(item);
       else if (daysBetween(today, day) > 0 && day <= saturday) g.week.push(item);
       else if (weekend && day > saturday && day <= nextSaturday) g.nextWeek.push(item);
+      else if (item.status === 'in_progress') g.inProgress.push(item);
     }
   }
   for (const list of Object.values(g)) list.sort(byDue);

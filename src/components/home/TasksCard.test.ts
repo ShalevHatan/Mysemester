@@ -64,6 +64,19 @@ describe('TasksCard', () => {
     expect(render({ items: [sunday] })).not.toContain('השבוע הבא');
   });
 
+  it('lists what is in progress and due later in its own group, after the week', () => {
+    const working = item({ id: 'l1', title: 'פרויקט גמר', status: 'in_progress', due_at: '2026-12-20T21:59:00Z' });
+    const untouched = item({ id: 'l2', title: 'רחוקה', due_at: '2026-12-20T21:59:00Z' });
+    const html = render({ items: [week, working, untouched] });
+    const order = ['>השבוע</h3>', 'השבוע 1', '>בעבודה, למועד מאוחר יותר</h3>', 'פרויקט גמר'].map((s) => html.indexOf(s));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Not started and due later: still not this week's business.
+    expect(html).not.toContain('רחוקה');
+    expect(render({ items: [working] })).not.toContain('אין מטלות פתוחות השבוע.');
+    expect(render({ items: [week] })).not.toContain('בעבודה, למועד מאוחר יותר');
+  });
+
   it('shows the three groups in order, each with its items', () => {
     const html = render();
     const order = ['>באיחור</h3>', 'באיחור 1', '>היום</h3>', 'היום 1', '>השבוע</h3>', 'השבוע 1'].map((s) =>

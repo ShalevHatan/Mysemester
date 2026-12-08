@@ -47,8 +47,8 @@ const connectLink = (
 );
 
 /**
- * "מה על הפרק": overdue, today and this week, a collapsed "הושלמו (N)" and the items from before
- * connecting. A check is optimistic; each item's saves go through one queue, so the last
+ * "מה על הפרק": overdue, today and this week, what is in progress and due later, a collapsed
+ * "הושלמו (N)" and the items from before connecting. A check is optimistic; each item's saves go through one queue, so the last
  * click wins, and a failed save reverts and says so.
  */
 export function TasksCard({ items, courses, source, connectedAt = null, demo = false, loadFailed, now }: TasksCardProps) {
@@ -94,11 +94,15 @@ export function TasksCard({ items, courses, source, connectedAt = null, demo = f
     next?.focus();
   }, [optimistic]);
 
-  /** If the row's box has focus (keyboard, mouse or screen reader), remember where it was. */
-  const keepFocus = (id: string) => {
+  /**
+   * If the row's box has focus (keyboard, mouse or screen reader), remember where it was. With
+   * `anywhere`, focus anywhere in the row counts (its menu button, after the menu closed).
+   */
+  const keepFocus = (id: string, anywhere = false) => {
     const row = cardRef.current?.querySelector<HTMLElement>(`[data-task-id="${id}"]`);
     const box = row?.querySelector<HTMLElement>('[role="checkbox"]');
-    if (!row || !box || document.activeElement !== box) return;
+    if (!row || !box) return;
+    if (anywhere ? !row.contains(document.activeElement) : document.activeElement !== box) return;
     const scope = row.closest('[data-done-list]') ? DONE_BOXES : OPEN_BOXES;
     const index = [...(cardRef.current?.querySelectorAll<HTMLElement>(scope) ?? [])].indexOf(box);
     focusAfter.current = { scope, index: Math.max(index, 0) };
@@ -165,12 +169,13 @@ export function TasksCard({ items, courses, source, connectedAt = null, demo = f
 
   const g = homeGroups(optimistic, now);
   const names = new Map(courses.map((c) => [c.id, c]));
-  const hasLinks = [...g.overdue, ...g.today, ...g.week, ...g.nextWeek].some((i) => itemMoodleUrl(i, names.get(i.course_id)) !== null);
+  const hasLinks = [...g.overdue, ...g.today, ...g.week, ...g.nextWeek, ...g.inProgress].some((i) => itemMoodleUrl(i, names.get(i.course_id)) !== null);
   const groups = [
     { key: 'overdue', title: 'באיחור', items: g.overdue },
     { key: 'today', title: 'היום', items: g.today },
     { key: 'week', title: 'השבוע', items: g.week },
     { key: 'next-week', title: 'השבוע הבא', items: g.nextWeek },
+    { key: 'in-progress', title: 'בעבודה, למועד מאוחר יותר', items: g.inProgress },
   ].filter((group) => group.items.length > 0);
 
   const row = (item: HomeItem, overdue: boolean) => (
@@ -183,7 +188,11 @@ export function TasksCard({ items, courses, source, connectedAt = null, demo = f
       overdue={overdue}
       flags={itemFlags(item, connectedAt)}
       onToggle={(checked, viaKeyboard) => onToggle(item, checked, viaKeyboard)}
-      onStatus={(status) => change(item.id, status)}
+      onStatus={(status) => {
+        // Back to "לא התחלתי", an item that is due later leaves the card: focus stays in the list.
+        if (status === 'not_started' && g.inProgress.includes(item)) keepFocus(item.id, true);
+        change(item.id, status);
+      }}
       menuExtra={
         item.source === 'manual'
           ? (close) => (
