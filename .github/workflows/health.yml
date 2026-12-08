@@ -1,0 +1,42 @@
+name: Health
+
+# Asks the live site whether the scheduled sync keeps up. A failed run sends GitHub's usual
+# "run failed" mail to the repository owner, which is the whole alert.
+#
+# Two limits to know: GitHub may start a scheduled run late, and it switches scheduled workflows
+# off after 60 days without activity in the repository.
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEALTH_URL: https://mysemester-iota.vercel.app/api/health
+    steps:
+      - name: Ask /api/health
+        run: |
+          # Three tries, a minute and a half apart: one slow answer is not an alert, and the
+          # route keeps its answer for a minute, so a sooner retry would read the same one.
+          for try in 1 2 3; do
+            rm -f body.txt
+            code=$(curl --silent --show-error --max-time 20 --output body.txt --write-out '%{http_code}' "$HEALTH_URL" || true)
+            body=$(head -c 20 body.txt 2>/dev/null || true)
+            echo "try $try: status $code, body '$body'"
+            if [ "$code" = "200" ] && [ "$body" = "ok" ]; then
+              exit 0
+            fi
+            if [ "$try" != "3" ]; then sleep 90; fi
+          done
+          echo "::error::/api/health did not answer 200 ok (last: status $code, body '$body')"
+          exit 1
