@@ -379,6 +379,44 @@ test('"+ משימה / מטלה" with no hour: the task is due on its day, with n
   await expect(week.getByText(title)).toHaveCount(1);
 });
 
+test('an item due in a few weeks shows on the home only once it is in progress, and leaves when it is not', async ({ page }) => {
+  await signIn(page, student);
+  await page.getByRole('button', { name: '+ משימה / מטלה' }).click();
+  const dialog = page.getByRole('dialog', { name: 'פריט חדש' });
+  const title = `פרויקט ${Date.now() % 100000}`;
+  await dialog.getByText('משימה', { exact: true }).click();
+  await dialog.getByLabel('שם').fill(title);
+  await dialog.getByLabel('קורס').selectOption({ index: 1 });
+  await dialog.getByLabel('תאריך').fill(new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10));
+  await dialog.getByRole('button', { name: 'שמור' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'המשימה נוספה' })).toBeVisible();
+  // Not started and weeks away: not this week's business.
+  await expect(card(page).getByText(title, { exact: true })).toHaveCount(0);
+
+  // Started, on the board.
+  await page.goto('/assignments');
+  const started = page.waitForResponse((r) => {
+    const request = r.request();
+    return request.method() === 'POST' && !!request.headers()['next-action'] && (request.postData() ?? '').includes('in_progress');
+  });
+  await page.getByRole('combobox', { name: `מצב: ${title}` }).selectOption('in_progress');
+  await started;
+
+  await page.goto('/');
+  const later = group(page, 'בעבודה, למועד מאוחר יותר');
+  await expect(later.getByText(title, { exact: true })).toBeVisible();
+
+  // Back to "לא התחלתי" from its menu: it leaves the card, and focus stays in the card.
+  await later.getByRole('button', { name: `בעבודה, אפשרויות עבור ${title}` }).click();
+  await page.getByRole('dialog', { name: `אפשרויות עבור ${title}` }).getByRole('button', { name: 'לא התחלתי' }).click();
+  await expect(card(page).getByText(title, { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-tasks-card]') !== null)).toBe(true);
+  await saved(page);
+  await page.reload();
+  await expect(card(page).getByText(title, { exact: true })).toHaveCount(0);
+});
+
 for (const [button, name] of [
   ['+ משימה / מטלה', 'פריט חדש'],
   ['+ זמן לימוד', 'קבע זמן למידה'],

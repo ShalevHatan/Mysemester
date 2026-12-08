@@ -119,6 +119,28 @@ describe('homeGroups', () => {
     }
   });
 
+  it('an item in progress that is due after the groups above has its own group', () => {
+    const working = item({ status: 'in_progress', due_at: '2026-12-20T10:00:00Z' });
+    const sooner = item({ status: 'in_progress', due_at: '2026-12-10T10:00:00Z' });
+    const untouched = item({ due_at: '2026-12-10T10:00:00Z' });
+    const g = homeGroups([working, sooner, untouched], NOW);
+    expect(ids(g.inProgress)).toEqual([sooner.id, working.id]);
+    expect(Object.values(g).flat().map((x) => x.id)).not.toContain(untouched.id);
+  });
+  it('an item in progress that already has a group stays there, once', () => {
+    const overdue = item({ status: 'in_progress', due_at: '2026-12-01T10:00:00Z' });
+    const today = item({ status: 'in_progress', due_at: '2026-12-02T15:00:00Z' });
+    const week = item({ status: 'in_progress', due_at: '2026-12-04T10:00:00Z' });
+    const g = homeGroups([overdue, today, week], NOW);
+    expect(g.inProgress).toEqual([]);
+    expect([ids(g.overdue), ids(g.today), ids(g.week)]).toEqual([[overdue.id], [today.id], [week.id]]);
+    // Friday: next week's item is in "השבוע הבא", only the one after it is here.
+    const next = item({ status: 'in_progress', due_at: '2026-12-08T10:00:00Z' });
+    const after = item({ status: 'in_progress', due_at: '2026-12-15T10:00:00Z' });
+    const friday = homeGroups([next, after], new Date('2026-12-04T08:00:00Z'));
+    expect(ids(friday.nextWeek)).toEqual([next.id]);
+    expect(ids(friday.inProgress)).toEqual([after.id]);
+  });
   it('midnight boundaries: 23:59 today is today, 00:00 tomorrow is week', () => {
     const late = item({ due_at: '2026-12-02T21:59:00Z' });
     const tomorrow = item({ due_at: '2026-12-02T22:00:00Z' });
