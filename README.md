@@ -38,7 +38,7 @@ I'm a fourth-year software engineering student, and my deadlines lived in three 
 - **A sync pipeline that is safe to rerun.** Calendar links are fetched only from allowlisted hosts, without following redirects (SSRF protection), and are stored encrypted with AES-256-GCM. A sync never overwrites fields the student edited, and items that disappear upstream are flagged, not deleted. ([ADR-0004](docs/decisions/0004-sync-pipeline.md))
 - **Time is handled on purpose.** "Today" and "this week" are computed in Jerusalem time, with the week starting on Sunday. Recurring blocks are stored as local time, so they stay put across daylight-saving changes. ([ADR-0009](docs/decisions/0009-calendar-local-time-and-overlaps.md))
 - **Security starts from a written threat model.** A per-request CSP nonce with no inline scripts, least-privilege grants checked by a test, row caps per user, and logs that go through an allowlist of keys so links and tokens never reach them. ([ADR-0015](docs/decisions/0015-threat-model-and-hardening.md))
-- **Four layers of tests, all in CI.** About 490 unit tests on pure domain logic, 551 pgTAP assertions on the database (two users per table), 41 integration tests against a local Supabase, and about 80 Playwright tests, with axe accessibility checks at desktop and phone widths. ([ADR-0002](docs/decisions/0002-local-supabase.md))
+- **Four layers of tests, all in CI.** About 820 unit tests, most of them on pure domain logic, 620 pgTAP assertions on the database (two users per table), 190 integration tests against a local Supabase, and about 150 Playwright tests, with axe accessibility checks at desktop and phone widths. ([ADR-0002](docs/decisions/0002-local-supabase.md))
 
 ## Architecture
 
@@ -85,4 +85,4 @@ The product spec, the architecture decisions and the acceptance of every stage a
 ## More
 
 - [Product spec](docs/product-spec.md) (Hebrew)
-- [Architecture decision records](docs/decisions/README.md) (Hebrew), 15 so far
+- [Architecture decision records](docs/decisions/README.md) (Hebrew), 18 so far

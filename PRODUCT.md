@@ -24,7 +24,7 @@ Moodle (assignments, quizzes) and the Yedion / "תחנת המידע" (lessons, e
 - Statuses: `לא התחלתי`, `בעבודה`, `סומנה כהושלמה`; `עבר המועד, לא סומנה` is computed. "הוגשה ב־Moodle" is never claimed (no authoritative source).
 - Synced due dates are read-only ("לפי Moodle"); manual items are marked "מועד ידני" and editable.
 - No time estimates (decided 2026-12-01); weekly planning assigns days and hours only.
-- Course states: `דורש תשומת לב`, `מאחור בתרגולים` (3+ open sheets), `בקצב`.
+- Course states: `דורש תשומת לב` (an item due today or overdue) and `בקצב`. A third state, `מאחור בתרגולים`, was removed; see `GLOSSARY.md`.
 - Stack is fixed: Next.js App Router, Supabase (RLS), Tailwind, Vitest, Playwright.
 - V2 features are out of scope.
 
