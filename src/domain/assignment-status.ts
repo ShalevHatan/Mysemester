@@ -31,6 +31,8 @@ export type HomeGroups = {
   overdue: HomeItem[];
   today: HomeItem[];
   week: HomeItem[];
+  /** Friday and Saturday only: what is due in the week that starts on Sunday. */
+  nextWeek: HomeItem[];
   done: HomeItem[];
   preConnection: HomeItem[];
 };
@@ -60,14 +62,18 @@ const byDue = (a: HomeItem, b: HomeItem) => Date.parse(a.due_at) - Date.parse(b.
 /**
  * Home-screen groups. An open item whose due instant has passed is overdue (or
  * preConnection); `today` therefore holds the items still due later today.
- * `week` is after today through Saturday. quiz_open items appear nowhere.
+ * `week` is after today through Saturday. On Friday and Saturday the week is nearly over, so the
+ * coming one (Sunday through Saturday) is shown too, as `nextWeek`: without it an item due on
+ * Sunday would be in no group all weekend. quiz_open items appear nowhere.
  */
 export function homeGroups(items: HomeItem[], now: Date | number): HomeGroups {
   const nowMs = toMs(now);
   const today = jerusalemDay(new Date(nowMs));
   const lastDay = weekStart(today);
   const saturday = new Date(Date.parse(`${lastDay}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
-  const g: HomeGroups = { overdue: [], today: [], week: [], done: [], preConnection: [] };
+  const nextSaturday = new Date(Date.parse(`${saturday}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const weekend = daysBetween(today, saturday) <= 1;
+  const g: HomeGroups = { overdue: [], today: [], week: [], nextWeek: [], done: [], preConnection: [] };
 
   for (const item of items) {
     if (item.kind === 'quiz_open') continue;
@@ -80,6 +86,7 @@ export function homeGroups(items: HomeItem[], now: Date | number): HomeGroups {
       const day = jerusalemDay(item.due_at);
       if (day === today) g.today.push(item);
       else if (daysBetween(today, day) > 0 && day <= saturday) g.week.push(item);
+      else if (weekend && day > saturday && day <= nextSaturday) g.nextWeek.push(item);
     }
   }
   for (const list of Object.values(g)) list.sort(byDue);

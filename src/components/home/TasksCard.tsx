@@ -165,11 +165,12 @@ export function TasksCard({ items, courses, source, connectedAt = null, demo = f
 
   const g = homeGroups(optimistic, now);
   const names = new Map(courses.map((c) => [c.id, c]));
-  const hasLinks = [...g.overdue, ...g.today, ...g.week].some((i) => itemMoodleUrl(i, names.get(i.course_id)) !== null);
+  const hasLinks = [...g.overdue, ...g.today, ...g.week, ...g.nextWeek].some((i) => itemMoodleUrl(i, names.get(i.course_id)) !== null);
   const groups = [
     { key: 'overdue', title: 'באיחור', items: g.overdue },
     { key: 'today', title: 'היום', items: g.today },
     { key: 'week', title: 'השבוע', items: g.week },
+    { key: 'next-week', title: 'השבוע הבא', items: g.nextWeek },
   ].filter((group) => group.items.length > 0);
 
   const row = (item: HomeItem, overdue: boolean) => (
