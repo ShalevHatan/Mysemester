@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-prose flex-col gap-6 px-4 py-12 leading-7">
       <h1 className="text-page">מדיניות פרטיות</h1>
-      <p className="text-text-muted">עודכן: 7.12.2026</p>
+      <p className="text-text-muted">עודכן: 8.12.2026</p>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-card">מה נאסף ולמה</h2>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-card">כמה זמן</h2>
-        <p>הנתונים נשמרים כל עוד החשבון קיים. מחיקת החשבון מוחקת את כולם מיד. יומני השרת כוללים רק מזהים טכניים ומספרים, בלי תוכן לימודי ובלי הקישורים.</p>
+        <p>הנתונים נשמרים כל עוד החשבון קיים. מחיקת החשבון מוחקת את כולם מיד. עותק גיבוי יומי, מוצפן, נשמר עד 14 יום ואז נמחק גם הוא. יומני השרת כוללים רק מזהים טכניים ומספרים, בלי תוכן לימודי ובלי הקישורים.</p>
       </section>
 
       <section className="flex flex-col gap-2">
@@ -50,6 +50,7 @@ export default function PrivacyPage() {
         <ul className="list-disc ps-6">
           <li>Supabase: מסד הנתונים וההתחברות, באזור eu-central-1 (פרנקפורט).</li>
           <li>Vercel: הרצת האתר.</li>
+          <li>GitHub: אחסון עותק הגיבוי היומי. העותק מוצפן לפני שהוא נשלח לשם.</li>
           <li>Google: ההתחברות בלבד.</li>
           <li>שירות ההתראות של הדפדפן שלך (למשל של Google או Apple): רק אם הפעלת התראות, ורק הודעה כללית.</li>
         </ul>
