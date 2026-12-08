@@ -12,6 +12,16 @@ const ALLOWED = [
   'dueChanged',
   'missingFlagged',
   'skipped',
+  // the counts of a Yedion sync (apply_yedion_sync): numbers only
+  'seen',
+  'sessions',
+  'exams',
+  'markers',
+  'terms',
+  'coursesCreated',
+  'coursesMatched',
+  'examsMissingFlagged',
+  'sessionsDeleted',
   // cron.sync tally
   'success',
   'errors',

@@ -265,7 +265,10 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
           consecutive_failures: failures,
           locked_until: null,
         };
-  await db.from('calendar_sources').update(sourceUpdate).eq('id', sourceId);
+  const updated = await db.from('calendar_sources').update(sourceUpdate).eq('id', sourceId);
+  // The run's own result stands (what was applied is saved), but the row still shows the previous
+  // attempt and keeps its lock until it expires. Without this line nothing would say why.
+  if (updated.error) logEvent('sync.source_update', { sourceId, userId, status: 'error', code: 'db' });
   // Status moves only between 'active' and 'error'. 'disabled' is the user's choice
   // (possibly made while this run was in flight) and is never overridden.
   if (result.outcome === 'success') {
