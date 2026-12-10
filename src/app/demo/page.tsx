@@ -13,7 +13,11 @@ async function DemoError({ searchParams }: { searchParams: PageProps<'/demo'>['s
   const { error } = await searchParams;
   return error ? (
     <p role="alert" className="text-sm font-medium text-danger">
-      {error === 'captcha' ? 'לא הצלחנו לוודא שאינך רובוט. המתן שהבדיקה תסתיים ונסה שוב.' : 'לא הצלחנו לפתוח את ההדגמה. נסה שוב בעוד רגע.'}
+      {error === 'captcha'
+        ? 'לא הצלחנו לוודא שאינך רובוט. המתן שהבדיקה תסתיים ונסה שוב.'
+        : error === 'full'
+          ? 'ההדגמה מלאה כרגע: יש מקום ל־5 מבקרים בכל פעם. נסה שוב בעוד שעה־שעתיים.'
+          : 'לא הצלחנו לפתוח את ההדגמה. נסה שוב בעוד רגע.'}
     </p>
   ) : null;
 }
@@ -26,7 +30,7 @@ export default function DemoPage(props: PageProps<'/demo'>) {
       <main id="main" tabIndex={-1} className="material welcome-enter flex w-full max-w-md flex-col gap-5 p-7 max-sm:p-5">
       <h1 className="text-page">חשבון הדגמה</h1>
       <p>
-        כאן אפשר לנסות את ״הסמסטר שלי״ עם סמסטר בדוי: מטלות לשבוע, מבחן קרוב, דפי תרגול ויומן. כל מבקר מקבל עותק פרטי, והוא נמחק אחרי 24 שעות.
+        כאן אפשר לנסות את ״הסמסטר שלי״ עם סמסטר בדוי: מטלות לשבוע, מבחן קרוב, דפי תרגול ויומן. כל מבקר מקבל עותק פרטי, והוא נמחק אחרי שעתיים.
       </p>
       <p className="text-sm text-text-muted">בחשבון הדגמה אין חיבור למודל או לידיעון ואין התראות.</p>
       <Suspense fallback={null}>

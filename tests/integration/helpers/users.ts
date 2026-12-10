@@ -74,7 +74,7 @@ export async function deleteTestUser(id: string): Promise<void> {
 
 /**
  * Deletes every demo (anonymous) account in the test stack and says how many. A test that enters
- * through /demo makes one, and nothing else removes it: the hourly cleanup waits 24 hours.
+ * through /demo makes one, and nothing else removes it: the hourly cleanup waits 2 hours.
  */
 export async function deleteDemoAccounts(): Promise<number> {
   const admin = adminClient();

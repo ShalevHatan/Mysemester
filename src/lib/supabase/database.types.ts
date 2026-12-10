@@ -591,6 +591,9 @@ isOneToOne: false
 "delete_manual_item":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"demo_accounts_full":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "log_activity":
 { Args: { "p_course_id": string,"p_details": Json,"p_kind": string,"p_title": string,"p_user_id": string }; Returns: undefined
                            },

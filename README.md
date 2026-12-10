@@ -17,7 +17,7 @@ I'm a fourth-year software engineering student, and my deadlines lived in three 
 - **Course page:** days until the exam, open tasks and practice sheets in one list, notes and an activity log.
 - **Weekly calendar:** classes, exams, planned study time and recurring busy blocks, with overlap checks.
 - **Reminders and reports:** reminders only when something is falling behind (in the app and by Web Push), and printable course and semester reports.
-- **Privacy:** full account deletion, and a demo account with made-up data that deletes itself after 24 hours.
+- **Privacy:** full account deletion, and a demo account with made-up data that deletes itself after 2 hours (5 at a time).
 
 <table><tr>
 <td><img src="docs/screenshots/course-desktop.png" alt="Course page: exam countdown, tasks, notes" width="420"></td>

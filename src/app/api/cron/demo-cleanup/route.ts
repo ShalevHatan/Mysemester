@@ -10,7 +10,7 @@ function authorized(header: string | null): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Hourly: demo accounts older than 24 hours are deleted. Answers with a number only. */
+/** Hourly: demo accounts older than 2 hours are deleted. Answers with a number only. */
 export async function POST(request: Request): Promise<Response> {
   if (!authorized(request.headers.get('authorization'))) return new Response(null, { status: 401 });
   const { deleted } = await cleanupDemoAccounts();
