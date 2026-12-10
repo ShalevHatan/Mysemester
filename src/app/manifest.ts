@@ -12,6 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     background_color: '#eef6f7',
     theme_color: '#0f5f63',
-    icons: [{ src: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' }],
+    icons: [
+      { src: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
+      { src: '/icon.png', sizes: '512x512', type: 'image/png' },
+    ],
   };
 }
