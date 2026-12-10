@@ -21,7 +21,7 @@ export function StatGroup({ id, title, icon, stats, accent = 'users' }: { id: st
     <section id={id} aria-labelledby={headingId} className="adm-glass scroll-mt-24 p-5">
       <h2 id={headingId} className="mb-4 flex items-center gap-2.5 text-base font-medium">
         <span
-          className={`flex size-8 items-center justify-center rounded-full ${accent === 'demo' ? 'bg-[var(--adm-demo)]/15 text-[var(--adm-demo)]' : 'bg-[var(--adm-users)]/15 text-[var(--adm-green-text)]'}`}
+          className={`flex size-8 items-center justify-center rounded-full ${accent === 'demo' ? 'bg-[var(--adm-demo)]/15 text-[var(--adm-demo)]' : 'bg-[var(--adm-grid)] text-[var(--adm-text)]'}`}
         >
           <Icon name={icon} />
         </span>
@@ -31,7 +31,7 @@ export function StatGroup({ id, title, icon, stats, accent = 'users' }: { id: st
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col">
             <dt className="text-sm text-[var(--adm-muted)]">{s.label}</dt>
-            <dd className={`text-2xl font-medium tabular-nums ${s.tone ? toneClass[s.tone] : ''}`}>
+            <dd className={`text-3xl font-semibold tabular-nums ${s.tone ? toneClass[s.tone] : ''}`}>
               {typeof s.value === 'number' ? <CountUp value={s.value} /> : s.value}
             </dd>
             {s.note ? <dd className="text-xs text-[var(--adm-muted)]">{s.note}</dd> : null}

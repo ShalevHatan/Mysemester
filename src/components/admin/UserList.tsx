@@ -30,7 +30,7 @@ export function UserList({ users, now }: { users: AdminUser[]; now: string }) {
           {users.map((u) => (
             <li key={`${u.email}-${u.created_at}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
               <div className="min-w-0">
-                <p className="truncate font-medium">{u.name ?? 'בלי שם'}</p>
+                <p className="truncate font-semibold">{u.name ?? 'בלי שם'}</p>
                 <p className="truncate text-sm text-[var(--adm-muted)]">
                   <bdi>{u.email ?? '—'}</bdi>
                 </p>
@@ -38,15 +38,15 @@ export function UserList({ users, now }: { users: AdminUser[]; now: string }) {
               <dl className="flex gap-5 text-sm tabular-nums">
                 <div>
                   <dt className="text-[13px] text-[var(--adm-muted)]">ביקור אחרון</dt>
-                  <dd className="font-medium">{visit(u.last_visit, now)}</dd>
+                  <dd className="font-semibold">{visit(u.last_visit, now)}</dd>
                 </div>
                 <div>
                   <dt className="text-[13px] text-[var(--adm-muted)]">נרשם</dt>
-                  <dd className="font-medium">{date(u.created_at)}</dd>
+                  <dd className="font-semibold">{date(u.created_at)}</dd>
                 </div>
                 <div>
                   <dt className="text-[13px] text-[var(--adm-muted)]">מקורות</dt>
-                  <dd className="font-medium">{u.sources}</dd>
+                  <dd className="font-semibold">{u.sources}</dd>
                 </div>
               </dl>
             </li>
