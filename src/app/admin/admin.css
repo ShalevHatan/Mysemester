@@ -1,6 +1,6 @@
-/* The owner's dashboard (ADR-0019): light glass over a soft green field. Only this page uses it. */
+/* The owner's dashboard (ADR-0019): light glass over a white field. Only this page uses it. */
 .adm {
-  --adm-bg: #eef7ea;
+  --adm-bg: #ffffff;
   --adm-glass: rgba(255, 255, 255, 0.45);
   --adm-edge: rgba(255, 255, 255, 0.8);
   --adm-text: #0f172a;

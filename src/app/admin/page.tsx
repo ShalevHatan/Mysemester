@@ -135,7 +135,8 @@ export default async function AdminPage() {
                 <div className="flex flex-col">
                   <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">מול אתמול</dt>
                   <dd className={`text-2xl font-medium ${diff > 0 ? 'text-[var(--adm-green-text)]' : diff < 0 ? 'text-[var(--adm-danger)]' : ''}`}>
-                    {diff > 0 ? `+${diff}` : diff}
+                    {/* ltr: in right-to-left text the minus sign would land after the number. */}
+                    <span dir="ltr">{diff > 0 ? `+${diff}` : diff}</span>
                   </dd>
                 </div>
               </dl>
