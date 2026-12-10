@@ -33,18 +33,23 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
   // i counts from the newest day, so the line runs from the inline start (right) into the past.
   const at = (i: number) => series[n - 1 - i];
   const y = (v: number) => PAD.top + (1 - v / max) * (H - PAD.top - PAD.bottom);
-  const path = (key: 'users' | 'demo') => series.map((_, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(at(i)[key]).toFixed(1)}`).join(' ');
-  const empty = series.every((d) => d.users === 0 && d.demo === 0);
+  // Days before tracking began are unknown, not zero: no line there, only a shaded "before" band.
+  const tracked = since ? series.filter((d) => d.day >= since).length : 0;
+  const last = Math.max(0, tracked - 1);
+  const path = (key: 'users' | 'demo') =>
+    Array.from({ length: tracked }, (_, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(at(i)[key]).toFixed(1)}`).join(' ');
+  const empty = tracked === 0 || series.slice(n - tracked).every((d) => d.users === 0 && d.demo === 0);
+  const edge = tracked === 0 ? W - PAD.right : tracked >= n ? PAD.left : (x(tracked - 1) + x(tracked)) / 2;
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - box.left) / box.width) * W;
     const i = Math.round(((W - PAD.right - px) * (n - 1)) / (W - PAD.left - PAD.right));
-    setActive(Math.max(0, Math.min(n - 1, i)));
+    setActive(Math.max(0, Math.min(last, i)));
   };
   const key = (e: KeyboardEvent<SVGSVGElement>) => {
     // Right is the newer side in RTL.
-    if (e.key === 'ArrowLeft') setActive((a) => Math.min(n - 1, (a ?? -1) + 1));
+    if (e.key === 'ArrowLeft') setActive((a) => Math.min(last, (a ?? -1) + 1));
     else if (e.key === 'ArrowRight') setActive((a) => Math.max(0, (a ?? 1) - 1));
     else if (e.key === 'Escape') setActive(null);
     else return;
@@ -105,8 +110,24 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
               {i === 0 ? 'היום' : dayLabel(at(i).day)}
             </text>
           ))}
+          {edge - PAD.left > 1 ? (
+            <g aria-hidden="true">
+              <rect x={PAD.left} y={PAD.top} width={edge - PAD.left} height={H - PAD.top - PAD.bottom} fill="var(--adm-grid)" opacity={0.5} rx={6} />
+              {edge - PAD.left > 80 ? (
+                <text x={(PAD.left + edge) / 2} y={PAD.top + 16} fontSize="11" textAnchor="middle" fill="var(--adm-faint)">
+                  לפני האיסוף
+                </text>
+              ) : null}
+            </g>
+          ) : null}
           {!empty ? (
             <>
+              {tracked === 1 ? (
+                <>
+                  <circle cx={x(0)} cy={y(at(0).demo)} r={3} fill="var(--adm-demo)" />
+                  <circle cx={x(0)} cy={y(at(0).users)} r={3.5} fill="var(--adm-users)" />
+                </>
+              ) : null}
               <path className="adm-line" d={path('demo')} fill="none" stroke="var(--adm-demo)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               <path className="adm-line" d={path('users')} fill="none" stroke="var(--adm-users)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
             </>
@@ -138,7 +159,7 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
             </tr>
           </thead>
           <tbody>
-            {[...series].reverse().map((d) => (
+            {series.slice(n - tracked).reverse().map((d) => (
               <tr key={d.day} className="border-t border-[var(--adm-grid)]">
                 <td className="py-1">{dayLabel(d.day)}</td>
                 <td className="py-1">{d.users}</td>
