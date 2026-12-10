@@ -37,7 +37,7 @@ const UPDATABLE: Record<string, Record<string, unknown>> = {
 
 // Functions a student may call, and the ones that are the sync's or internal.
 const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'put_source_secret', 'update_manual_item'];
-const SERVICE_FUNCTIONS = ['apply_moodle_sync', 'apply_yedion_sync', 'claim_source_sync', 'course_palette', 'log_activity'];
+const SERVICE_FUNCTIONS = ['apply_moodle_sync', 'apply_yedion_sync', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'log_activity'];
 
 type Seeded = { courseId: string; assignmentId: string; noteId: string; sheetId: string; sourceId: string; blockId: string };
 
@@ -152,6 +152,7 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
         ['apply_yedion_sync', { p_source_id: b.sourceId, p_payload: {}, p_skipped: 0 }],
         ['log_activity', { p_user_id: victim.id, p_course_id: b.courseId, p_kind: 'note_added', p_title: 'forged', p_detail: {} }],
         ['course_palette', {}],
+        ['demo_accounts_full', {}],
       ];
       for (const [fn, body] of calls) {
         const r = await rest(`rpc/${fn}`, { method: 'POST', token: tokens[actor], body });

@@ -87,10 +87,19 @@ export async function seedDemo(userId: string, now: Date = new Date()): Promise<
   return { ok: !own.error };
 }
 
-/** Deletes demo accounts (anonymous users) older than 24 hours, through the account-deletion cascade. */
+/** How long a demo account lives. Short, because at most 5 exist at a time (migration 20261221000000_demo_cap). */
+export const DEMO_LIFETIME_MS = 2 * 60 * 60 * 1000;
+
+/** Whether the 5 demo places are taken. The database refuses a 6th account either way; this only picks the message. */
+export async function demoIsFull(): Promise<boolean> {
+  const { data } = await createAdminClient().rpc('demo_accounts_full');
+  return data === true;
+}
+
+/** Deletes demo accounts (anonymous users) older than DEMO_LIFETIME_MS, through the account-deletion cascade. */
 export async function cleanupDemoAccounts(now: Date = new Date()): Promise<{ deleted: number }> {
   const db = createAdminClient();
-  const cutoff = now.getTime() - 24 * 60 * 60 * 1000;
+  const cutoff = now.getTime() - DEMO_LIFETIME_MS;
   // List first, delete after: deleting while paging shifts the pages and skips users.
   const old: string[] = [];
   for (let page = 1; page <= 50; page++) {

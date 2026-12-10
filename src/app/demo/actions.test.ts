@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const env = { turnstileSiteKey: null as string | null };
 const signInAnonymously = vi.fn();
 const seedDemo = vi.fn();
+const demoIsFull = vi.fn();
 const logEvent = vi.fn();
 class Redirect extends Error {
   constructor(readonly to: string) {
@@ -11,7 +12,7 @@ class Redirect extends Error {
 }
 vi.mock('@/lib/env', () => ({ publicEnv: env }));
 vi.mock('@/server/log', () => ({ logEvent }));
-vi.mock('@/server/demo/seed-demo', () => ({ seedDemo }));
+vi.mock('@/server/demo/seed-demo', () => ({ seedDemo, demoIsFull }));
 vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async () => ({ auth: { signInAnonymously } }) }));
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
@@ -33,6 +34,7 @@ describe('startDemo', () => {
     env.turnstileSiteKey = null;
     signInAnonymously.mockReset().mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
     seedDemo.mockReset().mockResolvedValue({ ok: true });
+    demoIsFull.mockReset().mockResolvedValue(false);
     logEvent.mockClear();
   });
 
@@ -66,5 +68,13 @@ describe('startDemo', () => {
   it('any other sign-in failure keeps the general message', async () => {
     signInAnonymously.mockResolvedValue({ data: { user: null }, error: { code: 'over_request_rate_limit' } });
     expect(await run(form())).toBe('/demo?error=1');
+  });
+
+  it('when the database refused the account because the 5 places are taken, the visitor is told the demo is full', async () => {
+    signInAnonymously.mockResolvedValue({ data: { user: null }, error: { code: 'unexpected_failure' } });
+    demoIsFull.mockResolvedValue(true);
+    expect(await run(form())).toBe('/demo?error=full');
+    expect(seedDemo).not.toHaveBeenCalled();
+    expect(logEvent).toHaveBeenCalledWith('demo.start', { status: 'error', code: 'full' });
   });
 });

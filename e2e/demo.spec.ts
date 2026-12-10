@@ -10,7 +10,7 @@ test('the demo opens a made-up semester without signing in, marked as a demo, wi
 
   await page.getByRole('button', { name: 'כניסה לחשבון הדגמה' }).click();
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('note').filter({ hasText: 'חשבון הדגמה: הנתונים בדויים ויימחקו תוך 24 שעות.' })).toBeVisible();
+  await expect(page.getByRole('note').filter({ hasText: 'חשבון הדגמה: הנתונים בדויים ויימחקו תוך שעתיים.' })).toBeVisible();
   const tasks = page.getByRole('region', { name: 'מה על הפרק' });
   await expect(tasks.getByText('מטלה 2: תזמון תהליכים', { exact: true }).first()).toBeVisible();
 
