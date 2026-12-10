@@ -225,6 +225,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"daily_visits": {
+                  Row: {
+                    "day": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"user_id": string
+                  }
+                  Update: {
+                    "day"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_visits_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"demo_daily": {
+                  Row: {
+                    "day": string,"entries": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"entries"?: number
+                  }
+                  Update: {
+                    "day"?: string,"entries"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"exams": {
                   Row: {
                     "client_request_id": string | null,"course_id": string,"created_at": string,"ends_at": string | null,"id": string,"kind": string,"location": string | null,"missing_since": string | null,"moed": number | null,"registered": boolean | null,"source": string,"source_uid": string | null,"starts_at": string,"updated_at": string,"user_id": string
@@ -565,7 +599,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_moodle_sync":
+            "admin_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"apply_moodle_sync":
 { Args: { "p_items": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
                            },
 "apply_yedion_sync":
@@ -608,6 +645,9 @@ isOneToOne: false
                            },
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined
+                           },
+"record_visit":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "trigger_demo_cleanup":
 { Args: Record<PropertyKey, never>; Returns: boolean

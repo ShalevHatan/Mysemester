@@ -3,7 +3,10 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
+import { jerusalemDay } from '@/domain/jerusalem-day';
 import { hardenCookie } from './cookie-options';
+
+const VISIT_COOKIE = 'visit_day';
 
 // The service worker and the manifest are fetched by the browser itself, signed in or not,
 // and robots.txt by crawlers.
@@ -39,6 +42,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const signedIn = Boolean(data?.claims);
   const { pathname } = request.nextUrl;
 
+  // One visit per real user per Israel day, for the owner's dashboard (ADR-0019). The cookie keeps
+  // this to one database call a day. Its result is ignored: a failure loses one visit from the count,
+  // and must neither block the page nor turn into a call on every request.
+  const today = jerusalemDay(new Date());
+  if (signedIn && data?.claims.is_anonymous !== true && request.cookies.get(VISIT_COOKIE)?.value !== today) {
+    await supabase.rpc('record_visit');
+    response.cookies.set(VISIT_COOKIE, today, hardenCookie({ path: '/', maxAge: 2 * 24 * 60 * 60 }, publicEnv.siteUrl));
+  }
+
   const redirectTo = (path: string): NextResponse => {
     const url = request.nextUrl.clone();
     url.pathname = path;
@@ -56,5 +68,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // redirecting them would end in an UnrecognizedActionError crash screen.
   if (!signedIn && !isPublic(pathname) && !(request.method === 'POST' && request.headers.has('next-action'))) return redirectTo('/login');
   if (signedIn && pathname === '/login') return redirectTo('/');
+
+  // The owner's dashboard (ADR-0019) is a plain 404 for anyone else. Decided here, before the page
+  // starts streaming: by then the 200 is sent and notFound() in the page can no longer change it.
+  // The page still checks again (requireOwner) in case this ever stops running.
+  const owner = process.env.OWNER_USER_ID;
+  if ((pathname === '/admin' || pathname.startsWith('/admin/')) && (!owner || data?.claims.sub !== owner)) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/_owner-only';
+    const missing = NextResponse.rewrite(url, { status: 404 });
+    response.cookies.getAll().forEach((cookie) => missing.cookies.set(cookie));
+    Object.entries(cacheHeaders).forEach(([key, value]) => missing.headers.set(key, value));
+    return missing;
+  }
   return response;
 }

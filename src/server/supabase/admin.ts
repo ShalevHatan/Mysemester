@@ -5,7 +5,7 @@ import type { Database } from '@/lib/supabase/database.types';
 
 /**
  * Service-role client: bypasses RLS. The only place SUPABASE_SECRET_KEY is read.
- * Lint allows importing it only from src/sync/** and src/app/api/cron/** (ADR-0001).
+ * Lint limits who may import it (eslint.config.mjs; ADR-0001, ADR-0014, ADR-0019).
  */
 export function createAdminClient(): SupabaseClient<Database> {
   const key = process.env.SUPABASE_SECRET_KEY;
