@@ -92,8 +92,10 @@ test('a page path that looks like an image file still goes through the proxy', a
     expect(res.headers()['location'], path).toBe('/login');
     expect(res.headers()['content-security-policy'], path).toContain("frame-ancestors 'none'");
   }
-  const icon = await request.get('/favicon.ico');
-  expect(icon.status()).toBe(200);
+  for (const path of ['/favicon.ico', '/icon.png', '/apple-icon.png']) {
+    const icon = await request.get(path, { maxRedirects: 0 });
+    expect(icon.status(), path).toBe(200);
+  }
 });
 
 test('the scripts on a page carry the nonce of its policy', async ({ request }) => {

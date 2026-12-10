@@ -10,7 +10,7 @@ const VISIT_COOKIE = 'visit_day';
 
 // The service worker and the manifest are fetched by the browser itself, signed in or not,
 // and robots.txt by crawlers.
-export const PUBLIC_PATHS = ['/login', '/privacy', '/demo', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/api/cron/demo-cleanup', '/api/health', '/sw.js', '/manifest.webmanifest', '/robots.txt'];
+export const PUBLIC_PATHS = ['/login', '/privacy', '/demo', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/api/cron/demo-cleanup', '/api/health', '/sw.js', '/manifest.webmanifest', '/robots.txt', '/icon.png', '/apple-icon.png'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
