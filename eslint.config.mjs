@@ -33,9 +33,9 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // And the admin client is imported only by the sync service, cron routes and account deletion.
+    // And the admin client is imported only by the sync service, cron routes, account deletion, the demo and the owner's dashboard.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/sync/**", "src/app/api/cron/**", "src/server/supabase/admin.ts", "src/server/account/**", "src/server/demo/**"],
+    ignores: ["src/sync/**", "src/app/api/cron/**", "src/server/supabase/admin.ts", "src/server/account/**", "src/server/demo/**", "src/server/admin/**"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -44,7 +44,7 @@ const eslintConfig = defineConfig([
             {
               group: ["@/server/supabase/admin", "**/server/supabase/admin", "**/supabase/admin"],
               message:
-                "The admin client bypasses RLS; import it only from src/sync/**, src/app/api/cron/**, src/server/account/** or src/server/demo/** (ADR-0001, ADR-0014).",
+                "The admin client bypasses RLS; import it only from src/sync/**, src/app/api/cron/**, src/server/account/**, src/server/demo/** or src/server/admin/** (ADR-0001, ADR-0014, ADR-0019).",
             },
           ],
         },

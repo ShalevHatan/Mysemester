@@ -1,0 +1,152 @@
+/* The owner's dashboard (ADR-0019): light glass over a soft green field. Only this page uses it. */
+.adm {
+  --adm-bg: #eef7ea;
+  --adm-glass: rgba(255, 255, 255, 0.45);
+  --adm-edge: rgba(255, 255, 255, 0.8);
+  --adm-text: #0f172a;
+  --adm-muted: #475569;
+  --adm-faint: #64748b;
+  --adm-green-text: #166534;
+  --adm-users: #16a34a;
+  --adm-demo: #7c3aed;
+  --adm-danger: #b91c1c;
+  --adm-grid: rgba(15, 23, 42, 0.08);
+  --adm-shadow: 0 10px 30px -6px rgba(22, 101, 52, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --adm-shadow-hover: 0 18px 40px -8px rgba(22, 101, 52, 0.26), 0 3px 8px rgba(15, 23, 42, 0.08);
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--adm-bg);
+  color: var(--adm-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .adm {
+    --adm-bg: #0d1712;
+    --adm-glass: rgba(15, 23, 42, 0.55);
+    --adm-edge: rgba(255, 255, 255, 0.12);
+    --adm-text: #ecfdf5;
+    --adm-muted: #b6c6bd;
+    --adm-faint: #9aaba2;
+    --adm-green-text: #86efac;
+    --adm-demo: #8b5cf6;
+    --adm-danger: #fca5a5;
+    --adm-grid: rgba(255, 255, 255, 0.1);
+    --adm-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --adm-shadow-hover: 0 18px 40px -8px rgba(0, 0, 0, 0.6), 0 3px 8px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* Color fields for the glass to blur. They drift slowly; reduced motion stops them (globals.css). */
+.adm-blob {
+  position: fixed;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: adm-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes adm-drift {
+  to {
+    transform: translate(48px, 36px) scale(1.12);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .adm-blob {
+    opacity: 0.28;
+  }
+}
+
+.adm-glass {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--adm-edge);
+  border-radius: 20px;
+  background: var(--adm-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--adm-shadow);
+  transition:
+    transform var(--dur-ui) var(--ease-out),
+    box-shadow var(--dur-ui) var(--ease-out),
+    opacity 400ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The sheen: light catching the top corner of the glass. */
+.adm-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 45%);
+  pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .adm-glass {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--adm-shadow);
+  }
+
+  .adm-glass::before {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 45%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .adm-glass:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--adm-shadow-hover);
+  }
+}
+
+.adm-glass > * {
+  position: relative;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .adm-glass {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .adm-glass {
+    background: var(--adm-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .adm-blob,
+  .adm-glass::before {
+    display: none;
+  }
+}
+
+/* The visits line draws itself in once. */
+.adm-line {
+  stroke-dasharray: 2000;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 900ms var(--ease-out);
+
+  @starting-style {
+    stroke-dashoffset: 2000;
+  }
+}
+
+.adm-pulse {
+  animation: adm-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes adm-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}

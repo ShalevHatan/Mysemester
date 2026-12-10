@@ -3,7 +3,10 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
+import { jerusalemDay } from '@/domain/jerusalem-day';
 import { hardenCookie } from './cookie-options';
+
+const VISIT_COOKIE = 'visit_day';
 
 // The service worker and the manifest are fetched by the browser itself, signed in or not,
 // and robots.txt by crawlers.
@@ -38,6 +41,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
   const { pathname } = request.nextUrl;
+
+  // One visit per real user per Israel day, for the owner's dashboard (ADR-0019). The cookie keeps
+  // this to one database call a day. Its result is ignored: a failure loses one visit from the count,
+  // and must neither block the page nor turn into a call on every request.
+  const today = jerusalemDay(new Date());
+  if (signedIn && data?.claims.is_anonymous !== true && request.cookies.get(VISIT_COOKIE)?.value !== today) {
+    await supabase.rpc('record_visit');
+    response.cookies.set(VISIT_COOKIE, today, hardenCookie({ path: '/', maxAge: 2 * 24 * 60 * 60 }, publicEnv.siteUrl));
+  }
 
   const redirectTo = (path: string): NextResponse => {
     const url = request.nextUrl.clone();

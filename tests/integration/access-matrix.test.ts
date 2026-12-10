@@ -15,9 +15,11 @@ const untouched = (r: Reply): boolean => r.status >= 400 || (r.status < 300 && r
 
 const TABLES = [
   'activity_log', 'assignments', 'calendar_markers', 'calendar_source_secrets', 'calendar_sources', 'class_sessions',
-  'course_aliases', 'courses', 'exams', 'notes', 'practice_sheets', 'profiles', 'push_deliveries', 'push_subscriptions',
+  'course_aliases', 'courses', 'daily_visits', 'exams', 'notes', 'practice_sheets', 'profiles', 'push_deliveries', 'push_subscriptions',
   'reminder_settings', 'reminder_states', 'session_hides', 'study_allocations', 'sync_runs', 'terms', 'unavailable_blocks', 'unavailable_exceptions',
 ] as const;
+// Tables that belong to no student: the owner's dashboard counts (ADR-0019). Nobody reads or writes them through the API.
+const SHARED_TABLES = ['demo_daily'] as const;
 const ownerColumn = (table: string) => (table === 'profiles' ? 'id' : 'user_id');
 
 // A column the student may update on their own rows (from the column grants): the write aimed
@@ -36,8 +38,8 @@ const UPDATABLE: Record<string, Record<string, unknown>> = {
 };
 
 // Functions a student may call, and the ones that are the sync's or internal.
-const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'put_source_secret', 'update_manual_item'];
-const SERVICE_FUNCTIONS = ['apply_moodle_sync', 'apply_yedion_sync', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'log_activity'];
+const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'put_source_secret', 'record_visit', 'update_manual_item'];
+const SERVICE_FUNCTIONS = ['admin_stats', 'apply_moodle_sync', 'apply_yedion_sync', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'log_activity'];
 
 type Seeded = { courseId: string; assignmentId: string; noteId: string; sheetId: string; sourceId: string; blockId: string };
 
@@ -59,6 +61,7 @@ async function seed(userId: string): Promise<Seeded> {
   await insert('unavailable_exceptions', { block_id: block.id, original_date: '2026-12-10', cancelled: true });
   await insert('study_allocations', { course_id: course.id, day: '2026-12-11', duration_minutes: 60 });
   await insert('session_hides', { course_id: course.id, session_type: 'lecture', weekday: 2, start_time: '10:00' });
+  await insert('daily_visits', { day: '2026-12-10' });
   await insert('reminder_states', { reminder_key: 'k1' });
   await insert('reminder_settings', { reminder_type: 'overdue_open', enabled: true });
   const sub = await insert('push_subscriptions', { endpoint: `https://fcm.googleapis.com/fcm/send/${userId}`, p256dh: 'k', auth: 's' });
@@ -112,7 +115,7 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
   it('covers every table and function the API exposes', async () => {
     const spec = (await admin('')).body as { paths: Record<string, unknown> };
     const paths = Object.keys(spec.paths).filter((p) => p !== '/');
-    expect(paths.filter((p) => !p.startsWith('/rpc/')).map((p) => p.slice(1)).sort()).toEqual([...TABLES].sort());
+    expect(paths.filter((p) => !p.startsWith('/rpc/')).map((p) => p.slice(1)).sort()).toEqual([...TABLES, ...SHARED_TABLES].sort());
     expect(paths.filter((p) => p.startsWith('/rpc/')).map((p) => p.slice(5)).sort()).toEqual([...STUDENT_FUNCTIONS, ...SERVICE_FUNCTIONS].sort());
   });
 
@@ -153,12 +156,27 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
         ['log_activity', { p_user_id: victim.id, p_course_id: b.courseId, p_kind: 'note_added', p_title: 'forged', p_detail: {} }],
         ['course_palette', {}],
         ['demo_accounts_full', {}],
+        ['admin_stats', {}],
       ];
       for (const [fn, body] of calls) {
         const r = await rest(`rpc/${fn}`, { method: 'POST', token: tokens[actor], body });
         expect(r.status, `${fn} ${JSON.stringify(r.body)}`).toBeGreaterThanOrEqual(400);
       }
     });
+  });
+
+  it.each(SHARED_TABLES)('%s: no actor can read, change or delete it', async (table) => {
+    await admin(table, { method: 'POST', body: { day: '2026-12-01', entries: 1 } });
+    for (const actor of ACTORS) {
+      const read = await rest(`${table}?select=*`, { token: tokens[actor] });
+      expect(untouched(read), JSON.stringify(read)).toBe(true);
+      const update = await rest(`${table}?day=eq.2026-12-01`, { method: 'PATCH', token: tokens[actor], body: { entries: 99 } });
+      expect(untouched(update), JSON.stringify(update)).toBe(true);
+      const del = await rest(`${table}?day=eq.2026-12-01`, { method: 'DELETE', token: tokens[actor] });
+      expect(untouched(del), JSON.stringify(del)).toBe(true);
+    }
+    expect(rows(await admin(`${table}?day=eq.2026-12-01`))).toEqual([{ day: '2026-12-01', entries: 1 }]);
+    await admin(`${table}?day=eq.2026-12-01`, { method: 'DELETE' });
   });
 
   it('a student cannot insert into the victim\'s account, or hang a row of their own on the victim\'s rows', async () => {
@@ -181,6 +199,9 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
       ['activity_log', { course_id: a.courseId, kind: 'note_added', actor: 'sync' }],
       ['sync_runs', { source_id: a.sourceId, outcome: 'success' }],
       ['profiles', { id: attacker.id }],
+      ['daily_visits', { user_id: victim.id, day: '2026-12-11' }],
+      ['daily_visits', { day: '2026-12-11' }],
+      ['demo_daily', { day: '2026-12-11', entries: 99 }],
     ];
     for (const [table, body] of inserts) {
       const r = await rest(table, { method: 'POST', token: tokens.student, body });

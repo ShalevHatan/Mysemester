@@ -169,3 +169,22 @@ test('the health address answers a signed-out monitor with one word, never with 
   expect(response.headers()['cache-control']).toBe('no-store');
   expect(['ok', 'late']).toContain(await response.text());
 });
+
+test('the owner dashboard is a plain 404 for anyone but the owner', async ({ page, context, request }) => {
+  // Signed out: the proxy sends the visitor to the login page, as for every private page.
+  const signedOut = await request.get('/admin', { maxRedirects: 0 });
+  expect([303, 307]).toContain(signedOut.status());
+  expect(signedOut.headers()['location']).toContain('/login');
+
+  // Signed in as a student (OWNER_USER_ID is never this test user): the page does not admit it exists.
+  await signIn(page);
+  const response = await page.goto('/admin');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'הדף לא נמצא' })).toBeVisible();
+  await expect(page.getByText('נכנסו היום')).toHaveCount(0);
+
+  // The visit was counted once for today, in a cookie page scripts cannot read.
+  const visit = (await context.cookies()).find((c) => c.name === 'visit_day');
+  expect(visit?.httpOnly).toBe(true);
+  expect(visit?.sameSite).toBe('Lax');
+});
