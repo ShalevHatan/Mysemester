@@ -52,6 +52,8 @@ export default async function AdminPage() {
   const successRate = s.health.syncs_24h ? Math.round((s.health.success_24h / s.health.syncs_24h) * 100) : null;
   // "X מתוך Y" in words: a slash between two numbers flips around in right-to-left text.
   const of = (n: number) => `${n} מתוך ${s.users.total}`;
+  // No sync in 24 hours is a problem, not a quiet "all good".
+  const noSyncs = s.health.syncs_24h === 0;
 
   return (
     <div className="adm" dir="rtl">
@@ -62,12 +64,12 @@ export default async function AdminPage() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:flex-row md:p-6">
         <nav aria-label="חלקי הדף" className="adm-glass sticky top-3 z-10 shrink-0 p-2 md:top-6 md:h-fit md:w-56 md:p-4">
           <p className="hidden px-2 pb-3 text-sm font-medium text-[var(--adm-green-text)] md:block">הסמסטר שלי · נתונים</p>
-          <ul className="flex gap-1 overflow-x-auto md:flex-col">
+          <ul className="flex justify-between overflow-x-auto md:flex-col md:justify-start md:gap-1">
             {SECTIONS.map((sec) => (
               <li key={sec.id}>
                 <a
                   href={`#${sec.id}`}
-                  className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm text-[var(--adm-muted)] transition-colors duration-200 hover:bg-white/50 hover:text-[var(--adm-text)] focus-visible:outline-2 focus-visible:outline-[var(--adm-users)]"
+                  className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl px-1.5 text-[13px] md:gap-2 md:px-3 md:text-sm text-[var(--adm-muted)] transition-colors duration-200 hover:bg-white/50 hover:text-[var(--adm-text)] focus-visible:outline-2 focus-visible:outline-[var(--adm-users)]"
                 >
                   <Icon name={sec.icon} />
                   {sec.label}
@@ -92,7 +94,7 @@ export default async function AdminPage() {
               <h1 className="text-2xl font-semibold">{greeting(generated)}</h1>
               <p className="text-[var(--adm-muted)]">ככה האפליקציה נראית עכשיו</p>
             </div>
-            <LiveRefresh label="חי · מתרענן כל דקה" />
+            <LiveRefresh generatedAt={s.generated_at} />
           </header>
 
           <section id="today" aria-labelledby="today-title" className="adm-glass scroll-mt-24 p-6">
@@ -170,7 +172,7 @@ export default async function AdminPage() {
                 {
                   label: 'הצליחו',
                   value: successRate === null ? '—' : `${successRate}%`,
-                  tone: successRate !== null && successRate < 90 ? 'bad' : 'good',
+                  tone: successRate === null ? undefined : successRate < 90 ? 'bad' : 'good',
                   note: s.health.skipped_24h ? `${s.health.skipped_24h} דולגו (cooldown)` : undefined,
                 },
                 {
@@ -187,7 +189,12 @@ export default async function AdminPage() {
                 {
                   label: 'סנכרון מוצלח אחרון',
                   value: ago(s.health.last_success_at, now),
-                  note: s.health.failing_sources ? `${s.health.failing_sources} מקורות נכשלים` : 'כל המקורות תקינים',
+                  tone: noSyncs || !s.health.last_success_at ? 'bad' : undefined,
+                  note: noSyncs
+                    ? 'אין סנכרונים ב-24 ש׳'
+                    : s.health.failing_sources
+                      ? `${s.health.failing_sources} מקורות נכשלים`
+                      : 'כל המקורות תקינים',
                 },
               ]}
             />
