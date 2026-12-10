@@ -61,20 +61,20 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
   const totalDemo = series.reduce((s, d) => s + d.demo, 0);
 
   return (
-    <section aria-labelledby={titleId} className="adm-glass p-5">
+    <section aria-labelledby={titleId} className="material p-5 md:p-6">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id={titleId} className="text-base font-medium">
+          <h2 id={titleId} className="text-card">
             כניסות ביום, 30 הימים האחרונים
           </h2>
-          <p className="text-sm text-[var(--adm-muted)]">{since ? `נאסף מ-${dayLabel(since)}` : 'האיסוף מתחיל בכניסה הבאה'}</p>
-          <p className="font-mono text-[11px] text-[var(--adm-faint)]">
+          <p className="text-sm text-text-muted">{since ? `נאסף מ-${dayLabel(since)}` : 'האיסוף מתחיל בכניסה הבאה'}</p>
+          <p className="font-mono text-[11px] text-text-muted">
             <bdi>daily_visits, demo_daily</bdi>
           </p>
         </div>
-        <ul className="flex gap-4 text-sm text-[var(--adm-muted)]">
+        <ul className="flex gap-4 text-sm text-text-muted">
           <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-0.5 w-4 rounded bg-[var(--adm-users)]" />
+            <span aria-hidden="true" className="h-0.5 w-4 rounded bg-accent" />
             משתמשים
           </li>
           <li className="flex items-center gap-1.5">
@@ -87,7 +87,7 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
       <div ref={box} className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full touch-pan-y outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-[var(--adm-users)]"
+          className="block w-full touch-pan-y outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-foreground"
           role="img"
           aria-label={`כניסות ב-30 ימים: ${totalUsers} של משתמשים ו-${totalDemo} של דמו. חצים לעבור בין הימים.`}
           tabIndex={0}
@@ -99,22 +99,22 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
         >
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--adm-grid)" />
-              <text x={PAD.left - 8} y={y(t) + 4} fontSize="11" textAnchor="end" fill="var(--adm-faint)">
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-separator)" />
+              <text x={PAD.left - 8} y={y(t) + 4} fontSize="11" textAnchor="end" fill="var(--color-text-muted)">
                 {t}
               </text>
             </g>
           ))}
           {[0, Math.floor((n - 1) / 2), n - 1].map((i) => (
-            <text key={i} x={x(i)} y={H - 8} fontSize="11" textAnchor="middle" fill="var(--adm-faint)">
+            <text key={i} x={x(i)} y={H - 8} fontSize="11" textAnchor="middle" fill="var(--color-text-muted)">
               {i === 0 ? 'היום' : dayLabel(at(i).day)}
             </text>
           ))}
           {edge - PAD.left > 1 ? (
             <g aria-hidden="true">
-              <rect x={PAD.left} y={PAD.top} width={edge - PAD.left} height={H - PAD.top - PAD.bottom} fill="var(--adm-grid)" opacity={0.5} rx={6} />
+              <rect x={PAD.left} y={PAD.top} width={edge - PAD.left} height={H - PAD.top - PAD.bottom} fill="var(--color-separator)" opacity={0.5} rx={6} />
               {edge - PAD.left > 80 ? (
-                <text x={(PAD.left + edge) / 2} y={PAD.top + 16} fontSize="11" textAnchor="middle" fill="var(--adm-faint)">
+                <text x={(PAD.left + edge) / 2} y={PAD.top + 16} fontSize="11" textAnchor="middle" fill="var(--color-text-muted)">
                   לפני האיסוף
                 </text>
               ) : null}
@@ -125,25 +125,25 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
               {tracked === 1 ? (
                 <>
                   <circle cx={x(0)} cy={y(at(0).demo)} r={3} fill="var(--adm-demo)" />
-                  <circle cx={x(0)} cy={y(at(0).users)} r={3.5} fill="var(--adm-users)" />
+                  <circle cx={x(0)} cy={y(at(0).users)} r={3.5} fill="var(--color-accent)" />
                 </>
               ) : null}
               <path className="adm-line" d={path('demo')} fill="none" stroke="var(--adm-demo)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-              <path className="adm-line" d={path('users')} fill="none" stroke="var(--adm-users)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+              <path className="adm-line" d={path('users')} fill="none" stroke="var(--color-accent)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
             </>
           ) : null}
           {point && active !== null ? (
             <g>
-              <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--adm-faint)" strokeDasharray="3 3" />
-              <circle cx={x(active)} cy={y(point.users)} r={5} fill="var(--adm-bg)" stroke="var(--adm-users)" strokeWidth={2.5} />
-              <circle cx={x(active)} cy={y(point.demo)} r={4} fill="var(--adm-bg)" stroke="var(--adm-demo)" strokeWidth={2} />
+              <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--color-text-muted)" strokeDasharray="3 3" />
+              <circle cx={x(active)} cy={y(point.users)} r={5} fill="#ffffff" stroke="var(--color-accent)" strokeWidth={2.5} />
+              <circle cx={x(active)} cy={y(point.demo)} r={4} fill="#ffffff" stroke="var(--adm-demo)" strokeWidth={2} />
             </g>
           ) : null}
         </svg>
         {empty ? (
-          <p className="absolute inset-0 flex items-center justify-center text-sm text-[var(--adm-muted)]">עוד אין כניסות. הקו יתחיל להתמלא מהיום.</p>
+          <p className="absolute inset-0 flex items-center justify-center text-sm text-text-muted">עוד אין כניסות. הקו יתחיל להתמלא מהיום.</p>
         ) : null}
-        <p aria-live="polite" className="min-h-5 text-sm tabular-nums text-[var(--adm-text)]">
+        <p aria-live="polite" className="min-h-5 text-sm tabular-nums text-foreground">
           {point && active !== null ? `${active === 0 ? 'היום' : dayLabel(point.day)}: משתמשים ${point.users} · דמו ${point.demo}` : ''}
         </p>
       </div>
@@ -152,7 +152,7 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">הצג כטבלה</summary>
         <table className="mt-2 w-full tabular-nums">
           <thead>
-            <tr className="text-start text-[var(--adm-muted)]">
+            <tr className="text-start text-text-muted">
               <th scope="col" className="py-1 text-start font-normal">יום</th>
               <th scope="col" className="py-1 text-start font-normal">משתמשים</th>
               <th scope="col" className="py-1 text-start font-normal">דמו</th>
@@ -160,7 +160,7 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
           </thead>
           <tbody>
             {series.slice(n - tracked).reverse().map((d) => (
-              <tr key={d.day} className="border-t border-[var(--adm-grid)]">
+              <tr key={d.day} className="border-t border-separator">
                 <td className="py-1">{dayLabel(d.day)}</td>
                 <td className="py-1">{d.users}</td>
                 <td className="py-1">{d.demo}</td>
