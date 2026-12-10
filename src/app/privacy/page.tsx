@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { publicEnv } from '@/lib/env';
 
 export const metadata: Metadata = { title: 'מדיניות פרטיות' };
 
@@ -8,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-prose flex-col gap-6 px-4 py-12 leading-7">
       <h1 className="text-page">מדיניות פרטיות</h1>
-      <p className="text-text-muted">עודכן: 8.12.2026</p>
+      <p className="text-text-muted">עודכן: 10.12.2026</p>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-card">מה נאסף ולמה</h2>
@@ -52,6 +53,9 @@ export default function PrivacyPage() {
           <li>Vercel: הרצת האתר.</li>
           <li>GitHub: אחסון עותק הגיבוי היומי. העותק מוצפן לפני שהוא נשלח לשם.</li>
           <li>Google: ההתחברות בלבד.</li>
+          {publicEnv.turnstileSiteKey !== null && (
+            <li>Cloudflare: בדיקת ה־CAPTCHA בכניסה לחשבון ההדגמה בלבד. היא רואה את כתובת ה־IP ופרטים טכניים של הדפדפן, ולא שום נתון ששמרת באתר.</li>
+          )}
           <li>שירות ההתראות של הדפדפן שלך (למשל של Google או Apple): רק אם הפעלת התראות, ורק הודעה כללית.</li>
         </ul>
       </section>
