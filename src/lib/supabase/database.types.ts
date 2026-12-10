@@ -602,6 +602,11 @@ isOneToOne: false
             "admin_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_users":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"email": string,"last_visit": string,"name": string,"sources": number
+            }[]
+                           },
 "apply_moodle_sync":
 { Args: { "p_items": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
                            },

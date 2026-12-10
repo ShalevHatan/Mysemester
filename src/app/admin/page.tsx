@@ -3,9 +3,10 @@ import { CountUp } from '@/components/admin/CountUp';
 import { Icon, type IconName } from '@/components/admin/icons';
 import { LiveRefresh } from '@/components/admin/LiveRefresh';
 import { StatGroup } from '@/components/admin/StatGroup';
+import { UserList } from '@/components/admin/UserList';
 import { VisitsChart } from '@/components/admin/VisitsChart';
 import { requireOwner } from '@/server/admin/require-owner';
-import { loadAdminStats } from '@/server/admin/stats';
+import { loadAdminStats, loadAdminUsers } from '@/server/admin/stats';
 import './admin.css';
 
 export const metadata: Metadata = { title: 'נתוני האפליקציה', robots: { index: false, follow: false } };
@@ -45,7 +46,7 @@ function greeting(now: Date): string {
 export default async function AdminPage() {
   // Before anything renders: anyone but the owner gets the plain 404.
   await requireOwner();
-  const s = await loadAdminStats();
+  const [s, users] = await Promise.all([loadAdminStats(), loadAdminUsers()]);
   const generated = new Date(s.generated_at);
   const now = generated.getTime();
   const diff = s.today.active - s.today.active_yesterday;
@@ -215,6 +216,8 @@ export default async function AdminPage() {
               ]}
             />
           </div>
+
+          <UserList users={users} now={s.generated_at} />
 
           <VisitsChart series={s.series} since={s.tracking_since} />
         </main>

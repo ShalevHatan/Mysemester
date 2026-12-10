@@ -27,3 +27,13 @@ export async function loadAdminStats(): Promise<AdminStats> {
   if (error || !data) throw new Error(`admin_stats failed: ${error?.message ?? 'no data'}`);
   return data as AdminStats;
 }
+
+/** One row of public.admin_users() (migration 20261223000000_admin_users). Real users only. */
+export type AdminUser = { name: string | null; email: string | null; created_at: string; last_visit: string | null; sources: number };
+
+/** Call only after requireOwner(): names and emails of every registered user. */
+export async function loadAdminUsers(): Promise<AdminUser[]> {
+  const { data, error } = await createAdminClient().rpc('admin_users');
+  if (error || !data) throw new Error(`admin_users failed: ${error?.message ?? 'no data'}`);
+  return data;
+}
