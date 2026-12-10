@@ -1,7 +1,7 @@
 # גיבוי ושחזור של מסד הנתונים
 
-התוכנית החינמית של Supabase לא כוללת גיבויים. לכן יש גיבוי משלנו: כל לילה `.github/workflows/backup.yml`
-מוריד את המסד של הייצור, מצפין אותו, ושומר אותו כ־artifact של הריצה ב־GitHub למשך 14 יום.
+התוכנית החינמית של Supabase לא כוללת גיבויים. לכן יש גיבוי משלנו, בריפו פרטי נפרד: [`mysemester-backup`](https://github.com/ShalevHatan/mysemester-backup).
+הוא נפרד כדי שקבצי הגיבוי יישארו פרטיים גם כשריפו הקוד ציבורי. כל לילה הוא מוריד את המסד של הייצור, מצפין אותו, ושומר אותו כ־artifact של הריצה ב־GitHub למשך 14 יום.
 
 ## מה נשמר
 
@@ -36,17 +36,17 @@
 3. **שני סודות ב־GitHub.** כל פקודה שואלת על הערך ולא מציגה אותו:
 
    ```bash
-   gh secret set BACKUP_PASSPHRASE
+   gh secret set BACKUP_PASSPHRASE -R ShalevHatan/mysemester-backup
    ```
 
    ```bash
-   gh secret set BACKUP_DB_URL
+   gh secret set BACKUP_DB_URL -R ShalevHatan/mysemester-backup
    ```
 
 4. **ריצה ראשונה ביד**, כדי לא לחכות ללילה:
 
    ```bash
-   gh workflow run backup.yml
+   gh workflow run backup.yml -R ShalevHatan/mysemester-backup
    ```
 
 ## איך יודעים שזה עובד
@@ -55,10 +55,7 @@
 - הסקריפט נכשל בעצמו אם חסרות בגיבוי הטבלאות `auth.users` או `public.profiles`, או אם קובץ יצא ריק.
 - שורת הסיום בלוג של הריצה כותבת את גודל הקובץ ואת מספר השורות ב־`data.sql`. ירידה חדה מיום ליום היא סימן לבדוק.
 
-שתי מגבלות:
-
-- GitHub מכבה ריצות מתוזמנות אחרי 60 יום בלי פעילות בריפו, ואז הגיבוי נפסק בלי הודעה.
-- הגיבוי הוא פעם ביום. מה שנכתב אחרי הגיבוי האחרון לא ישוחזר.
+מגבלה: הגיבוי הוא פעם ביום. מה שנכתב אחרי הגיבוי האחרון לא ישוחזר.
 
 ## שחזור
 
@@ -68,11 +65,11 @@
 1. **להוריד את הגיבוי.** `<run-id>` מופיע ברשימת הריצות:
 
    ```bash
-   gh run list --workflow backup.yml --limit 14
+   gh run list --workflow backup.yml --limit 14 -R ShalevHatan/mysemester-backup
    ```
 
    ```bash
-   gh run download <run-id> --dir restore
+   gh run download <run-id> --dir restore -R ShalevHatan/mysemester-backup
    ```
 
 2. **לפתוח את ההצפנה.** הפקודה שואלת על סיסמת הגיבוי:
@@ -96,11 +93,11 @@
 5. **אם זה פרויקט חדש**, לחבר אליו את האפליקציה:
    - ב־Vercel: `NEXT_PUBLIC_SUPABASE_URL`, ‏`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, ‏`SUPABASE_SECRET_KEY`. המפתח `ICAL_TOKEN_KEY` נשאר כמו שהיה.
    - ב־Supabase: כניסה עם Google (אותו client), כתובות ההפניה, והסודות ב־Vault: ‏`cron_sync_url`, ‏`cron_reminders_url`, ‏`cron_demo_cleanup_url` ו־`cron_secret`.
-   - ב־GitHub: לעדכן את `BACKUP_DB_URL` למסד החדש.
+   - ב־GitHub, בריפו `mysemester-backup`: לעדכן את `BACKUP_DB_URL` למסד החדש.
 
 6. **לבדוק:** להיכנס לאתר, לראות את הנתונים, ולוודא ש־`/api/health` עונה `ok` אחרי הסנכרון המתוזמן הבא.
 
 ## פרטיות
 
-הגיבוי מכיל נתונים אישיים, ולכן הוא מוצפן לפני שהוא עוזב את המכונה שיצרה אותו, והריפו פרטי. חשבון שנמחק נשאר
+הגיבוי מכיל נתונים אישיים, ולכן הוא מוצפן לפני שהוא עוזב את המכונה שיצרה אותו, ונשמר רק בריפו הפרטי `mysemester-backup`. חשבון שנמחק נשאר
 בגיבויים שכבר נוצרו עד שהם פוקעים, לכל היותר 14 יום. זה כתוב בדף הפרטיות.
