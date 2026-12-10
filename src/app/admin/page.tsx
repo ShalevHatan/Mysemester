@@ -54,6 +54,12 @@ export default async function AdminPage() {
   const of = (n: number) => `${n} מתוך ${s.users.total}`;
   // No sync in 24 hours is a problem, not a quiet "all good".
   const noSyncs = s.health.syncs_24h === 0;
+  // The one line the owner opens the page for: is anything broken? Empty when nothing is.
+  const problems = [
+    noSyncs && 'אין סנכרונים ב-24 ש׳',
+    s.health.errors_24h > 0 && `${s.health.errors_24h} סנכרונים נכשלו`,
+    s.health.failing_sources > 0 && `${s.health.failing_sources} מקורות נכשלים`,
+  ].filter(Boolean);
 
   return (
     <div className="adm" dir="rtl">
@@ -92,7 +98,17 @@ export default async function AdminPage() {
           <header className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl font-semibold">{greeting(generated)}</h1>
-              <p className="text-[var(--adm-muted)]">ככה האפליקציה נראית עכשיו</p>
+              {problems.length ? (
+                <a href="#health" className="inline-flex min-h-6 items-center gap-1.5 font-medium text-[var(--adm-danger)] underline-offset-4 hover:underline">
+                  <Icon name="alert" className="size-4" />
+                  {problems.join(' · ')}
+                </a>
+              ) : (
+                <p className="inline-flex items-center gap-1.5 font-medium text-[var(--adm-green-text)]">
+                  <Icon name="health" className="size-4" />
+                  הכל תקין
+                </p>
+              )}
             </div>
             <LiveRefresh generatedAt={s.generated_at} />
           </header>
@@ -105,18 +121,18 @@ export default async function AdminPage() {
               <p className="text-5xl leading-none font-medium tabular-nums">
                 <CountUp value={s.today.active} />
               </p>
-              <dl className="flex gap-8 tabular-nums">
+              <dl className="flex gap-5 tabular-nums sm:gap-8">
                 {[
-                  ['7 ימים', s.today.active_7d],
-                  ['30 ימים', s.today.active_30d],
+                  ['שונים ב-7 ימים', s.today.active_7d],
+                  ['שונים ב-30 ימים', s.today.active_30d],
                 ].map(([label, value]) => (
                   <div key={label} className="flex flex-col">
-                    <dt className="text-sm text-[var(--adm-muted)]">{label}</dt>
+                    <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">{label}</dt>
                     <dd className="text-2xl font-medium">{value}</dd>
                   </div>
                 ))}
                 <div className="flex flex-col">
-                  <dt className="text-sm text-[var(--adm-muted)]">מול אתמול</dt>
+                  <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">מול אתמול</dt>
                   <dd className={`text-2xl font-medium ${diff > 0 ? 'text-[var(--adm-green-text)]' : diff < 0 ? 'text-[var(--adm-danger)]' : ''}`}>
                     {diff > 0 ? `+${diff}` : diff}
                   </dd>
@@ -148,8 +164,8 @@ export default async function AdminPage() {
               stats={[
                 { label: 'כניסות היום', value: s.demo.today, source: 'demo_daily' },
                 { label: 'פעילים עכשיו', value: `${s.demo.active_now} מתוך ${s.demo.capacity}` },
-                { label: '7 ימים', value: s.demo.last_7d },
-                { label: '30 ימים', value: s.demo.last_30d },
+                { label: 'כניסות ב-7 ימים', value: s.demo.last_7d },
+                { label: 'כניסות ב-30 ימים', value: s.demo.last_30d },
               ]}
             />
             <StatGroup
@@ -160,7 +176,7 @@ export default async function AdminPage() {
                 { label: 'חיברו Moodle', value: of(s.usage.moodle), source: 'calendar_sources' },
                 { label: 'חיברו ידיעון', value: of(s.usage.yedion) },
                 { label: 'התראות פעילות', value: of(s.usage.push_users), source: 'push_subscriptions' },
-                { label: 'התראות שנשלחו (7 ימים)', value: s.usage.push_sent_7d, source: 'push_deliveries' },
+                { label: 'התראות שנשלחו ב-7 ימים', value: s.usage.push_sent_7d, source: 'push_deliveries' },
               ]}
             />
             <StatGroup
