@@ -149,7 +149,7 @@ export function VisitsChart({ series, since }: { series: VisitDay[]; since: stri
       </div>
 
       <details className="mt-1 text-sm">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-[var(--adm-green-text)]">הצג כטבלה</summary>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">הצג כטבלה</summary>
         <table className="mt-2 w-full tabular-nums">
           <thead>
             <tr className="text-start text-[var(--adm-muted)]">

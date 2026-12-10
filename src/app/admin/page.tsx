@@ -64,13 +64,10 @@ export default async function AdminPage() {
 
   return (
     <div className="adm" dir="rtl">
-      <div aria-hidden="true" className="adm-blob -top-24 -left-20 size-[22rem] bg-lime-300" />
-      <div aria-hidden="true" className="adm-blob top-1/2 right-[8%] size-80 bg-emerald-300 [animation-duration:24s]" />
-      <div aria-hidden="true" className="adm-blob bottom-[-6rem] left-1/3 size-72 bg-teal-200 [animation-duration:30s]" />
 
       <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:flex-row md:p-6">
         <nav aria-label="חלקי הדף" className="adm-glass sticky top-3 z-10 shrink-0 p-2 md:top-6 md:h-fit md:w-56 md:p-4">
-          <p className="hidden px-2 pb-3 text-sm font-medium text-[var(--adm-green-text)] md:block">הסמסטר שלי · נתונים</p>
+          <p className="hidden px-2 pb-3 text-sm font-semibold md:block">הסמסטר שלי · נתונים</p>
           <ul className="flex justify-between overflow-x-auto md:flex-col md:justify-start md:gap-1">
             {SECTIONS.map((sec) => (
               <li key={sec.id}>
@@ -86,7 +83,7 @@ export default async function AdminPage() {
           </ul>
           <div className="mt-4 hidden rounded-xl bg-[var(--adm-grid)] p-3 text-sm md:block">
             <p className="text-[var(--adm-muted)]">דמו פעיל עכשיו</p>
-            <p className="text-lg font-medium tabular-nums">
+            <p className="text-lg font-semibold tabular-nums">
               {s.demo.active_now} מתוך {s.demo.capacity}
             </p>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--adm-grid)]" aria-hidden="true">
@@ -119,7 +116,7 @@ export default async function AdminPage() {
               נכנסו היום
             </h2>
             <div className="mt-1 flex flex-wrap items-end gap-x-10 gap-y-4">
-              <p className="text-5xl leading-none font-medium tabular-nums">
+              <p className="text-6xl leading-none font-semibold tabular-nums">
                 <CountUp value={s.today.active} />
               </p>
               <dl className="flex gap-5 tabular-nums sm:gap-8">
@@ -129,13 +126,14 @@ export default async function AdminPage() {
                 ].map(([label, value]) => (
                   <div key={label} className="flex flex-col">
                     <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">{label}</dt>
-                    <dd className="text-2xl font-medium">{value}</dd>
+                    <dd className="text-3xl font-semibold">{value}</dd>
                   </div>
                 ))}
                 <div className="flex flex-col">
                   <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">מול אתמול</dt>
-                  <dd className={`text-2xl font-medium ${diff > 0 ? 'text-[var(--adm-green-text)]' : diff < 0 ? 'text-[var(--adm-danger)]' : ''}`}>
-                    {diff > 0 ? `+${diff}` : diff}
+                  <dd className={`text-3xl font-semibold ${diff > 0 ? 'text-[var(--adm-green-text)]' : diff < 0 ? 'text-[var(--adm-danger)]' : ''}`}>
+                    {/* ltr: in right-to-left text the minus sign would land after the number. */}
+                    <span dir="ltr">{diff > 0 ? `+${diff}` : diff}</span>
                   </dd>
                 </div>
               </dl>

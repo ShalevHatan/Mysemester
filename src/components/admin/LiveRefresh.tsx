@@ -41,7 +41,7 @@ export function LiveRefresh({ generatedAt }: { generatedAt: string }) {
 
   return (
     <span className={`inline-flex items-center gap-2 text-sm ${stale ? 'text-[var(--adm-danger)]' : 'text-[var(--adm-green-text)]'}`}>
-      <span aria-hidden="true" className={`size-2 rounded-full ${stale ? 'bg-[var(--adm-danger)]' : 'adm-pulse bg-[var(--adm-users)]'}`} />
+      <span aria-hidden="true" className={`size-2 rounded-full ${stale ? 'bg-[var(--adm-danger)]' : 'adm-pulse bg-[var(--adm-green-text)]'}`} />
       {stale ? `לא מתעדכן · ${when}` : `חי · ${when}`}
       {/* Announced once when it goes stale, not on every minute tick. */}
       <span role="status" className="sr-only">
