@@ -68,5 +68,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // redirecting them would end in an UnrecognizedActionError crash screen.
   if (!signedIn && !isPublic(pathname) && !(request.method === 'POST' && request.headers.has('next-action'))) return redirectTo('/login');
   if (signedIn && pathname === '/login') return redirectTo('/');
+
+  // The owner's dashboard (ADR-0019) is a plain 404 for anyone else. Decided here, before the page
+  // starts streaming: by then the 200 is sent and notFound() in the page can no longer change it.
+  // The page still checks again (requireOwner) in case this ever stops running.
+  const owner = process.env.OWNER_USER_ID;
+  if ((pathname === '/admin' || pathname.startsWith('/admin/')) && (!owner || data?.claims.sub !== owner)) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/_owner-only';
+    const missing = NextResponse.rewrite(url, { status: 404 });
+    response.cookies.getAll().forEach((cookie) => missing.cookies.set(cookie));
+    Object.entries(cacheHeaders).forEach(([key, value]) => missing.headers.set(key, value));
+    return missing;
+  }
   return response;
 }
