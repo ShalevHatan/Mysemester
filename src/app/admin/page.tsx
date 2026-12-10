@@ -63,17 +63,19 @@ export default async function AdminPage() {
   ].filter(Boolean);
 
   return (
-    <div className="adm" dir="rtl">
-
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:flex-row md:p-6">
-        <nav aria-label="חלקי הדף" className="adm-glass sticky top-3 z-10 shrink-0 p-2 md:top-6 md:h-fit md:w-56 md:p-4">
-          <p className="hidden px-2 pb-3 text-sm font-semibold md:block">הסמסטר שלי · נתונים</p>
+    // The app's own frame (src/app/(app)/layout.tsx): the canvas, a glass side panel, white cards.
+    <div className="adm app-canvas flex min-h-screen flex-col md:flex-row md:gap-3 md:p-3">
+        <nav
+          aria-label="חלקי הדף"
+          className="material-heavy sticky top-0 z-10 border-x-0 border-t-0 p-2 md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-[22px] md:border md:p-3"
+        >
+          <p className="hidden px-3 pt-1 pb-3 font-semibold md:block">הסמסטר שלי · נתונים</p>
           <ul className="flex justify-between overflow-x-auto md:flex-col md:justify-start md:gap-1">
             {SECTIONS.map((sec) => (
               <li key={sec.id}>
                 <a
                   href={`#${sec.id}`}
-                  className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl px-1.5 text-[13px] md:gap-2 md:px-3 md:text-sm text-[var(--adm-muted)] transition-colors duration-200 hover:bg-white/50 hover:text-[var(--adm-text)] focus-visible:outline-2 focus-visible:outline-[var(--adm-users)]"
+                  className="pressable flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl px-1.5 text-[13px] font-medium md:gap-2 md:px-3 md:text-base"
                 >
                   <Icon name={sec.icon} />
                   {sec.label}
@@ -81,28 +83,29 @@ export default async function AdminPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 hidden rounded-xl bg-[var(--adm-grid)] p-3 text-sm md:block">
-            <p className="text-[var(--adm-muted)]">דמו פעיל עכשיו</p>
+          <div className="mt-4 hidden rounded-xl bg-[var(--glass-fill-strong)] p-3 text-sm md:block">
+            <p className="text-text-muted">דמו פעיל עכשיו</p>
             <p className="text-lg font-semibold tabular-nums">
               {s.demo.active_now} מתוך {s.demo.capacity}
             </p>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--adm-grid)]" aria-hidden="true">
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-fill-strong" aria-hidden="true">
               <div className="h-full rounded-full bg-[var(--adm-demo)]" style={{ width: `${(s.demo.active_now / s.demo.capacity) * 100}%` }} />
             </div>
           </div>
         </nav>
 
-        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-6 outline-none">
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-semibold">{greeting(generated)}</h1>
+        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-4 p-3 outline-none md:p-0">
+          <header className="material-heavy flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-[22px] px-5 py-4 max-lg:px-4">
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium text-text-muted">{greeting(generated)}</p>
+              <h1 className="text-page">נתוני האפליקציה</h1>
               {problems.length ? (
-                <a href="#health" className="inline-flex min-h-6 items-center gap-1.5 font-medium text-[var(--adm-danger)] underline-offset-4 hover:underline">
+                <a href="#health" className="inline-flex w-fit items-center gap-1.5 rounded-full bg-danger-bg px-2.5 py-0.5 text-sm font-medium text-danger underline-offset-4 hover:underline">
                   <Icon name="alert" className="size-4" />
                   {problems.join(' · ')}
                 </a>
               ) : (
-                <p className="inline-flex items-center gap-1.5 font-medium text-[var(--adm-green-text)]">
+                <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-bg px-2.5 py-0.5 text-sm font-medium text-accent">
                   <Icon name="health" className="size-4" />
                   הכל תקין
                 </p>
@@ -111,12 +114,12 @@ export default async function AdminPage() {
             <LiveRefresh generatedAt={s.generated_at} />
           </header>
 
-          <section id="today" aria-labelledby="today-title" className="adm-glass scroll-mt-24 p-6">
-            <h2 id="today-title" className="text-sm text-[var(--adm-muted)]">
+          <section id="today" aria-labelledby="today-title" className="material scroll-mt-24 p-5 md:p-6">
+            <h2 id="today-title" className="text-card">
               נכנסו היום
             </h2>
             <div className="mt-1 flex flex-wrap items-end gap-x-10 gap-y-4">
-              <p className="text-6xl leading-none font-semibold tabular-nums">
+              <p className="text-hero tabular-nums">
                 <CountUp value={s.today.active} />
               </p>
               <dl className="flex gap-5 tabular-nums sm:gap-8">
@@ -125,25 +128,25 @@ export default async function AdminPage() {
                   ['שונים ב-30 ימים', s.today.active_30d],
                 ].map(([label, value]) => (
                   <div key={label} className="flex flex-col">
-                    <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">{label}</dt>
+                    <dt className="text-[13px] whitespace-nowrap text-text-muted sm:text-sm">{label}</dt>
                     <dd className="text-3xl font-semibold">{value}</dd>
                   </div>
                 ))}
                 <div className="flex flex-col">
-                  <dt className="text-[13px] whitespace-nowrap text-[var(--adm-muted)] sm:text-sm">מול אתמול</dt>
-                  <dd className={`text-3xl font-semibold ${diff > 0 ? 'text-[var(--adm-green-text)]' : diff < 0 ? 'text-[var(--adm-danger)]' : ''}`}>
+                  <dt className="text-[13px] whitespace-nowrap text-text-muted sm:text-sm">מול אתמול</dt>
+                  <dd className={`text-3xl font-semibold ${diff > 0 ? 'text-accent' : diff < 0 ? 'text-danger' : ''}`}>
                     {/* ltr: in right-to-left text the minus sign would land after the number. */}
                     <span dir="ltr">{diff > 0 ? `+${diff}` : diff}</span>
                   </dd>
                 </div>
               </dl>
             </div>
-            <p className="mt-3 text-xs text-[var(--adm-faint)]">
+            <p className="mt-3 text-xs text-text-muted">
               <bdi className="font-mono text-[11px]">daily_visits</bdi> · יום לפי שעון ישראל
             </p>
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <StatGroup
               id="users"
               title="משתמשים"
@@ -195,7 +198,7 @@ export default async function AdminPage() {
                   value: s.health.errors_24h,
                   tone: s.health.errors_24h ? 'bad' : undefined,
                   note: s.health.errors_24h ? (
-                    <span className="inline-flex items-center gap-1 text-[var(--adm-danger)]">
+                    <span className="inline-flex items-center gap-1 text-danger">
                       <Icon name="alert" className="size-3.5" />
                       הכי נפוץ: <span dir="ltr">{s.health.top_error ?? '—'}</span>
                     </span>
@@ -219,7 +222,6 @@ export default async function AdminPage() {
 
           <VisitsChart series={s.series} since={s.tracking_since} />
         </main>
-      </div>
     </div>
   );
 }
