@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { AccessLostBanner } from '@/components/home/AccessLostBanner';
+import { CourseMatchBanner } from '@/components/home/CourseMatchBanner';
 import { CoursesTable } from '@/components/home/CoursesTable';
 import { Onboarding } from '@/components/home/Onboarding';
 import { PageHeader, TASKS_ANCHOR } from '@/components/home/PageHeader';
@@ -10,6 +11,7 @@ import { TasksCard } from '@/components/home/TasksCard';
 import { WeekPlanCard } from '@/components/home/WeekPlanCard';
 import { homeView } from '@/domain/home';
 import { requireUser } from '@/server/auth/require-user';
+import { loadCourseMatches } from '@/server/sources/course-matches';
 import { loadHomeInput } from '@/server/home/load';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
@@ -30,8 +32,12 @@ async function loadView() {
   const claims = await requireUser();
   const now = Date.now();
   const supabase = await createSupabaseServerClient();
-  const view = homeView(await loadHomeInput(supabase, { now, isDemo: claims.is_anonymous === true }), now);
-  return { view, now };
+  const [input, matches] = await Promise.all([
+    loadHomeInput(supabase, { now, isDemo: claims.is_anonymous === true }),
+    // Only the courses the student is asked about; the folded-away ones join on their own.
+    loadCourseMatches(supabase),
+  ]);
+  return { view: homeView(input, now), now, matchCount: matches.pending.length };
 }
 
 /**
@@ -39,7 +45,7 @@ async function loadView() {
  * show in src/domain/home.ts (homeView); this component only draws the view.
  */
 async function Home() {
-  const { view, now } = await loadView();
+  const { view, now, matchCount } = await loadView();
 
   // A first sign-in with nothing connected goes to the guide.
   if (view.mode === 'guide') redirect('/welcome');
@@ -74,6 +80,7 @@ async function Home() {
       <Area delay="[--enter-delay:0ms]" className="flex flex-col gap-3">
         {header}
         {tasks.source?.accessLost ? <AccessLostBanner /> : null}
+        {matchCount > 0 ? <CourseMatchBanner count={matchCount} /> : null}
       </Area>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <Area id={TASKS_ANCHOR} delay="[--enter-delay:40ms]" className="scroll-mt-4">
