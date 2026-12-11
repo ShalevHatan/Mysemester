@@ -1,8 +1,10 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buttonClasses } from "@/components/ui/Button";
+import { Logo } from "./Logo";
 import { NAV_ITEMS } from "./nav-items";
 
 const ROW = "flex min-h-11 items-center rounded-[10px] px-3";
@@ -63,17 +65,24 @@ export function Sidebar() {
 
   return (
     // The heavier sidebar material: a strip on phones, a floating inset panel from md up.
-    <div className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-[22px] md:border md:p-3">
-      <button
-        ref={toggleRef}
-        type="button"
-        aria-controls="site-nav"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className={buttonClasses("glass", "md:hidden")}
-      >
-        תפריט
-      </button>
+    <aside aria-label="סרגל צד" className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-[22px] md:border md:p-3">
+      <Link href="/" className="mb-3 hidden items-center gap-2.5 px-2 pt-1 text-lg font-semibold md:flex">
+        <Logo className="size-11" />
+        הסמסטר שלי
+      </Link>
+      <div className="flex items-center gap-2 md:hidden">
+        <Logo className="size-9" />
+        <button
+          ref={toggleRef}
+          type="button"
+          aria-controls="site-nav"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className={buttonClasses("glass")}
+        >
+          תפריט
+        </button>
+      </div>
       <nav
         id="site-nav"
         aria-label="ראשי"
@@ -83,6 +92,6 @@ export function Sidebar() {
           <CurrentNavItems />
         </Suspense>
       </nav>
-    </div>
+    </aside>
   );
 }

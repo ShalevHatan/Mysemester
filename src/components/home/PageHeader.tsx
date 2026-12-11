@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Logo } from '@/components/shell/Logo';
 
 export { currentTermLabel, type TermLike } from '@/domain/term';
 
@@ -18,13 +19,16 @@ export function PageHeader({
 }) {
   return (
     <header className="material-heavy flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-[22px] px-5 py-4 max-lg:px-4">
-      <div className="flex flex-col gap-1">
-        {termLabel ? (
-          <p className="text-sm font-medium text-text-muted">
-            <bdi>{termLabel}</bdi>
-          </p>
-        ) : null}
-        <h1 className="text-page">השבוע שלי</h1>
+      <div className="flex items-center gap-4">
+        <Logo className="size-16 md:size-20" />
+        <div className="flex flex-col gap-1">
+          {termLabel ? (
+            <p className="text-sm font-medium text-text-muted">
+              <bdi>{termLabel}</bdi>
+            </p>
+          ) : null}
+          <h1 className="text-page">השבוע שלי</h1>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href="/calendar" className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4">
