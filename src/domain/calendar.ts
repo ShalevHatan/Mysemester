@@ -57,6 +57,11 @@ export function addDays(day: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d) + n * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** `day` and the six days after it. */
+export function nextDays(day: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(day, i));
+}
+
 /** Sunday..Saturday of the week that contains `day`. */
 export function weekDays(day: string): string[] {
   const sunday = weekStart(day);

@@ -457,10 +457,10 @@ for (const width of [1280, 375]) {
           (s) => (s as HTMLElement).offsetParent !== null,
         );
         const names = regions.map((s) => document.getElementById(s.getAttribute('aria-labelledby')!)?.textContent);
-        return names.indexOf('על מה אני עובד השבוע') < names.indexOf('מה על הפרק');
+        return names.indexOf('על מה אני עובד בשבוע הקרוב') < names.indexOf('מה על הפרק');
       });
       expect(planFirst).toBe(false);
-      await expect(page.getByRole('region', { name: 'על מה אני עובד השבוע' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' })).toBeVisible();
       await expect(card(page).getByRole('listitem').first()).toBeInViewport();
       await settled(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

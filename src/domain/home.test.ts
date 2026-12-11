@@ -200,11 +200,11 @@ describe('homeView: the tasks card', () => {
 });
 
 describe('homeView: the week plan', () => {
-  it('lays out this week, Sunday to Saturday', () => {
+  it('lays out the seven days from today', () => {
     const view = homeView(connected(), NOW);
     if (view.mode !== 'ready') throw new Error('expected the full home');
     expect(view.planFailed).toBe(false);
-    expect(view.week?.days).toEqual(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']);
+    expect(view.week?.days).toEqual(['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08']);
   });
 
   it('has no week when the plan failed to load, and still offers study time for the courses', () => {

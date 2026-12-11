@@ -170,7 +170,7 @@ test('scenario 8: 90 minutes at a set time stay 90 after a private block; anothe
 
 test('the week plan shows on the home page with its total', async ({ page }) => {
   await signIn(page, student);
-  await expect(page.getByRole('region', { name: 'על מה אני עובד השבוע' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'לתכנון השבוע' }).first()).toHaveAttribute('href', '/calendar');
 });
 

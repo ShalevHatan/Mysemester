@@ -13,11 +13,11 @@ const shortDate = (day: string) => {
 type PlanItem = { id: string; title: string; minutes: number; time: string | null; color: string | null };
 
 /**
- * "על מה אני עובד השבוע": the study time planned for each remaining day of this week, and the
+ * "על מה אני עובד בשבוע הקרוב": the study time planned for each of the next seven days, and the
  * day's total across all courses. The plan is managed in the calendar.
  */
 export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek | null; today: string; loadFailed: boolean }) {
-  const title = 'על מה אני עובד השבוע';
+  const title = 'על מה אני עובד בשבוע הקרוב';
   if (loadFailed || !week) {
     return (
       <Card title={title}>
@@ -28,14 +28,13 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
     );
   }
 
-  const days = week.days.filter((d) => d >= today);
   const itemsOf = (day: string): PlanItem[] => [
     ...week.events
       .filter((e) => e.kind === 'study' && e.date === day)
       .map((e) => ({ id: e.id, title: e.title, minutes: toMinutes(e.end) - toMinutes(e.start), time: e.start, color: e.color })),
     ...week.untimed.filter((u) => u.day === day).map((u) => ({ id: u.id, title: u.title, minutes: u.minutes, time: null, color: u.color })),
   ];
-  const planned = days.filter((d) => itemsOf(d).length > 0);
+  const planned = week.days.filter((d) => itemsOf(d).length > 0);
 
   return (
     <Card
@@ -47,7 +46,7 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
       }
     >
       {planned.length === 0 ? (
-        <p className="text-text-muted">עוד לא תכננת זמן למידה לימים הבאים של השבוע.</p>
+        <p className="text-text-muted">עוד לא תכננת זמן למידה לשבוע הקרוב.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-separator">
           {planned.map((d) => (

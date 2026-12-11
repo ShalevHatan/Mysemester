@@ -1,5 +1,5 @@
 import { homeGroups, type HomeItem } from './assignment-status';
-import { weekDays } from './calendar';
+import { nextDays } from './calendar';
 import { calendarWeek, studyTargets, type CalendarInput, type CalendarWeek, type StudyTarget } from './calendar-view';
 import { courseSummaries, type CourseSummary, type SummaryInput } from './course-summary';
 import { jerusalemDay, weekStart } from './jerusalem-day';
@@ -39,7 +39,7 @@ export type HomeInput = {
   /** From `homeExamsFrom` on. */
   exams: SummaryInput['exams'];
   terms: TermLike[];
-  /** This week's calendar, for "על מה אני עובד השבוע". */
+  /** The next seven days from today, for "על מה אני עובד בשבוע הקרוב". */
   plan: { failed: boolean; input: CalendarInput };
 };
 
@@ -116,7 +116,7 @@ export function homeView(input: HomeInput, now: number): HomeView {
       demo: input.isDemo,
       loadFailed: itemsFailed,
     },
-    week: input.plan.failed ? null : calendarWeek(input.plan.input, weekDays(today), today),
+    week: input.plan.failed ? null : calendarWeek(input.plan.input, nextDays(today), today),
     planFailed: input.plan.failed,
     preConnectionCount: itemsFailed ? 0 : homeGroups(input.items.rows, now).preConnection.length,
     courses: input.courses.failed
