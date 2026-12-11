@@ -172,6 +172,7 @@ test('the week plan shows on the home page with its total', async ({ page }) => 
   await signIn(page, student);
   await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'לתכנון השבוע' }).first()).toHaveAttribute('href', '/calendar');
+  await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' }).getByRole('link', { name: 'לתכנון השבוע' })).toHaveAttribute('href', /^\/calendar\?week=\d{4}-\d{2}-\d{2}$/);
 });
 
 test('the week shows each course in its own color, with a legend, and a due label at its hour', async ({ page }) => {

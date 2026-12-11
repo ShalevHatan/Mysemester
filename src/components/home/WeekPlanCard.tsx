@@ -40,7 +40,8 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
     <Card
       title={title}
       action={
-        <Link href="/calendar" className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4">
+        // The week of the last day shown: next week, except on Sunday when all seven days are this week.
+        <Link href={`/calendar?week=${week.days[week.days.length - 1]}`} className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4">
           לתכנון השבוע
         </Link>
       }
