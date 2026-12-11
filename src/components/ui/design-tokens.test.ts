@@ -43,9 +43,9 @@ describe('design tokens', () => {
     expect(checkbox).toContain('border-checkbox-border');
     const border = token('color-checkbox-border');
     expect(contrast(border, '#ffffff')).toBeGreaterThanOrEqual(3);
-    // The card material at its most tinted point: 90% white over each light canvas's darkest tint.
+    // The card material at its most tinted point: 70% white over each light canvas's darkest tint.
     for (const canvas of ['canvas-mint', 'canvas-pink']) {
-      for (const peak of hexes(token(canvas))) expect(contrast(border, whiteOver(peak, 0.9))).toBeGreaterThanOrEqual(3);
+      for (const peak of hexes(token(canvas))) expect(contrast(border, whiteOver(peak, 0.7))).toBeGreaterThanOrEqual(3);
     }
   });
 
