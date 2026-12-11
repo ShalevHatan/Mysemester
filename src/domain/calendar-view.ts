@@ -118,7 +118,8 @@ export function allocationTarget(a: CalendarInput['allocations'][number], input:
   const course = (id: string | null | undefined) => input.courses.find((c) => c.id === id);
   if (a.assignment_id) {
     const item = input.assignments.find((x) => x.id === a.assignment_id);
-    return { title: item?.title ?? 'מטלה', color: course(item?.course_id)?.color ?? null, done: item ? item.status === 'done' || item.status === 'not_relevant' : false };
+    const c = course(item?.course_id);
+    return { title: item ? [item.title, c?.name].filter(Boolean).join(' · ') : 'מטלה', color: c?.color ?? null, done: item ? item.status === 'done' || item.status === 'not_relevant' : false };
   }
   if (a.practice_sheet_id) {
     const sheet = input.sheets.find((x) => x.id === a.practice_sheet_id);

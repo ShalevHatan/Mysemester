@@ -36,10 +36,10 @@ describe('calendarWeek', () => {
   });
 
   it('puts timed study on the grid and untimed study in its own list', () => {
-    expect(week.events.find((e) => e.kind === 'study')).toMatchObject({ start: '13:00', end: '14:30', title: 'תרגיל 3', allocationId: 'a1' });
+    expect(week.events.find((e) => e.kind === 'study')).toMatchObject({ start: '13:00', end: '14:30', title: 'תרגיל 3 · פיזיקה', allocationId: 'a1' });
     expect(week.untimed.map((u) => [u.day, u.title, u.minutes])).toEqual([
       ['2026-12-08', 'דף 2 · פיזיקה', 60],
-      ['2026-12-10', 'תרגיל 3', 120],
+      ['2026-12-10', 'תרגיל 3 · פיזיקה', 120],
     ]);
   });
 
