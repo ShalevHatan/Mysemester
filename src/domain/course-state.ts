@@ -9,11 +9,19 @@ export function courseState({ items, now }: { items: HomeItem[]; now: Date | num
   return g.overdue.length > 0 || g.today.length > 0 ? 'דורש תשומת לב' : 'בקצב';
 }
 
-/** The earliest open item (overdue included), never quiz_open, removed or pre_connection. */
+/**
+ * An open submission: an assignment or a quiz that closes, not done, removed or pre_connection.
+ * Never a quiz opening, and never a task (the student's own to-do, not something handed in).
+ */
+export function isOpenSubmission(item: HomeItem): boolean {
+  return item.kind !== 'quiz_open' && item.kind !== 'task' && !isDone(item) && !item.removed_at && !item.pre_connection;
+}
+
+/** The earliest open submission (overdue included). */
 export function nextDue(items: HomeItem[]): HomeItem | null {
   let best: HomeItem | null = null;
   for (const item of items) {
-    if (item.kind === 'quiz_open' || isDone(item) || item.removed_at || item.pre_connection) continue;
+    if (!isOpenSubmission(item)) continue;
     if (best === null || Date.parse(item.due_at) < Date.parse(best.due_at)) best = item;
   }
   return best;

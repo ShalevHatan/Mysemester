@@ -50,6 +50,46 @@ test('a first sign-in lands on the guide: step 1 links to the Moodle export page
   await guide(page).getByRole('button', { name: 'חבר והמשך' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'זה לא קישור ייצוא של לוח השנה במודל' })).toHaveCount(1);
   await expect(guide(page)).toContainText('צעד 1 מתוך 2');
+  // The form is emptied after the refusal, so the arrow is back on the paste line.
+  await expect(guide(page).locator('[aria-current="step"]')).toHaveText(/העתק את הקישור/);
+});
+
+test('an arrow walks the student through step 1: open the page, come back, paste, send', async ({ page, context }) => {
+  // The outside page is never loaded: the guide only needs the tab to open.
+  await context.route('https://moodle27.braude.ac.il/**', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+  await signIn(page, newcomer);
+  const now = guide(page).locator('[aria-current="step"]');
+  const open = guide(page).getByRole('link', { name: /פתח את דף הייצוא במודל/ });
+  const stage = guide(page).locator('[data-stage]');
+
+  // 1. The first line, and a ring on the button that opens the export page.
+  await expect(now).toHaveText(/פתח את דף הייצוא במודל/);
+  await expect(stage).toHaveAttribute('data-stage', '1');
+
+  // 2. Opening it moves to the line done there; 3. coming back moves to the paste line.
+  const [tab] = await Promise.all([context.waitForEvent('page'), open.click()]);
+  await expect(now).toHaveText(/כל האירועים/);
+  await tab.close();
+  // A real browser fires focus when the student returns to this tab; headless Chromium does not.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(now).toHaveText(/העתק את הקישור/);
+  await expect(guide(page).getByRole('listitem').first()).toContainText('(בוצע)');
+  await expect(stage).toHaveAttribute('data-stage', '3');
+
+  // 4. A pasted link: every line is done and the ring is on the send button.
+  await guide(page).getByLabel('קישור לוח השנה מהמודל').fill('https://moodle27.braude.ac.il/calendar/export_execute.php');
+  await expect(now).toHaveCount(0);
+  await expect(stage).toHaveAttribute('data-stage', '4');
+  // Emptying the field goes back to the paste line.
+  await guide(page).getByLabel('קישור לוח השנה מהמודל').fill('');
+  await expect(now).toHaveText(/העתק את הקישור/);
+
+  // Step 2 starts its own guide: the arrow on its first line, nothing done yet.
+  await guide(page).getByLabel('קישור לוח השנה מהמודל').fill('https://moodle27.braude.ac.il/x');
+  await guide(page).getByRole('link', { name: 'דלג בינתיים' }).click();
+  await expect(guide(page)).toContainText('צעד 2 מתוך 2');
+  await expect(now).toHaveText(/פתח את תחנת המידע/);
+  await expect(stage).toHaveAttribute('data-stage', '1');
 });
 
 test('"דלג בינתיים" twice reaches the home page, and the guide does not come back', async ({ page }) => {

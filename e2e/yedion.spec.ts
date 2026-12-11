@@ -81,6 +81,18 @@ test('a synced student sees the Yedion card with session and exam counts', async
   await expect(section.getByText('195 שיעורים, 6 מבחנים')).toBeVisible();
 });
 
+test('the home says a course waits for a match, and links to the list', async ({ page }) => {
+  await signIn(page, userC);
+  await page.goto('/');
+  const banner = page.getByRole('status').filter({ hasText: 'יש קורסים לאישור התאמה' });
+  await expect(banner).toContainText('קורס אחד מתחנת המידע מחכה שתבחר לאיזה קורס במודל הוא שייך.');
+  await settle(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await banner.getByRole('link', { name: 'לאישור ההתאמה' }).click();
+  await expect(page).toHaveURL(/\/settings\/sources#match-title$/);
+  await expect(page.getByRole('heading', { name: 'קורסים לאישור התאמה' })).toBeVisible();
+});
+
 test('a course waiting for a match is merged into its Moodle twin', async ({ page }) => {
   await signIn(page, userC);
   await page.goto('/settings/sources');
@@ -99,6 +111,11 @@ test('a course waiting for a match is merged into its Moodle twin', async ({ pag
   await expect(page.getByRole('heading', { name: 'קורסים מהידיעון', exact: true })).toBeFocused();
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Nothing left to ask about: the home no longer says so.
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'השבוע שלי' })).toBeVisible();
+  await expect(page.getByText('יש קורסים לאישור התאמה')).toHaveCount(0);
 });
 
 test('a course no Moodle course fits waits folded away, and can be kept separate', async ({ page }) => {

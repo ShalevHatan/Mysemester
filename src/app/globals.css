@@ -556,6 +556,30 @@ body {
 }
 
 /*
+ * The first sign-in guide (GuidedStep): on every new line, a fresh arrow slides in toward it
+ * (a transition from @starting-style, like the entries above, so it plays once and never loops),
+ * and that line's control wears a still ring.
+ */
+.guide-arrow {
+  transition:
+    opacity calc(var(--dur-ui) * 2) var(--ease-out),
+    transform calc(var(--dur-ui) * 2) var(--ease-out);
+}
+
+@starting-style {
+  .guide-arrow {
+    opacity: 0.01;
+    transform: translateX(10px);
+  }
+}
+
+.guide[data-stage="1"] [data-guide="open"],
+.guide[data-stage="3"] input[name="url"],
+.guide[data-stage="4"] button[type="submit"] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/*
  * Reduced motion, globally: keep opacity fades only, drop every transform motion and keyframe.
  * Resting transforms used for layout (e.g. centering) are untouched; only movement is removed.
  */
@@ -578,6 +602,7 @@ body {
   .ui-dialog,
   .home-enter,
   .welcome-enter,
+  .guide-arrow,
   .lift:hover,
   .lift:hover .nudge {
     transform: none !important;

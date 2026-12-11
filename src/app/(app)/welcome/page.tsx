@@ -9,6 +9,7 @@ import { MOODLE_EXPORT_PAGE, YEDION_PAGE } from '@/lib/sync/source-pages';
 import { requireUser } from '@/server/auth/require-user';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { SkipWelcome } from '@/components/sources/SkipWelcome';
+import { GuidedStep } from '@/components/welcome/GuidedStep';
 
 // Applies to the Server Actions used on this page: connecting runs a sync.
 export const maxDuration = 300;
@@ -34,7 +35,7 @@ const STEPS = {
   },
 } as const;
 
-/** One step of the guide: where the link comes from, three short lines, and the field to paste it into. */
+/** One step of the guide: where the link comes from, three short lines (with an arrow on the one to do now), and the field to paste it into. */
 function Step({ n, kind, skip }: { n: 1 | 2; kind: 'moodle' | 'yedion'; skip: ReactNode }) {
   const step = STEPS[kind];
   return (
@@ -46,16 +47,10 @@ function Step({ n, kind, skip }: { n: 1 | 2; kind: 'moodle' | 'yedion'; skip: Re
         <h2 className="text-card">{step.title}</h2>
         <p className="font-semibold">{step.brings}</p>
       </div>
-      <ol className="flex list-decimal flex-col gap-2 ps-6 font-semibold">
-        {step.lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ol>
-      <a href={step.page} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'self-start px-5')}>
-        {step.open}
-        <span className="sr-only"> (בחלון חדש)</span>
-      </a>
-      <ConnectForm kind={kind} submitLabel="חבר והמשך" primary />
+      {/* key: each step starts its own guide, even when the page refreshes in place after connecting */}
+      <GuidedStep key={kind} lines={step.lines} href={step.page} openLabel={step.open}>
+        <ConnectForm kind={kind} submitLabel="חבר והמשך" primary />
+      </GuidedStep>
       <div className="border-t border-separator pt-3">{skip}</div>
     </section>
   );

@@ -1,5 +1,5 @@
-import { isDone, type HomeItem } from './assignment-status';
-import { courseState, nextDue, type CourseState } from './course-state';
+import type { HomeItem } from './assignment-status';
+import { courseState, isOpenSubmission, nextDue, type CourseState } from './course-state';
 import { daysBetween, jerusalemDay } from './jerusalem-day';
 import { normalizeCourseName } from './course-name';
 import { practiceLog } from './practice-log';
@@ -55,7 +55,7 @@ export function courseSummaries(input: SummaryInput, now: number): CourseSummary
     const items = input.items.filter((i) => i.course_id === c.id);
     const log = practiceLog(input.sheets.filter((s) => s.course_id === c.id));
     const next = nextDue(items);
-    const open = items.filter((i) => !isDone(i) && !i.removed_at && !i.pre_connection && i.kind !== 'quiz_open');
+    const open = items.filter(isOpenSubmission);
     const upcoming = input.exams
       .filter((e) => e.course_id === c.id && jerusalemDay(e.starts_at) >= today)
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
