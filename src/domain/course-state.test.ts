@@ -42,7 +42,7 @@ describe('courseState', () => {
 });
 
 describe('nextDue', () => {
-  it('returns the earliest open item, overdue first, skipping quiz_open, done, removed and pre_connection', () => {
+  it('returns the earliest open item, overdue first, skipping quiz_open, tasks, done, removed and pre_connection', () => {
     const want = item({ due_at: '2026-12-01T10:00:00Z' });
     const items = [
       item({ due_at: '2026-12-08T10:00:00Z' }),
@@ -51,6 +51,7 @@ describe('nextDue', () => {
       item({ due_at: '2026-11-01T10:00:00Z', status: 'done' }),
       item({ due_at: '2026-11-01T10:00:00Z', removed_at: '2026-11-02T00:00:00Z' }),
       item({ due_at: '2026-11-01T10:00:00Z', pre_connection: true }),
+      item({ due_at: '2026-11-01T10:00:00Z', kind: 'task', source: 'manual' }),
     ];
     expect(nextDue(items)).toBe(want);
   });

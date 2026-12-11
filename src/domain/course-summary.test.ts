@@ -29,6 +29,8 @@ const input: SummaryInput = {
     item({ course_id: 'a', kind: 'quiz_open' }),
     item({ course_id: 'a', pre_connection: true, due_at: '2026-11-01T10:00:00Z' }),
     item({ course_id: 'b', id: 'b1', title: 'ב', due_at: '2026-12-20T21:59:00Z' }),
+    // The student's own task, due first: not a submission.
+    item({ course_id: 'b', id: 'b-task', title: 'לקרוא פרק 3', kind: 'task', source: 'manual', due_at: '2026-12-03T10:00:00Z' }),
   ],
   sheets: [
     { id: 's1', course_id: 'b', label: 'דף 1', topic: 'גבולות', done_at: '2026-11-25T10:00:00Z' },
@@ -49,6 +51,11 @@ describe('courseSummaries', () => {
     expect(a.state).toBe('דורש תשומת לב');
     expect(a.next).toMatchObject({ id: 'late', overdue: true });
     expect(a.openCount).toBe(2);
+  });
+
+  it('never takes a task for the next submission, nor counts it as an open one', () => {
+    expect(b.next).toMatchObject({ id: 'b1' });
+    expect(b.openCount).toBe(1);
   });
 
   it('counts the practice done, names the last one, and finds the next exam from today', () => {
