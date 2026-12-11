@@ -15,23 +15,44 @@ const button = buttonClasses('secondary', 'px-6');
  * Courses from the Yedion whose name matched no Moodle course. The student either joins
  * one to a Moodle course (only coded courses are offered: the database refuses to merge
  * two coded courses) or keeps it separate. Either way the row leaves the list.
+ * `pending` could be one of several Moodle courses and is asked about; `waiting` looks like
+ * none yet and joins on its own when Moodle sends it, so it stays folded away.
  */
-export function CourseMatchList({ pending, options }: { pending: PendingCourse[]; options: MatchOption[] }) {
+export function CourseMatchList({ pending, waiting, options }: { pending: PendingCourse[]; waiting: PendingCourse[]; options: MatchOption[] }) {
+  const rows = (courses: PendingCourse[]) => (
+    <ul className="flex flex-col divide-y divide-neutral-200">
+      {courses.map((course) => (
+        <li key={course.courseId} className="py-3">
+          <MatchRow course={course} options={options} />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section aria-labelledby={MATCH_HEADING_ID} className="flex flex-col gap-3">
+      {/* One heading for the section, so focus that lands on it survives the last match. */}
       <h2 id={MATCH_HEADING_ID} tabIndex={-1} className="text-lg font-semibold">
-        קורסים לאישור התאמה
+        {pending.length > 0 ? 'קורסים לאישור התאמה' : 'קורסים מהידיעון'}
       </h2>
-      <p className="text-sm text-text-muted">
-        לקורסים האלה מהידיעון לא נמצא קורס במודל באותו שם. אם זה אותו קורס, בחר אותו וחבר.
-      </p>
-      <ul className="flex flex-col divide-y divide-neutral-200">
-        {pending.map((course) => (
-          <li key={course.courseId} className="py-3">
-            <MatchRow course={course} options={options} />
-          </li>
-        ))}
-      </ul>
+      {pending.length > 0 ? (
+        <>
+          <p className="text-sm text-text-muted">
+            לקורסים האלה מהידיעון לא נמצא קורס במודל באותו שם. אם זה אותו קורס, בחר אותו וחבר.
+          </p>
+          {rows(pending)}
+        </>
+      ) : null}
+      {waiting.length > 0 ? (
+        <details className="flex flex-col gap-2">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium">
+            קורסים מהידיעון שעוד לא הופיעו במודל ({waiting.length})
+          </summary>
+          <p className="text-sm text-text-muted">
+            הם יתחברו לבד לקורס במודל כשתופיע בו מטלה או בוחן. אם קורס כזה כבר נמצא במודל בשם אחר, אפשר לחבר אותו כאן.
+          </p>
+          {rows(waiting)}
+        </details>
+      ) : null}
     </section>
   );
 }

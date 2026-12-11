@@ -242,6 +242,10 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
       kind === 'yedion'
         ? await applyYedion(db, sourceId, fetched.body)
         : await applyMoodle(db, sourceId, fetched.body);
+    // Join Yedion courses that have one certain Moodle course. Best effort: the sync already
+    // succeeded, and a course left unjoined still waits for the student.
+    const matched = await db.rpc('auto_match_courses', { p_source_id: sourceId });
+    if (matched.error) logEvent('sync.auto_match', { sourceId, userId, status: 'error' });
     result = { outcome: 'success', counts: toCounts(kind, applied) };
   } catch (e) {
     result = { outcome: 'error', code: e instanceof SyncError ? e.code : 'internal' };

@@ -95,20 +95,24 @@ test('a course waiting for a match is merged into its Moodle twin', async ({ pag
 
   await expect(page.getByRole('status').filter({ hasText: 'הקורסים חוברו' })).toHaveCount(1);
   await expect(row).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'קורסים לאישור התאמה' })).toBeFocused();
+  // That was the last course to ask about: the heading says so and keeps the focus.
+  await expect(page.getByRole('heading', { name: 'קורסים מהידיעון', exact: true })).toBeFocused();
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('a course kept separate leaves the list', async ({ page }) => {
+test('a course no Moodle course fits waits folded away, and can be kept separate', async ({ page }) => {
   await signIn(page, userC);
   await page.goto('/settings/sources');
-  const list = page.getByRole('region', { name: 'קורסים לאישור התאמה' });
-  const row = list.getByRole('group').first();
-  const name = await row.getAttribute('aria-label');
+  const name = 'מבוא לפיזיקה אקדמית להנדסת תכנה';
+  const row = page.getByRole('group', { name, exact: true });
+  // Not asked about: it sits under the folded list until opened.
+  await expect(row).toBeHidden();
+  await page.getByText(/^קורסים מהידיעון שעוד לא הופיעו במודל/).click();
+  await expect(row).toBeVisible();
   await row.getByRole('button', { name: 'קורס נפרד' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'הקורס נשמר כנפרד' })).toHaveCount(1);
-  await expect(list.getByRole('group', { name: name!, exact: true })).toHaveCount(0);
+  await expect(row).toHaveCount(0);
 });
 
 test('the exams page lists upcoming exams with an unset location and the not-registered tag', async ({ page }) => {

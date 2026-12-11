@@ -613,6 +613,12 @@ isOneToOne: false
 "apply_yedion_sync":
 { Args: { "p_payload": Json,"p_skipped": number,"p_source_id": string }; Returns: Json
                            },
+"auto_match_courses":
+{ Args: { "p_source_id": string }; Returns: number
+                           },
+"auto_match_user_courses":
+{ Args: { "p_user": string }; Returns: number
+                           },
 "claim_source_sync":
 { Args: { "p_host_cap"?: number,"p_min_interval"?: string,"p_source_id": string }; Returns: {
               "consecutive_failures": number,"result": string,"user_id": string
@@ -626,6 +632,9 @@ isOneToOne: false
                            },
 "course_palette":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"course_words":
+{ Args: { "p_name": string }; Returns: (string)[]
                            },
 "create_manual_item":
 { Args: { "p_client_request_id": string,"p_course_id": string,"p_due_at": string,"p_due_has_time"?: boolean,"p_kind": string,"p_title": string,"p_topic"?: string }; Returns: string
@@ -644,6 +653,9 @@ isOneToOne: false
                            },
 "merge_courses":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
+                           },
+"merge_courses_for":
+{ Args: { "p_from": string,"p_into": string,"p_user": string }; Returns: undefined
                            },
 "moodle_link":
 { Args: { "p_url": string }; Returns: string

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { normalizeCourseName, splitLecturer } from '@/domain/course-name'
+import { normalizeCourseName, splitLecturer, wordsMatch } from '@/domain/course-name'
 
 describe('splitLecturer', () => {
   it('splits on ד"ר and keeps the course suffix', () => {
@@ -58,5 +58,22 @@ describe('normalizeCourseName on the cases shared with course_name_key (SQL)', (
   })
   it.each(SHARED.map(([input, key], i) => [i + 1, input, key] as const))('case %i', (_n, input, key) => {
     expect(normalizeCourseName(input)).toBe(key)
+  })
+})
+
+describe('wordsMatch', () => {
+  it('finds the Moodle name inside a Yedion name with a suffix', () => {
+    expect(wordsMatch('פיזיקה להנדסת תכנה', "פיזיקה להנדסת תכנה ל'")).toBe(true)
+  })
+  it('does not take a related course for it (לפיזיקה is not פיזיקה)', () => {
+    expect(wordsMatch('פיזיקה להנדסת תכנה', 'מבוא לפיזיקה אקדמית להנדסת תכנה')).toBe(false)
+    expect(wordsMatch('מבוא לפיזיקה אקדמית להנדסת תכנה', "פיזיקה להנדסת תכנה ל'")).toBe(false)
+  })
+  it('ignores commas, brackets and letter case', () => {
+    expect(wordsMatch('טכנולוגיות אינטרנט מתקדמות (WEB)', 'טכנולוגיות אינטרנט מתקדמות (web) א')).toBe(true)
+    expect(wordsMatch('טורים, התמרות', 'טורים התמרות')).toBe(true)
+  })
+  it('never matches an empty name', () => {
+    expect(wordsMatch('  ', 'פיזיקה')).toBe(false)
   })
 })

@@ -21,3 +21,15 @@ export function splitLecturer(text: string): { course: string; lecturer: string 
     lecturer: text.slice(last.index + 1).trim(),
   }
 }
+
+/** The words of a course name: split on spaces, commas and brackets. Mirrors public.course_words. */
+export function courseWords(name: string): string[] {
+  return normalizeCourseName(name).split(/[\s,()]+/).filter(Boolean)
+}
+
+/** Every word of the Moodle name is in the Yedion name ("פיזיקה להנדסת תכנה" in "פיזיקה להנדסת תכנה ל'"). */
+export function wordsMatch(moodleName: string, yedionName: string): boolean {
+  const words = courseWords(moodleName)
+  const yedion = new Set(courseWords(yedionName))
+  return words.length > 0 && words.every((w) => yedion.has(w))
+}

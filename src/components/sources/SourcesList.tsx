@@ -52,7 +52,7 @@ export function SourcesList({
 }: {
   moodle: SourceRead;
   yedion: SourceRead;
-  matches: { pending: PendingCourse[]; options: MatchOption[] };
+  matches: { pending: PendingCourse[]; waiting: PendingCourse[]; options: MatchOption[] };
 }) {
   return (
     <>
@@ -92,7 +92,7 @@ export function SourcesList({
           <ConnectForm kind="yedion" />
         </section>
       )}
-      {matches.pending.length > 0 ? <CourseMatchList pending={matches.pending} options={matches.options} /> : null}
+      {matches.pending.length + matches.waiting.length > 0 ? <CourseMatchList {...matches} /> : null}
     </>
   );
 }

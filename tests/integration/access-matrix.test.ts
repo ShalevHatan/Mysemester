@@ -38,8 +38,8 @@ const UPDATABLE: Record<string, Record<string, unknown>> = {
 };
 
 // Functions a student may call, and the ones that are the sync's or internal.
-const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'put_source_secret', 'record_visit', 'update_manual_item'];
-const SERVICE_FUNCTIONS = ['admin_stats', 'admin_users', 'apply_moodle_sync', 'apply_yedion_sync', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'log_activity'];
+const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'course_words', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'put_source_secret', 'record_visit', 'update_manual_item'];
+const SERVICE_FUNCTIONS = ['admin_stats', 'admin_users', 'apply_moodle_sync', 'apply_yedion_sync', 'auto_match_courses', 'auto_match_user_courses', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'log_activity', 'merge_courses_for'];
 
 type Seeded = { courseId: string; assignmentId: string; noteId: string; sheetId: string; sourceId: string; blockId: string };
 
