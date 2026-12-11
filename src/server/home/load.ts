@@ -1,5 +1,5 @@
 import 'server-only';
-import { weekDays } from '@/domain/calendar';
+import { nextDays } from '@/domain/calendar';
 import { homeDoneSince, homeExamsFrom, type HomeInput } from '@/domain/home';
 import { jerusalemDay } from '@/domain/jerusalem-day';
 import { loadCalendarInput } from '@/server/calendar/load-week';
@@ -16,7 +16,7 @@ type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: number; isDemo: boolean }): Promise<HomeInput> {
   const doneSince = homeDoneSince(now);
   const today = jerusalemDay(new Date(now));
-  const days = weekDays(today);
+  const days = nextDays(today);
 
   const [moodle, yedion, courses, items, exams, terms, sheets, plan, profile] = await Promise.all([
     loadSourceHealth(supabase, 'moodle', now),
@@ -49,7 +49,7 @@ export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: nu
       .select('id, course_id, label, topic, done_at, available_from, sort, created_at')
       .order('sort', { ascending: true })
       .order('created_at', { ascending: true }),
-    // This week's plan, for "על מה אני עובד השבוע".
+    // The plan for the next seven days, for "על מה אני עובד בשבוע הקרוב".
     loadCalendarInput(supabase, days[0], days[6]),
     // Whether the student has been through (or skipped) the first sign-in guide.
     supabase.from('profiles').select('welcome_seen_at').maybeSingle(),
