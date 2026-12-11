@@ -14,7 +14,8 @@ describe('PageHeader', () => {
 
   it('shows nothing above the title without a current semester', () => {
     const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
-    expect(html).toMatch(/^<header[^>]*><div[^>]*><h1/);
+    // The logo, then the title column with the title first.
+    expect(html).toMatch(/<img[^>]*><div[^>]*><h1/);
   });
 
   it('has no week summary under the title: the tasks card carries the groups', () => {

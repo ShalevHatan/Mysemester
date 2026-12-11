@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CountUp } from '@/components/admin/CountUp';
 import { Icon, type IconName } from '@/components/admin/icons';
 import { LiveRefresh } from '@/components/admin/LiveRefresh';
+import { Logo } from '@/components/shell/Logo';
 import { StatGroup } from '@/components/admin/StatGroup';
 import { UserList } from '@/components/admin/UserList';
 import { VisitsChart } from '@/components/admin/VisitsChart';
@@ -69,7 +70,10 @@ export default async function AdminPage() {
           aria-label="חלקי הדף"
           className="material-heavy sticky top-0 z-10 border-x-0 border-t-0 p-2 md:top-3 md:h-[calc(100vh-1.5rem)] md:w-60 md:shrink-0 md:rounded-[22px] md:border md:p-3"
         >
-          <p className="hidden px-3 pt-1 pb-3 font-semibold md:block">הסמסטר שלי · נתונים</p>
+          <p className="hidden items-center gap-2.5 px-2 pt-1 pb-3 font-semibold md:flex">
+            <Logo className="size-11" />
+            הסמסטר שלי · נתונים
+          </p>
           <ul className="flex justify-between overflow-x-auto md:flex-col md:justify-start md:gap-1">
             {SECTIONS.map((sec) => (
               <li key={sec.id}>
@@ -96,20 +100,23 @@ export default async function AdminPage() {
 
         <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-4 p-3 outline-none md:p-0">
           <header className="material-heavy flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-[22px] px-5 py-4 max-lg:px-4">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-text-muted">{greeting(generated)}</p>
-              <h1 className="text-page">נתוני האפליקציה</h1>
-              {problems.length ? (
-                <a href="#health" className="inline-flex w-fit items-center gap-1.5 rounded-full bg-danger-bg px-2.5 py-0.5 text-sm font-medium text-danger underline-offset-4 hover:underline">
-                  <Icon name="alert" className="size-4" />
-                  {problems.join(' · ')}
-                </a>
-              ) : (
-                <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-bg px-2.5 py-0.5 text-sm font-medium text-accent">
-                  <Icon name="health" className="size-4" />
-                  הכל תקין
-                </p>
-              )}
+            <div className="flex items-center gap-4">
+              <Logo className="size-16 md:size-20" />
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium text-text-muted">{greeting(generated)}</p>
+                <h1 className="text-page">נתוני האפליקציה</h1>
+                {problems.length ? (
+                  <a href="#health" className="inline-flex w-fit items-center gap-1.5 rounded-full bg-danger-bg px-2.5 py-0.5 text-sm font-medium text-danger underline-offset-4 hover:underline">
+                    <Icon name="alert" className="size-4" />
+                    {problems.join(' · ')}
+                  </a>
+                ) : (
+                  <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-bg px-2.5 py-0.5 text-sm font-medium text-accent">
+                    <Icon name="health" className="size-4" />
+                    הכל תקין
+                  </p>
+                )}
+              </div>
             </div>
             <LiveRefresh generatedAt={s.generated_at} />
           </header>
