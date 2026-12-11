@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { buttonClasses } from '@/components/ui/Button';
 
 /**
@@ -32,15 +32,13 @@ export function GuidedStep({ lines, href, openLabel, children }: { lines: readon
     };
   }, [stage]);
 
-  const onClick = (e: MouseEvent) => {
-    if (e.target instanceof Element && e.target.closest('[data-guide="open"]')) setStage((s) => (s < 2 ? 2 : s));
-  };
   const onInput = (e: FormEvent) => {
     if (e.target instanceof HTMLInputElement && e.target.name === 'url') setStage(e.target.value.trim() ? 4 : 3);
   };
 
   return (
-    <div data-stage={stage} className="guide flex flex-col gap-5" onClick={onClick} onInput={onInput}>
+    // React empties the form after every send, a refused link too: back to the paste line.
+    <div data-stage={stage} className="guide flex flex-col gap-5" onInput={onInput} onReset={() => setStage(3)}>
       <ol className="flex list-decimal flex-col gap-1 ps-6 font-semibold">
         {lines.map((line, i) => {
           const n = i + 1;
@@ -70,7 +68,14 @@ export function GuidedStep({ lines, href, openLabel, children }: { lines: readon
           );
         })}
       </ol>
-      <a href={href} target="_blank" rel="noopener noreferrer" data-guide="open" className={buttonClasses('secondary', 'self-start px-5')}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-guide="open"
+        onClick={() => setStage((s) => (s < 2 ? 2 : s))}
+        className={buttonClasses('secondary', 'self-start px-5')}
+      >
         {openLabel}
         <span className="sr-only"> (בחלון חדש)</span>
       </a>

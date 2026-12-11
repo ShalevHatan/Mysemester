@@ -85,7 +85,7 @@ test('the home says a course waits for a match, and links to the list', async ({
   await signIn(page, userC);
   await page.goto('/');
   const banner = page.getByRole('status').filter({ hasText: 'יש קורסים לאישור התאמה' });
-  await expect(banner).toContainText('קורס אחד מתחנת המידע מתאים ליותר מקורס אחד במודל.');
+  await expect(banner).toContainText('קורס אחד מתחנת המידע מחכה שתבחר לאיזה קורס במודל הוא שייך.');
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await banner.getByRole('link', { name: 'לאישור ההתאמה' }).click();

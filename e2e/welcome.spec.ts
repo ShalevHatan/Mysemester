@@ -50,6 +50,8 @@ test('a first sign-in lands on the guide: step 1 links to the Moodle export page
   await guide(page).getByRole('button', { name: 'חבר והמשך' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'זה לא קישור ייצוא של לוח השנה במודל' })).toHaveCount(1);
   await expect(guide(page)).toContainText('צעד 1 מתוך 2');
+  // The form is emptied after the refusal, so the arrow is back on the paste line.
+  await expect(guide(page).locator('[aria-current="step"]')).toHaveText(/העתק את הקישור/);
 });
 
 test('an arrow walks the student through step 1: open the page, come back, paste, send', async ({ page, context }) => {
@@ -81,6 +83,13 @@ test('an arrow walks the student through step 1: open the page, come back, paste
   // Emptying the field goes back to the paste line.
   await guide(page).getByLabel('קישור לוח השנה מהמודל').fill('');
   await expect(now).toHaveText(/העתק את הקישור/);
+
+  // Step 2 starts its own guide: the arrow on its first line, nothing done yet.
+  await guide(page).getByLabel('קישור לוח השנה מהמודל').fill('https://moodle27.braude.ac.il/x');
+  await guide(page).getByRole('link', { name: 'דלג בינתיים' }).click();
+  await expect(guide(page)).toContainText('צעד 2 מתוך 2');
+  await expect(now).toHaveText(/פתח את תחנת המידע/);
+  await expect(stage).toHaveAttribute('data-stage', '1');
 });
 
 test('"דלג בינתיים" twice reaches the home page, and the guide does not come back', async ({ page }) => {

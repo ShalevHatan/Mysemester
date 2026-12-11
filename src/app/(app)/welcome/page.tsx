@@ -47,7 +47,8 @@ function Step({ n, kind, skip }: { n: 1 | 2; kind: 'moodle' | 'yedion'; skip: Re
         <h2 className="text-card">{step.title}</h2>
         <p className="font-semibold">{step.brings}</p>
       </div>
-      <GuidedStep lines={step.lines} href={step.page} openLabel={step.open}>
+      {/* key: each step starts its own guide, even when the page refreshes in place after connecting */}
+      <GuidedStep key={kind} lines={step.lines} href={step.page} openLabel={step.open}>
         <ConnectForm kind={kind} submitLabel="חבר והמשך" primary />
       </GuidedStep>
       <div className="border-t border-separator pt-3">{skip}</div>
