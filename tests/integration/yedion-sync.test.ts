@@ -151,7 +151,8 @@ describe('Yedion sync against local Supabase', () => {
     expect(moodleKeys.size + yedionKeys.size - matched.length).toBe(8);
 
     expect(r.counts).toMatchObject({ coursesMatched: matched.length, coursesCreated: yedionOnly.length });
-    expect(await count('courses', user.id)).toBe(moodleKeys.size + yedionOnly.length);
+    // Physics is then joined by its words (below), so one course fewer.
+    expect(await count('courses', user.id)).toBe(moodleKeys.size + yedionOnly.length - 1);
 
     const aliases = await admin
       .from('course_aliases')
@@ -164,22 +165,44 @@ describe('Yedion sync against local Supabase', () => {
     for (const k of matched) {
       expect(yedion.get(k)).toMatchObject({ confirmed: true, courses: { code: moodleKeys.get(k) } });
     }
-    for (const k of yedionOnly) {
-      expect(yedion.get(k)).toMatchObject({ confirmed: false, courses: { code: null } });
-    }
-
-    // The physics pair: different names, so two courses until the student merges them.
+    // The physics pair: different names, but every word of the Moodle name is in the Yedion
+    // one and no other course fits, so it is joined without asking. The rest stay separate.
     const physicsMoodle = 'פיזיקה להנדסת תכנה';
     const physicsYedion = "פיזיקה להנדסת תכנה ל'";
     expect(moodleKeys.has(physicsMoodle)).toBe(true);
     expect(yedionOnly).toContain(physicsYedion);
-    expect(yedion.get(physicsYedion)?.course_id).not.toBe(
-      (aliases.data ?? []).find((a) => a.source === 'moodle' && a.name_key === physicsMoodle)?.course_id,
-    );
+    expect(yedion.get(physicsYedion)).toMatchObject({ confirmed: true, courses: { code: moodleKeys.get(physicsMoodle) } });
+    for (const k of yedionOnly.filter((k) => k !== physicsYedion)) {
+      expect(yedion.get(k)).toMatchObject({ confirmed: false, courses: { code: null } });
+    }
 
     // The term is assigned to every course that has dated items inside it.
     const courses = await admin.from('courses').select('term_id').eq('user_id', user.id);
     expect((courses.data ?? []).every((c) => c.term_id !== null)).toBe(true);
+  });
+
+  it('with the Yedion first, the Moodle sync joins the physics pair by its words', async () => {
+    const yedionId = await connect(user, 'yedion');
+    const moodleId = await connect(user, 'moodle');
+    expect((await runSourceSync(yedionId, { fetchImpl: respond(YEDION) })).outcome).toBe('success');
+    expect((await runSourceSync(moodleId, { fetchImpl: respond(MOODLE) })).outcome).toBe('success');
+    const physics = await admin
+      .from('course_aliases')
+      .select('confirmed, courses!inner(code)')
+      .eq('user_id', user.id)
+      .eq('source', 'yedion')
+      .eq('name_key', "פיזיקה להנדסת תכנה ל'")
+      .single();
+    expect(physics.data).toMatchObject({ confirmed: true, courses: { code: '61181' } });
+    // The related course keeps waiting: לפיזיקה is not פיזיקה.
+    const intro = await admin
+      .from('course_aliases')
+      .select('confirmed')
+      .eq('user_id', user.id)
+      .eq('source', 'yedion')
+      .eq('name_key', 'מבוא לפיזיקה אקדמית להנדסת תכנה')
+      .single();
+    expect(intro.data).toMatchObject({ confirmed: false });
   });
 
   it('a 200 text/calendar body that is not a calendar is error/parse and writes nothing', async () => {

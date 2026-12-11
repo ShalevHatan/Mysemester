@@ -26,7 +26,7 @@ const connected = (urlHost: string): SourceView => ({
 });
 const MOODLE = connected('moodle27.braude.ac.il');
 const YEDION = connected('info.braude.ac.il');
-const NO_MATCHES: { pending: PendingCourse[]; options: MatchOption[] } = { pending: [], options: [] };
+const NO_MATCHES: { pending: PendingCourse[]; waiting: PendingCourse[]; options: MatchOption[] } = { pending: [], waiting: [], options: [] };
 
 const MOODLE_FORM = 'קישור לוח השנה מהמודל';
 const YEDION_FORM = 'קישור היומן מתחנת המידע';
@@ -65,8 +65,15 @@ describe('SourcesList', () => {
 
   it('lists the courses that wait to be matched, only when there are any', () => {
     expect(render({})).not.toContain('קורסים לאישור התאמה');
-    const html = render({}, { pending: [{ courseId: 'c1', name: 'אלגוריתמים' }], options: [] });
+    const html = render({}, { pending: [{ courseId: 'c1', name: 'אלגוריתמים' }], waiting: [], options: [] });
     expect(html).toContain('קורסים לאישור התאמה');
+  });
+
+  it('folds away the courses no Moodle course fits, without asking about them', () => {
+    const html = render({}, { pending: [], waiting: [{ courseId: 'c1', name: 'מבוא לפיזיקה' }], options: [] });
+    expect(html).not.toContain('קורסים לאישור התאמה');
+    expect(html).toContain('<details');
+    expect(html).toContain('קורסים מהידיעון שעוד לא הופיעו במודל (1)');
   });
 
   it('says nothing about a failed load when every source was read', () => {
