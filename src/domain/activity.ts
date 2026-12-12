@@ -49,7 +49,8 @@ export function activityText(row: ActivityRow): string {
     case 'sheet_reopened':
       return `דף תרגול נפתח מחדש: ${t}`;
     case 'note_added':
-      return `הערה: ${t}`;
+      // Newer entries keep no note text (security audit, 11 Dec 2026); older ones were cleared.
+      return t ? `הערה: ${t}` : 'נוספה הערה';
     case 'courses_merged':
       return `הקורס ${t} אוחד לקורס הזה`;
     default:

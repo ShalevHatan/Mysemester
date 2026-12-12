@@ -18,9 +18,11 @@ test('the demo opens a made-up semester without signing in, marked as a demo, wi
   await expect(tasks.getByText('בחשבון ההדגמה אין חיבור למודל.')).toBeVisible();
   await expect(tasks.getByRole('link', { name: 'חבר את המודל' })).toHaveCount(0);
 
-  // What the made-up student wrote is theirs, not the sync's.
+  // What the made-up student wrote is theirs, not the sync's; the log keeps no note text.
   await page.goto('/activity');
-  await expect(page.getByRole('listitem').filter({ hasText: 'לחזור על סמפורים' })).toContainText('שלך');
+  const noteEntry = page.getByRole('listitem').filter({ hasText: 'נוספה הערה' });
+  await expect(noteEntry).toContainText('שלך');
+  await expect(noteEntry).not.toContainText('לחזור על סמפורים');
 
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'חשבון הדגמה' })).toBeVisible();

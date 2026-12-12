@@ -1,4 +1,5 @@
 import 'server-only';
+import { requireOwner } from '@/server/admin/require-owner';
 import { createAdminClient } from '@/server/supabase/admin';
 
 /** What public.admin_stats() returns (migration 20261222000000_admin_dashboard). Counts only, no user data. */
@@ -21,19 +22,22 @@ export type AdminStats = {
   series: { day: string; users: number; demo: number }[];
 };
 
-/** Call only after requireOwner(): the service key reads across every account. */
+/** The service key reads across every account, so the loader checks the owner itself too. */
 export async function loadAdminStats(): Promise<AdminStats> {
+  await requireOwner();
   const { data, error } = await createAdminClient().rpc('admin_stats');
-  if (error || !data) throw new Error(`admin_stats failed: ${error?.message ?? 'no data'}`);
+  // The code only: the database's message stays out of the function log.
+  if (error || !data) throw new Error(`admin_stats failed: ${error?.code ?? 'no data'}`);
   return data as AdminStats;
 }
 
 /** One row of public.admin_users() (migration 20261223000000_admin_users). Real users only. */
 export type AdminUser = { name: string | null; email: string | null; created_at: string; last_visit: string | null; sources: number };
 
-/** Call only after requireOwner(): names and emails of every registered user. */
+/** Names and emails of every registered user, so the loader checks the owner itself too. */
 export async function loadAdminUsers(): Promise<AdminUser[]> {
+  await requireOwner();
   const { data, error } = await createAdminClient().rpc('admin_users');
-  if (error || !data) throw new Error(`admin_users failed: ${error?.message ?? 'no data'}`);
+  if (error || !data) throw new Error(`admin_users failed: ${error?.code ?? 'no data'}`);
   return data;
 }

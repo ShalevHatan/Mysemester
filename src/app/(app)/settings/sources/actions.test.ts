@@ -6,11 +6,13 @@ const loadTokenKey = vi.fn();
 const runSourceSync = vi.fn();
 // Active sources by kind, as the user's RLS-scoped lookup would return them.
 let sourcesByKind: Record<string, { id: string }[]> = {};
+// The signed-in session's claims; a test flips is_anonymous to act as a demo account.
+let claims: { sub: string; is_anonymous?: boolean } = { sub: '00000000-0000-0000-0000-00000000000a' };
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/server/auth/require-user', () => ({
-  requireUser: async () => ({ sub: '00000000-0000-0000-0000-00000000000a' }),
-  requireLiveUser: async () => ({ sub: '00000000-0000-0000-0000-00000000000a' }),
+  requireUser: async () => claims,
+  requireLiveUser: async () => claims,
 }));
 vi.mock('@/server/crypto/secret-box', () => ({
   loadTokenKey,
@@ -67,6 +69,7 @@ beforeEach(() => {
   loadTokenKey.mockReset();
   loadTokenKey.mockReturnValue(Buffer.alloc(32));
   sourcesByKind = {};
+  claims = { sub: '00000000-0000-0000-0000-00000000000a' };
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 });
 
@@ -85,6 +88,13 @@ describe('connectSource', () => {
       error: 'not_https',
     });
     expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('a demo account never connects a source: nothing is stored or fetched', async () => {
+    claims = { ...claims, is_anonymous: true };
+    expect(await connectSource('moodle', { error: null }, form(VALID))).toEqual({ error: 'demo' });
+    expect(insert).not.toHaveBeenCalled();
+    expect(runSourceSync).not.toHaveBeenCalled();
   });
 
   it('refuses an unknown kind', async () => {
@@ -124,6 +134,15 @@ describe('refreshSources', () => {
       { sourceId: 'm1', outcome: 'success', code: undefined, kind: 'moodle' },
       { sourceId: 'y1', outcome: 'success', code: undefined, kind: 'yedion' },
     ]);
+  });
+});
+
+describe('refreshSources for a demo account', () => {
+  it('syncs nothing and answers with no results', async () => {
+    claims = { ...claims, is_anonymous: true };
+    sourcesByKind = { moodle: [{ id: 'm1' }] };
+    expect(await refreshSources()).toEqual({ results: [] });
+    expect(runSourceSync).not.toHaveBeenCalled();
   });
 });
 

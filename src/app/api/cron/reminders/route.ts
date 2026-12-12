@@ -19,6 +19,8 @@ const sendWithWebPush: SendPush = async (sub, payload) => {
     await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), {
       TTL: 60 * 60 * 12,
       urgency: 'normal',
+      // A push service that hangs must not use up the run for everyone else.
+      timeout: 10_000,
     });
     return 'ok';
   } catch (e) {
@@ -39,8 +41,14 @@ export async function POST(request: Request): Promise<Response> {
   }
   webpush.setVapidDetails(subject, publicKey, privateKey);
   try {
-    const tally = await deliverReminders(createAdminClient(), Date.now(), sendWithWebPush);
-    logEvent('cron.reminders', { status: 'success', success: tally.sent, errors: tally.failed, skipped: tally.skipped });
+    const started = Date.now();
+    // Start at a random user and stop starting new ones well before maxDuration, so a long run still
+    // logs and nobody is always last in line.
+    const tally = await deliverReminders(createAdminClient(), started, sendWithWebPush, {
+      startAt: Math.floor(Math.random() * 1_000_000),
+      stopAt: started + 240_000,
+    });
+    logEvent('cron.reminders', { status: 'success', success: tally.sent, errors: tally.failed, skipped: tally.skipped + tally.deferred });
     return Response.json(tally);
   } catch {
     logEvent('cron.reminders', { status: 'error', code: 'deliver' });

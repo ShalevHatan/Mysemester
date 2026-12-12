@@ -31,7 +31,8 @@
 **Supabase** (פרויקט `ddadvuzyuouxtbmmuojr`):
 1. **מפתחות JWT אסימטריים:** Project Settings ← JWT Keys ← ‏Migrate JWT secret, ואז Rotate keys כדי שהמפתח האסימטרי (ES256) יהיה הפעיל. `getClaims` יאמת אז מקומית, בלי פנייה לשרת ה־Auth. לא לבטל (Revoke) את המפתח הישן לפני שעבר זמן התפוגה של הטוקנים הקיימים (שעה).
 2. **מגבלות סשן:** Authentication ← Sessions: ‏Time-box user sessions (למשל 30 יום), ‏Inactivity timeout (למשל 7 ימים). דורש תוכנית Pro.
-3. **Redirect URLs:** ‏Authentication ← URL Configuration ← Add URL: ‏`https://mysemester-*-<team>.vercel.app/auth/callback` (ה־wildcard של Preview). לוודא ש־Site URL הוא `https://mysemester-iota.vercel.app`.
+3. **Redirect URLs:** ‏Authentication ← URL Configuration: רק `https://mysemester-iota.vercel.app/auth/callback`, וכתובות `localhost` לפיתוח. **בלי wildcard של Preview** (הוסר ב־11.12.2026): כל מי שיש לו חשבון Vercel יכול לפרוס פרויקט בשם שמתאים לתבנית, ולקבל אליו את קוד הכניסה של משתמש. בדיקת כניסה ב־Preview נעשית בהוספה זמנית של כתובת הענף המדויקת. לוודא ש־Site URL הוא `https://mysemester-iota.vercel.app`.
+4. **הגדרות Auth שצריכות להישאר כך** (בדיקת אבטחה 11.12.2026): Confirm email פעיל; ספק Email כבוי (כניסה רק עם Google או דמו); Manual linking כבוי; Secure email change פעיל; Phone כבוי.
 
 **Vercel:**
 1. Settings ← Deployment Protection ← Vercel Authentication: פעיל, על Standard Protection (כל ה־Preview).

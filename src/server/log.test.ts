@@ -64,6 +64,15 @@ describe("logEvent", () => {
     expect(JSON.parse(out).code).toBe("[redacted-url]");
   });
 
+  it("redacts a scheme-less Yedion link and its bare token fragment", () => {
+    const link = capture(() =>
+      logEvent("x", { code: "info.braude.ac.il/yedion/fireflyweb.aspx?prgname=x&Google_InnerID=SECRET&Google_Token=SECRET" }),
+    );
+    expect(link).not.toContain("SECRET");
+    const bare = capture(() => logEvent("x", { status: "google_token=SECRET" }));
+    expect(bare).not.toContain("SECRET");
+  });
+
   it("redacts a bare authtoken= fragment", () => {
     const out = capture(() => logEvent("x", { status: "AuthToken=SECRET&userid=1" }));
     expect(out).not.toContain("SECRET");

@@ -128,7 +128,9 @@ async function activeSourceIds(supabase: ServerClient, kind: SourceKind): Promis
  * the last 2 minutes (cooldown).
  */
 export async function refreshSources(): Promise<{ results: SyncResultView[] }> {
-  await requireUser();
+  const claims = await requireUser();
+  // A demo account has no real sources to refresh (design §9), and each refused try used to cost a row.
+  if (claims.is_anonymous === true) return { results: [] };
   const supabase = await createSupabaseServerClient();
   const results: SyncResultView[] = [];
   for (const kind of KINDS) {

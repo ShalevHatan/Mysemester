@@ -9,7 +9,14 @@ export type PushPayload = { title: string; body: string; url: string; tag: strin
 /** Sends one push; resolves to 'ok', 'gone' (the subscription expired: 404/410) or 'failed'. */
 export type SendPush = (sub: PushSubscriptionRow, payload: PushPayload) => Promise<'ok' | 'gone' | 'failed'>;
 
-export type DeliveryTally = { users: number; sent: number; gone: number; failed: number; skipped: number };
+export type DeliveryTally = { users: number; sent: number; gone: number; failed: number; skipped: number; deferred: number };
+
+export type DeliveryOptions = {
+  /** Where in the user list this run starts, so a slow run does not always leave the same users out. */
+  startAt?: number;
+  /** Clock time (ms) after which no new user is started; the rest wait for the next run. */
+  stopAt?: number;
+};
 
 /**
  * Pushes every active reminder once per device: the delivery row (unique per delivery key and
@@ -17,8 +24,13 @@ export type DeliveryTally = { users: number; sent: number; gone: number; failed:
  * failed send gives the claim back for the next run; an expired subscription is marked and skipped.
  * Reminders are recomputed here, right before sending (still open, past due, not snoozed).
  */
-export async function deliverReminders(db: SupabaseClient<Database>, now: number, send: SendPush): Promise<DeliveryTally> {
-  const tally: DeliveryTally = { users: 0, sent: 0, gone: 0, failed: 0, skipped: 0 };
+export async function deliverReminders(
+  db: SupabaseClient<Database>,
+  now: number,
+  send: SendPush,
+  { startAt = 0, stopAt = Infinity }: DeliveryOptions = {},
+): Promise<DeliveryTally> {
+  const tally: DeliveryTally = { users: 0, sent: 0, gone: 0, failed: 0, skipped: 0, deferred: 0 };
   const subs = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').is('expired_at', null);
   if (subs.error) throw new Error('load subscriptions');
   const byUser = new Map<string, PushSubscriptionRow[]>();
@@ -31,48 +43,72 @@ export async function deliverReminders(db: SupabaseClient<Database>, now: number
     byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
   }
 
-  for (const [userId, devices] of byUser) {
-    tally.users++;
-    const input = await loadReminderInput(db, userId);
-    if (!input) {
-      tally.failed++;
-      continue;
+  const users = [...byUser];
+  const first = users.length ? ((startAt % users.length) + users.length) % users.length : 0;
+  const ordered = [...users.slice(first), ...users.slice(0, first)];
+
+  for (const [index, [userId, devices]] of ordered.entries()) {
+    if (Date.now() > stopAt) {
+      tally.deferred = ordered.length - index;
+      break;
     }
-    // Devices whose subscription expired during this run. The list itself is never changed while
-    // it is being walked: removing an entry would make the loop skip the device after it.
-    const expired = new Set<string>();
-    for (const reminder of activeReminders(input, now)) {
-      for (const device of devices) {
-        if (expired.has(device.id)) continue;
-        const claim = await db
-          .from('push_deliveries')
-          .insert({ user_id: userId, delivery_key: reminder.deliveryKey, subscription_id: device.id })
-          .select('id')
-          .maybeSingle();
-        if (claim.error || !claim.data) {
-          // Already delivered to this device (unique conflict), or not claimable now.
-          tally.skipped++;
-          continue;
-        }
-        const result = await send(device, {
-          title: 'הסמסטר שלי',
-          body: 'יש פריט לימודים שדורש תשומת לב',
-          url: `/courses/${reminder.courseId}#tasks`,
-          tag: reminder.key,
-        });
-        if (result === 'ok') {
-          tally.sent++;
-          await db.from('push_subscriptions').update({ last_success_at: new Date(now).toISOString() }).eq('id', device.id);
-        } else {
-          await db.from('push_deliveries').delete().eq('id', claim.data.id);
-          if (result === 'gone') {
-            tally.gone++;
-            await db.from('push_subscriptions').update({ expired_at: new Date(now).toISOString() }).eq('id', device.id);
-            expired.add(device.id);
-          } else tally.failed++;
-        }
-      }
+    tally.users++;
+    // One user's data must never stop the run for the users after them.
+    try {
+      await deliverToUser(db, now, send, userId, devices, tally);
+    } catch {
+      tally.failed++;
     }
   }
   return tally;
+}
+
+async function deliverToUser(
+  db: SupabaseClient<Database>,
+  now: number,
+  send: SendPush,
+  userId: string,
+  devices: PushSubscriptionRow[],
+  tally: DeliveryTally,
+): Promise<void> {
+  const input = await loadReminderInput(db, userId);
+  if (!input) {
+    tally.failed++;
+    return;
+  }
+  // Devices whose subscription expired during this run. The list itself is never changed while
+  // it is being walked: removing an entry would make the loop skip the device after it.
+  const expired = new Set<string>();
+  for (const reminder of activeReminders(input, now)) {
+    for (const device of devices) {
+      if (expired.has(device.id)) continue;
+      const claim = await db
+        .from('push_deliveries')
+        .insert({ user_id: userId, delivery_key: reminder.deliveryKey, subscription_id: device.id })
+        .select('id')
+        .maybeSingle();
+      if (claim.error || !claim.data) {
+        // Already delivered to this device (unique conflict), or not claimable now.
+        tally.skipped++;
+        continue;
+      }
+      const result = await send(device, {
+        title: 'הסמסטר שלי',
+        body: 'יש פריט לימודים שדורש תשומת לב',
+        url: `/courses/${reminder.courseId}#tasks`,
+        tag: reminder.key,
+      });
+      if (result === 'ok') {
+        tally.sent++;
+        await db.from('push_subscriptions').update({ last_success_at: new Date(now).toISOString() }).eq('id', device.id);
+      } else {
+        await db.from('push_deliveries').delete().eq('id', claim.data.id);
+        if (result === 'gone') {
+          tally.gone++;
+          await db.from('push_subscriptions').update({ expired_at: new Date(now).toISOString() }).eq('id', device.id);
+          expired.add(device.id);
+        } else tally.failed++;
+      }
+    }
+  }
 }

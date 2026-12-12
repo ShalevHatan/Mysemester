@@ -24,6 +24,7 @@ describe('activityText', () => {
     expect(activityText(row({ kind: 'status_changed', details: { from: 'not_started', to: 'done' } }))).toBe('תרגיל 3: סומנה כהושלמה');
     expect(activityText(row({ kind: 'sheet_closed', title: 'דף 2' }))).toBe('דף תרגול נסגר: דף 2');
     expect(activityText(row({ kind: 'note_added', title: 'לחזור על פרק 3' }))).toBe('הערה: לחזור על פרק 3');
+    expect(activityText(row({ kind: 'note_added', title: null }))).toBe('נוספה הערה');
     expect(activityText(row({ kind: 'courses_merged', title: 'פיזיקה 1' }))).toBe('הקורס פיזיקה 1 אוחד לקורס הזה');
   });
 

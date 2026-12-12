@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/Button';
 export function DeleteAccount() {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<DeleteState, FormData>(async (prev, form) => {
-    await unsubscribeThisDevice();
+    // Only once the word is right (the server checks the same word): a mistyped confirmation must not
+    // turn off this device's reminders while the account stays.
+    if (String(form.get('confirm') ?? '').trim() === 'מחק') await unsubscribeThisDevice();
     return deleteAccount(prev, form);
   }, { error: null });
   const id = useId();

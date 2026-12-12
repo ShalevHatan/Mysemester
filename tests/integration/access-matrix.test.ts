@@ -153,7 +153,7 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
         ['claim_source_sync', { p_source_id: b.sourceId }],
         ['apply_moodle_sync', { p_source_id: b.sourceId, p_items: [], p_skipped: 0 }],
         ['apply_yedion_sync', { p_source_id: b.sourceId, p_payload: {}, p_skipped: 0 }],
-        ['log_activity', { p_user_id: victim.id, p_course_id: b.courseId, p_kind: 'note_added', p_title: 'forged', p_detail: {} }],
+        ['log_activity', { p_user_id: victim.id, p_course_id: b.courseId, p_kind: 'note_added', p_title: 'forged', p_details: {} }],
         ['course_palette', {}],
         ['demo_accounts_full', {}],
         ['admin_stats', {}],
