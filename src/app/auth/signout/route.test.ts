@@ -19,7 +19,27 @@ describe('POST /auth/signout', () => {
   it('signs out a same-origin request and redirects to /login', async () => {
     const res = await post({ origin: 'https://app.example', host: 'app.example' });
     expect(res.status).toBe(303);
-    expect(res.headers.get('location')).toBe('https://app.example/login');
+    expect(res.headers.get('location')).toBe('https://app.example/login?signed_out=1');
     expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('with scope=global ends every session of the account', async () => {
+    signOut.mockResolvedValue({ error: null });
+    const body = new URLSearchParams({ scope: 'global' });
+    const res = await POST(
+      new Request('https://app.example/auth/signout', { method: 'POST', headers: { origin: 'https://app.example', host: 'app.example' }, body }),
+    );
+    expect(signOut.mock.calls).toEqual([[{ scope: 'global' }]]);
+    expect(res.headers.get('location')).toBe('https://app.example/login?signed_out=1');
+  });
+
+  it('when ending every session fails, still signs this device out and says something went wrong', async () => {
+    signOut.mockResolvedValueOnce({ error: new Error('network') }).mockResolvedValueOnce({ error: null });
+    const body = new URLSearchParams({ scope: 'global' });
+    const res = await POST(
+      new Request('https://app.example/auth/signout', { method: 'POST', headers: { origin: 'https://app.example', host: 'app.example' }, body }),
+    );
+    expect(signOut.mock.calls).toEqual([[{ scope: 'global' }], [{ scope: 'local' }]]);
+    expect(res.headers.get('location')).toBe('https://app.example/login?error=unknown');
   });
 });

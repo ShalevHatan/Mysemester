@@ -1,19 +1,23 @@
 import { Suspense } from 'react';
-import { FreshDocument } from '@/components/shell/DocumentBoundary';
+import { AnnounceSignOut, FreshDocument } from '@/components/shell/DocumentBoundary';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { loginErrorMessage } from '@/lib/auth/messages';
 import { signInWithGoogle } from './actions';
 
 // searchParams is request-time data, so it is read inside a Suspense boundary.
 async function LoginError({ searchParams }: { searchParams: PageProps<'/login'>['searchParams'] }) {
-  const { error, deleted } = await searchParams;
+  const { error, deleted, signed_out } = await searchParams;
   if (deleted === '1') {
     return (
-      <p role="status" className="text-sm">
-        החשבון וכל הנתונים שבו נמחקו.
-      </p>
+      <>
+        <AnnounceSignOut />
+        <p role="status" className="text-sm">
+          החשבון וכל הנתונים שבו נמחקו.
+        </p>
+      </>
     );
   }
+  if (signed_out === '1') return <AnnounceSignOut />;
   const message = loginErrorMessage(typeof error === 'string' ? error : null);
   return message ? (
     <p role="alert" className="text-sm font-medium text-danger">

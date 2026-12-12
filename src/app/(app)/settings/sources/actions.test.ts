@@ -7,6 +7,7 @@ const runSourceSync = vi.fn();
 // Active sources by kind, as the user's RLS-scoped lookup would return them.
 let sourcesByKind: Record<string, { id: string }[]> = {};
 // The signed-in session's claims; a test flips is_anonymous to act as a demo account.
+let connectAllowed = true;
 let claims: { sub: string; is_anonymous?: boolean } = { sub: '00000000-0000-0000-0000-00000000000a' };
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -23,7 +24,8 @@ vi.mock('@/server/supabase/server', () => ({
   createSupabaseServerClient: async () => ({
     rpc: async (...args: unknown[]) => {
       rpc(...args);
-      return { error: null };
+      // note_source_connect answers whether this connect is within the per-user limit.
+      return { data: args[0] === 'note_source_connect' ? connectAllowed : null, error: null };
     },
     from: () => {
       let kind = '';
@@ -70,6 +72,7 @@ beforeEach(() => {
   loadTokenKey.mockReturnValue(Buffer.alloc(32));
   sourcesByKind = {};
   claims = { sub: '00000000-0000-0000-0000-00000000000a' };
+  connectAllowed = true;
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 });
 
@@ -93,6 +96,13 @@ describe('connectSource', () => {
   it('a demo account never connects a source: nothing is stored or fetched', async () => {
     claims = { ...claims, is_anonymous: true };
     expect(await connectSource('moodle', { error: null }, form(VALID))).toEqual({ error: 'demo' });
+    expect(insert).not.toHaveBeenCalled();
+    expect(runSourceSync).not.toHaveBeenCalled();
+  });
+
+  it('past the per-user connect limit, nothing is stored or fetched', async () => {
+    connectAllowed = false;
+    expect(await connectSource('moodle', { error: null }, form(VALID))).toEqual({ error: 'too_many_connects' });
     expect(insert).not.toHaveBeenCalled();
     expect(runSourceSync).not.toHaveBeenCalled();
   });

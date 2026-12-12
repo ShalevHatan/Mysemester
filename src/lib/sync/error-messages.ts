@@ -15,6 +15,7 @@ export type SourceErrorCode =
   | 'host_busy'
   | 'empty_export'
   | 'unrecognized'
+  | 'too_many_connects'
   | (string & {});
 
 const EXPIRED = 'הקישור למודל כבר לא עובד. צור קישור חדש במודל והדבק אותו כאן.';
@@ -29,6 +30,8 @@ const RATE_LIMITED = 'רוענן ממש עכשיו. אפשר לרענן שוב �
 
 const MESSAGES: Record<string, string> = {
   demo: 'בחשבון הדגמה אי אפשר לחבר מקורות.',
+  // note_source_connect: more than 5 connects in 10 minutes.
+  too_many_connects: 'חיברת מקורות כמה פעמים ברצף. אפשר לנסות שוב בעוד כמה דקות.',
   auth_or_moved: EXPIRED,
   // Moodle answered with a login page instead of a calendar.
   bad_content_type: EXPIRED,

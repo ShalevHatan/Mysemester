@@ -12,7 +12,7 @@ vi.mock('@/server/auth/require-user', () => ({ requireUser }));
 vi.mock('@/server/log', () => ({ logEvent }));
 vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async () => db.client }));
 
-const { saveSubscription, deleteSubscription } = await import('./push-actions');
+const { saveSubscription, deleteSubscription, isMySubscription } = await import('./push-actions');
 
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc123';
 const sub = { endpoint: ENDPOINT, keys: { p256dh: 'BKey_-123', auth: 'auth_-456' } };
@@ -92,5 +92,21 @@ describe('deleteSubscription', () => {
     expect(await deleteSubscription(ENDPOINT)).toEqual({ ok: false });
     expect(logEvent.mock.calls).toEqual([['push.unsubscribe', { userId: USER, status: 'error', code: '42501' }]]);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+// On a shared browser the subscription may be the previous user's; RLS shows only the user's own rows.
+describe('isMySubscription', () => {
+  it('is true only when the user can see that endpoint among their own subscriptions', async () => {
+    db.answer({ data: { id: 's1' }, error: null });
+    expect(await isMySubscription(ENDPOINT)).toBe(true);
+    expect(db.args('eq')).toEqual([['endpoint', ENDPOINT]]);
+    db.answer({ data: null, error: null });
+    expect(await isMySubscription(ENDPOINT)).toBe(false);
+  });
+
+  it('never asks about an address outside the push services', async () => {
+    expect(await isMySubscription('https://example.com/push')).toBe(false);
+    expect(db.touched()).toBe(false);
   });
 });

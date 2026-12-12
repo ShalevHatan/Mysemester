@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { deleteSubscription, saveSubscription } from '@/app/(app)/settings/push-actions';
+import { deleteSubscription, isMySubscription, saveSubscription } from '@/app/(app)/settings/push-actions';
 import { Button } from '@/components/ui/Button';
 
 type State = 'checking' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
@@ -50,7 +50,9 @@ export function PushControls({ publicKey }: { publicKey: string | null }) {
         return;
       }
       if (Notification.permission === 'denied') return setState('denied');
-      setState((await currentSubscription()) ? 'on' : 'off');
+      const sub = await currentSubscription();
+      // A subscription left by another user of this browser is not this user's: show it as off.
+      setState(sub && (await isMySubscription(sub.endpoint)) ? 'on' : 'off');
     };
     void check();
   }, [publicKey]);
@@ -66,6 +68,9 @@ export function PushControls({ publicKey }: { publicKey: string | null }) {
         }
         const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
         await navigator.serviceWorker.ready;
+        // Another user's subscription on this browser is dropped first, so this user gets a new one of
+        // their own (the endpoint is unique, so saving the old one would quietly keep it theirs).
+        await (await reg.pushManager.getSubscription())?.unsubscribe();
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey!) });
         const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
         const r = await saveSubscription(json);
