@@ -14,8 +14,9 @@ self.addEventListener('push', (event) => {
   // The lock screen gets a general message only (product spec §6); details are behind sign-in.
   const title = typeof data.title === 'string' ? data.title : 'הסמסטר שלי';
   const body = typeof data.body === 'string' ? data.body : 'יש פריט לימודים שדורש תשומת לב';
-  // A path on this site only: "//host" and "/\\host" would open another site.
-  const url = typeof data.url === 'string' && /^\/(?![/\\])/.test(data.url) ? data.url : '/';
+  // A path on this site only. Compared by origin, not by pattern: the URL parser drops tabs and
+  // newlines, so "/<tab>/host" would pass a check on the second character and open another site.
+  const url = typeof data.url === 'string' && sameSitePath(data.url) ? data.url : '/';
   event.waitUntil(
     self.registration.showNotification(title, { body, dir: 'rtl', lang: 'he', tag: data.tag || undefined, data: { url } }),
   );
@@ -23,7 +24,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  const raw = event.notification.data?.url;
+  const url = new URL(typeof raw === 'string' && sameSitePath(raw) ? raw : '/', self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       for (const w of windows) {
@@ -33,3 +35,12 @@ self.addEventListener('notificationclick', (event) => {
     }),
   );
 });
+
+function sameSitePath(value) {
+  if (!value.startsWith('/')) return false;
+  try {
+    return new URL(value, self.location.origin).origin === self.location.origin;
+  } catch {
+    return false;
+  }
+}

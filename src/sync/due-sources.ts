@@ -8,7 +8,8 @@ export const CRON_BATCH = 20;
 /**
  * Sources the scheduled sync should try now: never tried, or last tried over 3 hours
  * (Moodle) or 6 hours (Yedion) before `now`; never disabled ones. One list across
- * both kinds, oldest attempt first, at most 20.
+ * both kinds, oldest attempt first, at most 20. A never-tried source comes after the waiting ones:
+ * connecting already syncs it once, and a row made straight through the API must not jump the queue.
  */
 export async function selectDueSources(db: SupabaseClient<Database>, now: Date): Promise<string[]> {
   // A source is due again one round of its kind's pace after the last attempt.
@@ -21,7 +22,7 @@ export async function selectDueSources(db: SupabaseClient<Database>, now: Date):
     .select('id')
     .neq('status', 'disabled')
     .or(due.join(','))
-    .order('last_attempt_at', { ascending: true, nullsFirst: true })
+    .order('last_attempt_at', { ascending: true, nullsFirst: false })
     .limit(CRON_BATCH);
   if (error) throw error;
   return data.map((d) => d.id);

@@ -30,6 +30,11 @@ select throws_ok(
   '42501', null, 'A cannot put a secret on B''s source');
 
 reset role;
+-- Checked right after A's refused try, before B replaces its own link further down.
+select results_eq(
+  $$select ciphertext, key_version from public.calendar_source_secrets where source_id = '50000000-0000-0000-0000-00000000000b'$$,
+  $$values ('b-ct'::text, 1)$$,
+  'B''s secret is unchanged');
 select results_eq(
   $$select count(*)::int, min(ciphertext), min(key_version) from public.calendar_source_secrets where source_id = '50000000-0000-0000-0000-00000000000a'$$,
   $$values (1, 'ct2'::text, 2)$$,
@@ -47,11 +52,6 @@ select results_eq(
   $$select status, consecutive_failures, last_error_code from public.calendar_sources where id = '50000000-0000-0000-0000-00000000000b'$$,
   $$values ('disabled'::text, 0, null::text)$$,
   'a new secret clears the error fields but keeps a disabled source disabled');
-update public.calendar_source_secrets set ciphertext = 'b-ct' where source_id = '50000000-0000-0000-0000-00000000000b';
-select results_eq(
-  $$select ciphertext, key_version from public.calendar_source_secrets where source_id = '50000000-0000-0000-0000-00000000000b'$$,
-  $$values ('b-ct'::text, 1)$$,
-  'B''s secret is unchanged');
 
 set local role anon;
 select throws_ok(

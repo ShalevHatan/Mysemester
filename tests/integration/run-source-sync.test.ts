@@ -143,8 +143,9 @@ describe('runSourceSync against local Supabase', () => {
       await runSourceSync(id, { fetchImpl: fetchSpy as unknown as typeof fetch, minInterval: '2 minutes' }),
     ).toEqual({ outcome: 'skipped_locked', code: 'cooldown' });
     expect(fetchSpy).not.toHaveBeenCalled();
-    const runs = await admin.from('sync_runs').select('outcome, error_code').eq('source_id', id).order('started_at');
-    expect(runs.data?.[1]).toEqual({ outcome: 'skipped_locked', error_code: 'cooldown' });
+    // The refused try is answered, not stored: pressing "refresh" again and again adds no rows.
+    const runs = await admin.from('sync_runs').select('outcome').eq('source_id', id);
+    expect(runs.data).toEqual([{ outcome: 'success' }]);
     // The scheduled sync (interval 0) is not held back by the cooldown.
     expect((await runSourceSync(id, { fetchImpl: okFetch })).outcome).toBe('success');
   });

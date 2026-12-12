@@ -167,22 +167,26 @@ export async function runSourceSync(sourceId: string, deps: SyncDeps = {}): Prom
   if (claimRow.result !== 'claimed') {
     // 'disabled' is the user's choice, not a lock: no code, as before.
     const code = claimRow.result === 'disabled' ? undefined : claimRow.result;
-    const run = await db
-      .from('sync_runs')
-      .insert({
-        user_id: claimRow.user_id,
-        source_id: sourceId,
-        started_at: startedAt.toISOString(),
-        finished_at: now().toISOString(),
-        outcome: 'skipped_locked',
-        error_code: code ?? null,
-      })
-      .select('id')
-      .single();
+    // A refused sync the user started (minInterval is set only there) is answered and logged, not
+    // stored: otherwise every press of "refresh" added a row, with no ceiling. Scheduled skips stay.
+    const run = deps.minInterval
+      ? null
+      : await db
+          .from('sync_runs')
+          .insert({
+            user_id: claimRow.user_id,
+            source_id: sourceId,
+            started_at: startedAt.toISOString(),
+            finished_at: now().toISOString(),
+            outcome: 'skipped_locked',
+            error_code: code ?? null,
+          })
+          .select('id')
+          .single();
     logEvent('sync.run', {
       sourceId,
       userId: claimRow.user_id,
-      runId: run.data?.id,
+      runId: run?.data?.id,
       status: 'skipped_locked',
       code,
       durationMs: now().getTime() - startedAt.getTime(),

@@ -70,7 +70,7 @@ describe('scheduled sync (POST /api/cron/sync)', () => {
     for (const id of owners.splice(0)) await deleteTestUser(id);
   });
 
-  it('selects never-tried and >3h-old Moodle and >6h-old Yedion sources, oldest first, 20 at most', async () => {
+  it('selects >3h-old Moodle and >6h-old Yedion sources oldest first, never-tried ones last, 20 at most', async () => {
     const now = new Date();
     const old = Array.from({ length: 22 }, (_, k) => ({
       label: `old${String(k).padStart(2, '0')}`,
@@ -89,14 +89,15 @@ describe('scheduled sync (POST /api/cron/sync)', () => {
     ]);
 
     const selected = await selectDueSources(admin, now);
-    const expected = ['never', ...old.slice(0, 19).map((o) => o.label)].map((l) => ids.get(l)?.id);
+    // A never-tried source waits behind the ones that are due: connecting already synced it once.
+    const expected = old.slice(0, 20).map((o) => ids.get(o.label)?.id);
     expect(selected).toEqual(expected);
 
     // Without the 22 very old ones: the Moodle source just past 3 hours and the Yedion source
     // past 6 hours are due; recent, disabled and the 4-hour-old Yedion source are not.
     await admin.from('calendar_sources').delete().in('id', old.map((o) => ids.get(o.label)!.id));
     expect(await selectDueSources(admin, now)).toEqual(
-      ['never', 'yedion7h', 'justdue'].map((l) => ids.get(l)?.id),
+      ['yedion7h', 'justdue', 'never'].map((l) => ids.get(l)?.id),
     );
   });
 

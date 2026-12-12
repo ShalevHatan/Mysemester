@@ -5,7 +5,7 @@ import { CourseLink, MarkNextDone } from '@/components/courses/CourseRecordParts
 import { CourseTasks, type TaskRow } from '@/components/courses/CourseTasks';
 import { PracticeLog } from '@/components/courses/PracticeLog';
 import { ActivityList, NOTES_ANCHOR, NotesPanel, WriteNoteButton } from '@/components/courses/NotesActivity';
-import { itemMoodleUrl } from '@/components/home/TaskRow';
+import { itemMoodleUrl, safeMoodleUrl } from '@/components/home/TaskRow';
 import { Tag, type TagTone } from '@/components/ui/Tag';
 import type { CourseState } from '@/domain/course-state';
 import { courseSummaries, daysUntilText, examLabel } from '@/domain/course-summary';
@@ -102,7 +102,7 @@ async function Record({ params }: { params: Params }) {
           <Tag tone={STATE_TONE[summary.state]}>{summary.state}</Tag>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <CourseLink courseId={course.id} url={course.moodle_url} />
+          <CourseLink courseId={course.id} url={safeMoodleUrl(course.moodle_url)} />
           <MarkNextDone item={nextItem ? { id: nextItem.id, title: nextItem.title, status: nextItem.status } : null} />
           <WriteNoteButton />
           <Link href={`/reports/${course.id}`} className="inline-flex min-h-11 items-center px-2 font-medium text-accent underline underline-offset-4">

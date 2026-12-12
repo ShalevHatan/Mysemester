@@ -49,8 +49,11 @@ playwright/.auth/
 test-results/
 playwright-report/
 
-# raw personal exports (never commit)
+# raw personal exports and database backups (never commit)
 private/
+restore/
+backup/
+*.tar.gz.enc
 .vitest/
 
 # separate test stack (npm run db:test:env) and the E2E dev server build directory
