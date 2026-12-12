@@ -34,12 +34,12 @@ test('the privacy policy is public, in Hebrew, and linked from the login page', 
   await page.getByRole('link', { name: 'מדיניות הפרטיות' }).click();
   await expect(page).toHaveURL('/privacy');
   await expect(page.getByRole('heading', { level: 1, name: 'מדיניות פרטיות' })).toBeVisible();
-  for (const h of ['מה נאסף ולמה', 'כמה זמן', 'איך מוחקים', 'מי מעבד את הנתונים']) {
+  for (const h of ['מה נאסף ולמה', 'כמה זמן', 'איך מוחקים', 'מי מעבד את הנתונים', 'יצירת קשר']) {
     await expect(page.getByRole('heading', { level: 2, name: h })).toBeVisible();
   }
   // The nightly backup keeps a deleted account for a while, and the policy has to say so.
   await expect(page.getByRole('main')).toContainText('עותק גיבוי יומי, מוצפן, נשמר עד 14 יום');
-  await expect(page.getByRole('main')).toContainText('GitHub: אחסון עותק הגיבוי היומי');
+  await expect(page.getByRole('main')).toContainText('GitHub: אחסון עותק הגיבוי היומי, במאגר פרטי');
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
