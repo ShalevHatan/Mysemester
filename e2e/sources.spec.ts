@@ -78,7 +78,7 @@ test('sources and home have no axe violations', async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.getByRole('button', { name: 'יציאה' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?signed_out=1)?$/);
   await signIn(page, userA);
   await expect(page).toHaveTitle('הסמסטר שלי');
   await settle(page);

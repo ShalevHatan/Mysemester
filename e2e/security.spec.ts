@@ -151,7 +151,7 @@ test('a sign-out request from another origin is refused and the session survives
   await expect(page).toHaveURL('/');
 
   await page.getByRole('button', { name: 'יציאה' }).first().click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?signed_out=1)?$/);
 });
 
 test('robots.txt is served to a signed-out visitor as text, not as a redirect to the login page', async ({ request }) => {

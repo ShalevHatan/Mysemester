@@ -48,9 +48,11 @@ describe('mapYedionCalendar (real fixture)', () => {
     expect(s).toMatchObject({
       cancelled: true,
       sessionType: 'tutorial',
-      lecturer: "גב' גבאי הילה",
     })
     expect(s?.course.name).toBe('טכנולוגיות אינטרנט מתקדמות (WEB)')
+    // The lecturer is split off the course name and not kept.
+    expect(s).not.toHaveProperty('lecturer')
+    expect(JSON.stringify(p)).not.toContain('גבאי')
   })
 
   it('has no template leftovers', () => {

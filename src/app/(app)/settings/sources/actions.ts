@@ -51,6 +51,14 @@ export async function connectSource(kind: SourceKind, _prev: ConnectState, formD
 
   const supabase = await createSupabaseServerClient();
 
+  // Each connect syncs at once, past the per-source cooldown, so the database counts them per user.
+  const allowed = await supabase.rpc('note_source_connect');
+  if (allowed.error) return { error: 'save_failed' };
+  if (allowed.data !== true) {
+    logEvent('sources.connect', { userId, status: 'skipped', code: 'too_many_connects' });
+    return { error: 'too_many_connects' };
+  }
+
   // Reconnecting reuses the row for (kind, host); RLS scopes the lookup to this user.
   const existing = await supabase
     .from('calendar_sources')

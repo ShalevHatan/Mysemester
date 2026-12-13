@@ -38,8 +38,8 @@ const UPDATABLE: Record<string, Record<string, unknown>> = {
 };
 
 // Functions a student may call, and the ones that are the sync's or internal.
-const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'course_words', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'put_source_secret', 'record_visit', 'update_manual_item'];
-const SERVICE_FUNCTIONS = ['admin_stats', 'admin_users', 'apply_moodle_sync', 'apply_yedion_sync', 'auto_match_courses', 'auto_match_user_courses', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'log_activity', 'merge_courses_for'];
+const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'course_words', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'note_source_connect', 'put_source_secret', 'record_visit', 'update_manual_item'];
+const SERVICE_FUNCTIONS = ['admin_stats', 'admin_users', 'apply_moodle_sync', 'apply_yedion_sync', 'auto_match_courses', 'auto_match_user_courses', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'due_sources', 'log_activity', 'merge_courses_for'];
 
 type Seeded = { courseId: string; assignmentId: string; noteId: string; sheetId: string; sourceId: string; blockId: string };
 
@@ -154,6 +154,11 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
         ['apply_moodle_sync', { p_source_id: b.sourceId, p_items: [], p_skipped: 0 }],
         ['apply_yedion_sync', { p_source_id: b.sourceId, p_payload: {}, p_skipped: 0 }],
         ['log_activity', { p_user_id: victim.id, p_course_id: b.courseId, p_kind: 'note_added', p_title: 'forged', p_details: {} }],
+        // The course matching functions run for the sync only: a student cannot merge someone's courses.
+        ['auto_match_courses', { p_source_id: b.sourceId }],
+        ['auto_match_user_courses', { p_user: victim.id }],
+        ['merge_courses_for', { p_user: victim.id, p_from: b.courseId, p_into: b.courseId }],
+        ['due_sources', { p_moodle_cutoff: '2100-01-01T00:00:00Z', p_yedion_cutoff: '2100-01-01T00:00:00Z', p_limit: 20 }],
         ['course_palette', {}],
         ['demo_accounts_full', {}],
         ['admin_stats', {}],

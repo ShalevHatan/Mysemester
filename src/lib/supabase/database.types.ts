@@ -339,14 +339,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"welcome_seen_at": string | null
+                    "created_at": string,"email": string | null,"id": string,"source_connects": (string)[],"welcome_seen_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id": string,"welcome_seen_at"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id": string,"source_connects"?: (string)[],"welcome_seen_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"welcome_seen_at"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"source_connects"?: (string)[],"welcome_seen_at"?: string | null
                   }
                   Relationships: [
                     
@@ -645,6 +645,9 @@ isOneToOne: false
 "demo_accounts_full":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"due_sources":
+{ Args: { "p_limit": number,"p_moodle_cutoff": string,"p_yedion_cutoff": string }; Returns: string[]
+                           },
 "log_activity":
 { Args: { "p_course_id": string,"p_details": Json,"p_kind": string,"p_title": string,"p_user_id": string }; Returns: undefined
                            },
@@ -659,6 +662,12 @@ isOneToOne: false
                            },
 "moodle_link":
 { Args: { "p_url": string }; Returns: string
+                           },
+"note_source_connect":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"prune_history":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "put_source_secret":
 { Args: { "p_auth_tag": string,"p_ciphertext": string,"p_iv": string,"p_key_version": number,"p_source_id": string }; Returns: undefined

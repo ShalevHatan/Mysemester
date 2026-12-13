@@ -137,9 +137,9 @@ test('after signing out, going back shows the login page and not the previous sc
   await expect(firstStudentsTask(page)).toBeVisible();
 
   await page.getByRole('button', { name: 'יציאה' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?signed_out=1)?$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?signed_out=1)?$/);
   await expectNothingOfTheFirstStudent(page);
 });
 

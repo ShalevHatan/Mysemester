@@ -10,7 +10,6 @@ export type YedionPayload = {
     startsAt: string
     endsAt: string
     sessionType: 'lecture' | 'tutorial' | 'unknown'
-    lecturer: string | null
     room: string | null
     cancelled: boolean
   }[]
@@ -102,7 +101,8 @@ export function mapYedionCalendar(text: string): YedionPayload {
 
   const courseNames = new Map<string, string>()
   for (const { e, type, summary, cancelled } of sessionParts) {
-    const { course, lecturer } = splitLecturer(summary)
+    // The lecturer's name is dropped: no screen shows it, so it is not kept (security audit, Dec 2026).
+    const { course } = splitLecturer(summary)
     const c = ref(course)
     courseNames.set(c.nameKey, c.name)
     out.sessions.push({
@@ -111,7 +111,6 @@ export function mapYedionCalendar(text: string): YedionPayload {
       startsAt: e.start,
       endsAt: e.end ?? e.start,
       sessionType: type,
-      lecturer: lecturer ? clean(lecturer) : null,
       room: clean(e.location) || null,
       cancelled,
     })

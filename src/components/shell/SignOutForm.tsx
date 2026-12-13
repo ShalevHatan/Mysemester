@@ -4,8 +4,11 @@ import { useRef } from 'react';
 import { unsubscribeThisDevice } from '@/components/settings/PushControls';
 import { Button } from '@/components/ui/Button';
 
-/** "יציאה": unsubscribes this device from push first (product spec §6), then signs out. */
-export function SignOutForm() {
+/**
+ * "יציאה": unsubscribes this device from push first (product spec §6), then signs out. With
+ * `everywhere`, every session of the account ends, on every device ("יציאה מכל המכשירים").
+ */
+export function SignOutForm({ everywhere = false }: { everywhere?: boolean }) {
   const ref = useRef<HTMLFormElement>(null);
   const leaving = useRef(false);
   return (
@@ -21,8 +24,9 @@ export function SignOutForm() {
         void Promise.race([unsubscribeThisDevice(), new Promise((r) => setTimeout(r, 1000))]).then(() => ref.current?.requestSubmit());
       }}
     >
-      <Button type="submit" variant="secondary">
-        יציאה
+      {everywhere ? <input type="hidden" name="scope" value="global" /> : null}
+      <Button type="submit" variant="secondary" className={everywhere ? 'self-start px-5' : undefined}>
+        {everywhere ? 'יציאה מכל המכשירים' : 'יציאה'}
       </Button>
     </form>
   );

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { isPushServiceUrl } from '@/lib/push/endpoint';
+import { requireUser } from '@/server/auth/require-user';
+import { createSupabaseServerClient } from '@/server/supabase/server';
 import { failure, refuse, studentWrite, type WriteResult } from '@/server/write/student-write';
 
 const B64URL = /^[A-Za-z0-9_-]+=*$/;
@@ -37,4 +39,17 @@ export async function deleteSubscription(endpoint: string): Promise<WriteResult>
     write: async ({ supabase }, url) => failure(await supabase.from('push_subscriptions').delete().eq('endpoint', url), { dbCode: true }),
     refresh,
   });
+}
+
+/**
+ * Whether this browser's subscription belongs to the signed-in user. On a shared browser it can be the
+ * previous user's: then this user does not get those notifications, and must not be told they are on.
+ */
+export async function isMySubscription(endpoint: string): Promise<boolean> {
+  await requireUser();
+  if (!isPushServiceUrl(endpoint)) return false;
+  const supabase = await createSupabaseServerClient();
+  // RLS shows only the user's own rows.
+  const { data, error } = await supabase.from('push_subscriptions').select('id').eq('endpoint', endpoint).maybeSingle();
+  return !error && data !== null;
 }

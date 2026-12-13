@@ -12,10 +12,30 @@ import { useEffect, useLayoutEffect } from "react";
 // One flag per browser document (this module is client code; the server never reads it).
 let signedInScreensShown = false;
 
+// Signing out in one tab tells the browser's other tabs, so a lab computer does not keep a student's
+// screens open in a tab they forgot. The message carries nothing but its name.
+const SIGNED_OUT = 'mysemester:signed-out';
+
 /** In the signed-in layout: this document has shown a student's screens. */
 export function SignedInDocument() {
   useEffect(() => {
     signedInScreensShown = true;
+    if (!('BroadcastChannel' in window)) return;
+    const channel = new BroadcastChannel(SIGNED_OUT);
+    // The session cookies are already gone, so the login page loads as a new, empty document.
+    channel.onmessage = () => window.location.replace('/login');
+    return () => channel.close();
+  }, []);
+  return null;
+}
+
+/** On the login page after a sign-out or an account deletion: tell this browser's other tabs. */
+export function AnnounceSignOut() {
+  useEffect(() => {
+    if (!('BroadcastChannel' in window)) return;
+    const channel = new BroadcastChannel(SIGNED_OUT);
+    channel.postMessage(1);
+    channel.close();
   }, []);
   return null;
 }

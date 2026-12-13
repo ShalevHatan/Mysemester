@@ -96,10 +96,21 @@ test('a cancelled Google sign-in returns to /login with a Hebrew message', async
   await expect(page.getByRole('alert').filter({ hasText: 'ההתחברות בוטלה. אפשר לנסות שוב.' })).toHaveCount(1);
 });
 
+test('signing out in one tab sends the other open tabs to the login page', async ({ page, context }) => {
+  await signIn(page, userA);
+  const other = await context.newPage();
+  await other.goto('/settings/account');
+  await expect(other).toHaveURL(/\/settings\/account$/);
+  await page.getByRole('button', { name: 'יציאה', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?signed_out=1$/);
+  await expect(other).toHaveURL(/\/login$/);
+  await other.close();
+});
+
 test('switching accounts shows only the second account', async ({ page }) => {
   await signIn(page, userA);
   await page.getByRole('button', { name: 'יציאה' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(\?signed_out=1)?$/);
   await signIn(page, userB);
   await expect(page.locator('bdi', { hasText: userB.email })).toBeVisible();
   await expect(page.getByText(userA.email)).toHaveCount(0);
