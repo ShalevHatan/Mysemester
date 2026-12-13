@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const env = { turnstileSiteKey: null as string | null };
 const signInAnonymously = vi.fn();
+const getClaims = vi.fn();
 const seedDemo = vi.fn();
 const demoIsFull = vi.fn();
 const logEvent = vi.fn();
@@ -13,7 +14,7 @@ class Redirect extends Error {
 vi.mock('@/lib/env', () => ({ publicEnv: env }));
 vi.mock('@/server/log', () => ({ logEvent }));
 vi.mock('@/server/demo/seed-demo', () => ({ seedDemo, demoIsFull }));
-vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async () => ({ auth: { signInAnonymously } }) }));
+vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async () => ({ auth: { signInAnonymously, getClaims } }) }));
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
     throw new Redirect(to);
@@ -36,6 +37,14 @@ describe('startDemo', () => {
     seedDemo.mockReset().mockResolvedValue({ ok: true });
     demoIsFull.mockReset().mockResolvedValue(false);
     logEvent.mockClear();
+    getClaims.mockReset().mockResolvedValue({ data: null, error: null });
+  });
+
+  it('a signed-in visitor goes home, and no demo account replaces their session', async () => {
+    getClaims.mockResolvedValue({ data: { claims: { sub: 'real-user' } }, error: null });
+    expect(await run(form())).toBe('/');
+    expect(signInAnonymously).not.toHaveBeenCalled();
+    expect(seedDemo).not.toHaveBeenCalled();
   });
 
   it('without a configured CAPTCHA it opens the demo and sends no token', async () => {

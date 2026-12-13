@@ -68,6 +68,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // redirecting them would end in an UnrecognizedActionError crash screen.
   if (!signedIn && !isPublic(pathname) && !(request.method === 'POST' && request.headers.has('next-action'))) return redirectTo('/login');
   if (signedIn && pathname === '/login') return redirectTo('/');
+  // A signed-in visitor has no use for the demo page (startDemo refuses them too). Page loads only:
+  // the demo form posts a Server Action to /demo, and redirecting that would crash it.
+  if (signedIn && pathname === '/demo' && (request.method === 'GET' || request.method === 'HEAD')) return redirectTo('/');
 
   // The owner's dashboard (ADR-0019) is a plain 404 for anyone else. Decided here, before the page
   // starts streaming: by then the 200 is sent and notFound() in the page can no longer change it.

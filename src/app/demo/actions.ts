@@ -11,15 +11,20 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
  * exist at a time; the database refuses the 6th, and the visitor is told the demo is full.
  * When a CAPTCHA is configured (NEXT_PUBLIC_TURNSTILE_SITE_KEY) the form carries the widget's
  * token, and the Auth server verifies it before it makes the account.
+ * A signed-in visitor goes home instead: a demo session would replace theirs in this browser
+ * without ending it.
  */
 export async function startDemo(formData: FormData): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const { data: current } = await supabase.auth.getClaims();
+  if (current?.claims) redirect('/');
+
   let captchaToken: string | undefined;
   if (publicEnv.turnstileSiteKey !== null) {
     const value = formData.get('cf-turnstile-response');
     captchaToken = typeof value === 'string' ? value.trim() : '';
     if (!captchaToken || captchaToken.length > 4096) redirect('/demo?error=captcha');
   }
-  const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
   if (error || !data.user) {
     const captcha = error?.code === 'captcha_failed';
