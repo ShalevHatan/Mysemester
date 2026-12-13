@@ -107,6 +107,13 @@ test('signing out in one tab sends the other open tabs to the login page', async
   await other.close();
 });
 
+test('a signed-in student who opens the demo page stays in their own account', async ({ page }) => {
+  await signIn(page, userA);
+  await page.goto('/demo');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('bdi', { hasText: userA.email })).toBeVisible();
+});
+
 test('switching accounts shows only the second account', async ({ page }) => {
   await signIn(page, userA);
   await page.getByRole('button', { name: 'יציאה' }).click();
