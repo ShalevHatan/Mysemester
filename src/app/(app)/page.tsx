@@ -72,9 +72,9 @@ async function Home() {
 
   const { tasks } = view;
 
-  // The week leads at every size: the header, then the tasks, then the week's study plan.
-  // Desktops put the plan (and the pre-connection note) in a side column that stays in view
-  // beside the long tasks column.
+  // The week leads at every size: the header, then the tasks, then the week's study plan, then the
+  // courses. Desktops put the plan (and the pre-connection note) in a side column that spans both
+  // rows and stays in view, so a long week never pushes the courses down under the tasks.
   return (
     <div className="flex flex-col gap-6">
       <Area delay="[--enter-delay:0ms]" className="flex flex-col gap-3">
@@ -94,7 +94,7 @@ async function Home() {
             now={now}
           />
         </Area>
-        <Area delay="[--enter-delay:70ms]" className="flex flex-col gap-3 lg:sticky lg:top-4">
+        <Area delay="[--enter-delay:70ms]" className="flex flex-col gap-3 lg:sticky lg:top-4 lg:row-span-2">
           <WeekPlanCard week={view.week} today={view.today} loadFailed={view.planFailed} />
           {view.preConnectionCount > 0 ? (
             <div className="hidden lg:block">
@@ -102,12 +102,12 @@ async function Home() {
             </div>
           ) : null}
         </Area>
+        {view.courses.length > 0 ? (
+          <Area delay="[--enter-delay:90ms]" className="lg:col-start-1">
+            <CoursesTable rows={view.courses} />
+          </Area>
+        ) : null}
       </div>
-      {view.courses.length > 0 ? (
-        <Area delay="[--enter-delay:90ms]">
-          <CoursesTable rows={view.courses} />
-        </Area>
-      ) : null}
     </div>
   );
 }

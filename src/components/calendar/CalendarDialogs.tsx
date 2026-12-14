@@ -116,11 +116,11 @@ function useSave(onClose: () => void, savedText: string) {
 
 export type AllocationEdit =
   | { mode: 'new'; day: string }
-  | { mode: 'edit'; id: string; title: string; day: string; start: string; minutes: number };
+  | { mode: 'edit'; id: string; title: string; day: string; start: string; minutes: number; note: string | null };
 
 /**
  * "קבע זמן למידה" / editing a session: what the time is for (study, or a lecture to catch up on),
- * the target and an optional detail (new only), day, duration and an optional start.
+ * the target (new only), an optional topic, day, duration and an optional start.
  */
 export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationEdit | null; onClose: () => void; targets: StudyTarget[] }) {
   const isEdit = edit?.mode === 'edit';
@@ -130,14 +130,14 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
   const [minutes, setMinutes] = useState(isEdit ? String(edit.minutes % 60) : '0');
   const [start, setStart] = useState(isEdit ? edit.start : '');
   const [kind, setKind] = useState<'study' | 'lecture'>('study');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(isEdit ? (edit.note ?? '') : '');
   const [requestId] = useState(() => crypto.randomUUID());
   const s = useSave(onClose, isEdit ? 'זמן הלמידה עודכן' : 'זמן הלמידה נשמר');
 
   const save = (force: boolean) => {
     if (!edit) return;
     if (edit.mode === 'edit') {
-      s.run(() => updateAllocation(edit.id, { day, hours, minutes, start }, force));
+      s.run(() => updateAllocation(edit.id, { day, hours, minutes, start, note }, force));
     } else {
       const [targetKind, id] = target.split(':');
       s.run(() => createAllocation({ targetKind: targetKind ?? '', targetId: id ?? '', day, hours, minutes, start, kind, note }, requestId, force));
@@ -197,13 +197,11 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
             )}
           </Field>
         ) : null}
-        {!isEdit ? (
-          <Field label="נושא (לא חובה)" error={s.errors.note}>
-            {(p) => (
-              <input {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_NOTE} autoComplete="off" placeholder={kind === 'lecture' ? 'הרצאה 5' : 'פרק 3'} className={FIELD} />
-            )}
-          </Field>
-        ) : null}
+        <Field label="נושא (לא חובה)" error={s.errors.note}>
+          {(p) => (
+            <input {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_NOTE} autoComplete="off" placeholder={kind === 'lecture' ? 'הרצאה 5' : 'פרק 3'} className={FIELD} />
+          )}
+        </Field>
         <Field label="יום" error={s.errors.day}>
           {(p) => <input {...p} type="date" value={day} onChange={(e) => setDay(e.target.value)} className={`${FIELD} tabular-nums`} />}
         </Field>

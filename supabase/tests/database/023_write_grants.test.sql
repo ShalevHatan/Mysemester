@@ -66,7 +66,7 @@ select results_eq(
     ('practice_sheets', 'done_at,label,sort,target_date'),
     ('reminder_settings', 'enabled'),
     ('reminder_states', 'snooze_count,snoozed_until'),
-    ('study_allocations', 'day,duration_minutes,start_time'),
+    ('study_allocations', 'day,duration_minutes,note,start_time'),
     ('unavailable_blocks', 'end_time,repeat_until,repeats_weekly,start_date,start_time,title'),
     ('unavailable_exceptions', 'cancelled,new_date,new_end_time,new_start_time')$$,
   'authenticated updates only the listed columns');

@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
@@ -44,6 +44,14 @@ select lives_ok(
 select throws_ok(
   $$select public.create_manual_item('c0000000-0000-0000-0000-00000000000b', 'task', 'x', now(), null)$$,
   '42501', null, 'a task cannot be added to another student''s course');
+
+-- editing study time: the topic changes, and it is still checked
+select lives_ok(
+  $$update public.study_allocations set note = 'הרצאה 6' where day = '2030-01-02'$$,
+  'the topic of study time can be edited');
+select throws_ok(
+  $$update public.study_allocations set note = '   ' where day = '2030-01-02'$$,
+  '23514', null, 'an edited topic is still checked');
 
 select * from finish();
 rollback;

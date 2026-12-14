@@ -223,6 +223,16 @@ describe('weekPlan', () => {
     expect(plan.map((d) => [d.day, d.minutes])).toEqual([['2026-12-08', 330]]);
   });
 
+  it('gives each row what its edit dialog needs: the allocation, its full title and its topic', () => {
+    const rows = plan[0].courses[1].rows;
+    expect(rows.map((r) => [r.allocationId, r.note])).toEqual([
+      ['x1', 'פרק 3'],
+      ['x3', 'פרק 3'],
+      ['x4', 'פרק 4'],
+    ]);
+    expect(rows[0].title).toBe('פיזיקה · פרק 3');
+  });
+
   it('groups a day by course in the order of their first hour, timed rows first', () => {
     const [day] = plan;
     expect(day.courses.map((c) => [c.name, c.minutes])).toEqual([

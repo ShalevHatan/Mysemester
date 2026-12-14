@@ -19,6 +19,8 @@ export type CalendarEvent = LocalSlot & {
   allocationId?: string;
   course?: string | null;
   task?: string;
+  /** Study time: the topic as the student typed it (for editing). */
+  note?: string | null;
   /** Due markers: the item is already done or not relevant. */
   done?: boolean;
   /** Due markers: the item is due on the day, with no hour (start and end are then "00:00"). */
@@ -27,7 +29,7 @@ export type CalendarEvent = LocalSlot & {
   session?: { courseId: string; sessionType: string };
 };
 
-export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null; course: string | null; task: string };
+export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null; course: string | null; task: string; note: string | null };
 
 export type CalendarInput = {
   courses: { id: string; name: string; color: string }[];
@@ -210,10 +212,10 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
     const task = (lecture ? ['השלמת הרצאה', a.note] : [t.name, a.note]).filter(Boolean).join(' · ') || 'למידה כללית';
     const slot = allocationSlot(a);
     if (!slot) {
-      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color, course: t.course, task });
+      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color, course: t.course, task, note: a.note ?? null });
       continue;
     }
-    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta: lecture ? 'השלמת הרצאה' : 'זמן למידה', color: t.color, allocationId: a.id, course: t.course, task });
+    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta: lecture ? 'השלמת הרצאה' : 'זמן למידה', color: t.color, allocationId: a.id, course: t.course, task, note: a.note ?? null });
   }
 
   for (const item of input.assignments) {
@@ -264,7 +266,8 @@ export function studyTargets(input: Pick<CalendarInput, 'courses' | 'assignments
   ];
 }
 
-export type PlanRow = { id: string; start: string | null; end: string | null; minutes: number; task: string; continued: boolean };
+/** A session of the week card; `title` and `note` are what its edit dialog shows. */
+export type PlanRow = { id: string; allocationId: string; start: string | null; end: string | null; minutes: number; task: string; title: string; note: string | null; continued: boolean };
 export type PlanCourse = { name: string; color: string | null; minutes: number; rows: PlanRow[] };
 export type PlanDay = { day: string; minutes: number; courses: PlanCourse[] };
 
@@ -279,8 +282,8 @@ export function weekPlan(week: CalendarWeek): PlanDay[] {
       ...week.events
         .filter((e) => e.kind === 'study' && e.date === day)
         .sort((a, b) => a.start.localeCompare(b.start))
-        .map((e) => ({ id: e.id, start: e.start, end: e.end, minutes: toMinutes(e.end) - toMinutes(e.start), task: e.task ?? e.title, course: e.course ?? null, color: e.color })),
-      ...week.untimed.filter((u) => u.day === day).map((u) => ({ id: u.id, start: null, end: null, minutes: u.minutes, task: u.task, course: u.course, color: u.color })),
+        .map((e) => ({ id: e.id, allocationId: e.allocationId ?? e.id, start: e.start, end: e.end, minutes: toMinutes(e.end) - toMinutes(e.start), task: e.task ?? e.title, title: e.title, note: e.note ?? null, course: e.course ?? null, color: e.color })),
+      ...week.untimed.filter((u) => u.day === day).map((u) => ({ id: u.id, allocationId: u.id, start: null, end: null, minutes: u.minutes, task: u.task, title: u.title, note: u.note, course: u.course, color: u.color })),
     ];
     if (rows.length === 0) return [];
     const courses = new Map<string, PlanCourse>();
