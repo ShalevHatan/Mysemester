@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, type CalendarInput, type SessionHide } from './calendar-view';
+import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
 import { monthDays, weekDays } from './calendar';
 
 const days = weekDays('2026-12-09');
@@ -79,6 +79,30 @@ describe('calendarWeek', () => {
     expect(w.events.find((e) => e.allocationId === 'l1')).toMatchObject({ title: 'השלמת הרצאה · הרצאה 5 · פיזיקה', meta: 'השלמת הרצאה' });
     expect(w.untimed.find((u) => u.id === 'l2')?.title).toBe('השלמת הרצאה · פיזיקה');
     expect(w.events.find((e) => e.allocationId === 'n1')).toMatchObject({ title: 'פיזיקה · פרק 3', meta: 'זמן למידה' });
+  });
+
+  it('gives study time its course and its task apart, the topic included', () => {
+    const w = calendarWeek(
+      {
+        ...base,
+        allocations: [
+          ...base.allocations,
+          { id: 'l1', day: '2026-12-09', duration_minutes: 60, start_time: '18:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, kind: 'lecture', note: 'הרצאה 5' },
+          { id: 'n1', day: '2026-12-10', duration_minutes: 60, start_time: '10:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, kind: 'study', note: 'פרק 3' },
+          { id: 'n2', day: '2026-12-10', duration_minutes: 60, start_time: null, course_id: 'c1', assignment_id: null, practice_sheet_id: null, kind: 'study', note: null },
+          { id: 'm2', day: '2026-12-11', duration_minutes: 60, start_time: null, course_id: null, assignment_id: 'm1', practice_sheet_id: null, note: 'שאלה 2' },
+        ],
+      },
+      days,
+      '2026-12-07',
+    );
+    const of = (id: string) => w.events.find((e) => e.allocationId === id) ?? w.untimed.find((u) => u.id === id);
+    expect(of('a1')).toMatchObject({ course: 'פיזיקה', task: 'תרגיל 3' });
+    expect(of('a2')).toMatchObject({ course: 'פיזיקה', task: 'דף 2' });
+    expect(of('l1')).toMatchObject({ course: 'פיזיקה', task: 'השלמת הרצאה · הרצאה 5' });
+    expect(of('n1')).toMatchObject({ course: 'פיזיקה', task: 'פרק 3' });
+    expect(of('n2')).toMatchObject({ course: 'פיזיקה', task: 'למידה כללית' });
+    expect(of('m2')).toMatchObject({ course: 'פיזיקה', task: 'תרגיל 3 · שאלה 2' });
   });
 
   it('calls the due date of a task "משימה"', () => {
@@ -177,6 +201,38 @@ describe('class sessions removed from the calendar', () => {
     expect(list).toEqual([
       { id: 'h1', label: 'הרצאה · פיזיקה · יום ג׳ 10:00 · כל המפגשים', color: '#123456' },
       { id: 'h2', label: 'הרצאה · פיזיקה · יום ג׳ 10:00 · המפגש של 8.12', color: '#123456' },
+    ]);
+  });
+});
+
+describe('weekPlan', () => {
+  const two: CalendarInput = {
+    ...base,
+    courses: [...base.courses, { id: 'c2', name: 'אלגברה', color: '#654321' }],
+    allocations: [
+      { id: 'x1', day: '2026-12-08', duration_minutes: 90, start_time: '15:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, note: 'פרק 3' },
+      { id: 'x2', day: '2026-12-08', duration_minutes: 60, start_time: '09:00:00', course_id: 'c2', assignment_id: null, practice_sheet_id: null, note: 'וקטורים' },
+      { id: 'x3', day: '2026-12-08', duration_minutes: 90, start_time: '17:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, note: 'פרק 3' },
+      { id: 'x4', day: '2026-12-08', duration_minutes: 30, start_time: null, course_id: 'c1', assignment_id: null, practice_sheet_id: null, note: 'פרק 4' },
+      { id: 'x5', day: '2026-12-08', duration_minutes: 60, start_time: '11:00:00', course_id: 'c2', assignment_id: null, practice_sheet_id: null, note: 'מטריצות' },
+    ],
+  };
+  const plan = weekPlan(calendarWeek(two, days, '2026-12-07'));
+
+  it('lists only days with study, each with its total', () => {
+    expect(plan.map((d) => [d.day, d.minutes])).toEqual([['2026-12-08', 330]]);
+  });
+
+  it('groups a day by course in the order of their first hour, timed rows first', () => {
+    const [day] = plan;
+    expect(day.courses.map((c) => [c.name, c.minutes])).toEqual([
+      ['אלגברה', 120],
+      ['פיזיקה', 210],
+    ]);
+    expect(day.courses[1].rows.map((r) => [r.start, r.end, r.task, r.continued])).toEqual([
+      ['15:00', '16:30', 'פרק 3', false],
+      ['17:00', '18:30', 'פרק 3', true],
+      [null, null, 'פרק 4', false],
     ]);
   });
 });

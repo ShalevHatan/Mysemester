@@ -318,12 +318,14 @@ test('"+ זמן לימוד": a lecture to catch up on, planned from the home pag
   const course = (await option.textContent())!;
   await target.selectOption({ value: (await option.getAttribute('value'))! });
   const detail = `הרצאה ${Date.now() % 1000}`;
-  await dialog.getByLabel('פרטים (לא חובה)').fill(detail);
+  await dialog.getByLabel('נושא (לא חובה)').fill(detail);
   await dialog.getByLabel('שעות', { exact: true }).fill('1');
   await dialog.getByRole('button', { name: 'שמור' }).dblclick();
   await expect(dialog).toBeHidden();
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'זמן הלמידה נשמר' })).toBeVisible();
   await expect(opener).toBeFocused();
+  // The home week card names it under its course, without the course's name again.
+  await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' }).getByText(`השלמת הרצאה · ${detail}`, { exact: true })).toBeVisible();
 
   // It is today, with no hour: the calendar lists it once, by its full name.
   await page.goto('/calendar');
