@@ -198,7 +198,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
           </Field>
         ) : null}
         {!isEdit ? (
-          <Field label="פרטים (לא חובה)" error={s.errors.note}>
+          <Field label="נושא (לא חובה)" error={s.errors.note}>
             {(p) => (
               <input {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_NOTE} autoComplete="off" placeholder={kind === 'lecture' ? 'הרצאה 5' : 'פרק 3'} className={FIELD} />
             )}

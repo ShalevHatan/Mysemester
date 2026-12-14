@@ -1,4 +1,4 @@
-import { allocationSlot, dailyPlannedLoad, expandBlocks, hhmm, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
+import { allocationSlot, dailyPlannedLoad, expandBlocks, hhmm, toMinutes, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
 import { toLocalFields } from './manual-item';
 
 export type CalendarEventKind = 'session' | 'exam' | 'block' | 'study' | 'due';
@@ -15,8 +15,10 @@ export type CalendarEvent = LocalSlot & {
   originalDate?: string;
   repeats?: boolean;
   moved?: boolean;
-  /** Study time: the allocation. */
+  /** Study time: the allocation, its course's name and what is studied, apart (the home week card). */
   allocationId?: string;
+  course?: string | null;
+  task?: string;
   /** Due markers: the item is already done or not relevant. */
   done?: boolean;
   /** Due markers: the item is due on the day, with no hour (start and end are then "00:00"). */
@@ -25,7 +27,7 @@ export type CalendarEvent = LocalSlot & {
   session?: { courseId: string; sessionType: string };
 };
 
-export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null };
+export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null; course: string | null; task: string };
 
 export type CalendarInput = {
   courses: { id: string; name: string; color: string }[];
@@ -113,21 +115,21 @@ export function hiddenSessions(input: Pick<CalendarInput, 'courses' | 'sessionHi
     });
 }
 
-/** The label of an allocation's target, and whether that target is done. */
+/** The label of an allocation's target, its course and own name apart, and whether that target is done. */
 export function allocationTarget(a: CalendarInput['allocations'][number], input: CalendarInput) {
   const course = (id: string | null | undefined) => input.courses.find((c) => c.id === id);
   if (a.assignment_id) {
     const item = input.assignments.find((x) => x.id === a.assignment_id);
     const c = course(item?.course_id);
-    return { title: item ? [item.title, c?.name].filter(Boolean).join(' · ') : 'מטלה', color: c?.color ?? null, done: item ? item.status === 'done' || item.status === 'not_relevant' : false };
+    return { title: item ? [item.title, c?.name].filter(Boolean).join(' · ') : 'מטלה', course: c?.name ?? null, name: item?.title ?? 'מטלה', color: c?.color ?? null, done: item ? item.status === 'done' || item.status === 'not_relevant' : false };
   }
   if (a.practice_sheet_id) {
     const sheet = input.sheets.find((x) => x.id === a.practice_sheet_id);
     const c = course(sheet?.course_id);
-    return { title: sheet ? `${sheet.label} · ${c?.name ?? ''}`.trim() : 'דף תרגול', color: c?.color ?? null, done: sheet ? sheet.done_at !== null : false };
+    return { title: sheet ? `${sheet.label} · ${c?.name ?? ''}`.trim() : 'דף תרגול', course: c?.name ?? null, name: sheet?.label ?? 'דף תרגול', color: c?.color ?? null, done: sheet ? sheet.done_at !== null : false };
   }
   const c = course(a.course_id);
-  return { title: c?.name ?? 'קורס', color: c?.color ?? null, done: false };
+  return { title: c?.name ?? 'קורס', course: c?.name ?? null, name: null, color: c?.color ?? null, done: false };
 }
 
 /**
@@ -204,12 +206,14 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
     const lecture = a.kind === 'lecture';
     // "השלמת הרצאה · הרצאה 5 · פיזיקה", or the target with the student's detail after it.
     const title = (lecture ? ['השלמת הרצאה', a.note, t.title] : [t.title, a.note]).filter(Boolean).join(' · ');
+    // The same without the course: "השלמת הרצאה · הרצאה 5", "תרגיל 3 · שאלה 2", "פרק 3".
+    const task = (lecture ? ['השלמת הרצאה', a.note] : [t.name, a.note]).filter(Boolean).join(' · ') || 'למידה כללית';
     const slot = allocationSlot(a);
     if (!slot) {
-      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color });
+      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color, course: t.course, task });
       continue;
     }
-    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta: lecture ? 'השלמת הרצאה' : 'זמן למידה', color: t.color, allocationId: a.id });
+    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta: lecture ? 'השלמת הרצאה' : 'זמן למידה', color: t.color, allocationId: a.id, course: t.course, task });
   }
 
   for (const item of input.assignments) {
@@ -258,4 +262,34 @@ export function studyTargets(input: Pick<CalendarInput, 'courses' | 'assignments
       .map((a) => ({ kind: 'assignment' as const, id: a.id, label: `${a.title} · ${courseName.get(a.course_id) ?? ''}` })),
     ...input.courses.map((c) => ({ kind: 'course' as const, id: c.id, label: c.name })),
   ];
+}
+
+export type PlanRow = { id: string; start: string | null; end: string | null; minutes: number; task: string; continued: boolean };
+export type PlanCourse = { name: string; color: string | null; minutes: number; rows: PlanRow[] };
+export type PlanDay = { day: string; minutes: number; courses: PlanCourse[] };
+
+/**
+ * The week's study for the home card: each day with planned time, its courses in the order of their
+ * first session, and a row per session (timed first, by hour). A row that goes on with the task of
+ * the one before it is marked `continued`.
+ */
+export function weekPlan(week: CalendarWeek): PlanDay[] {
+  return week.days.flatMap((day) => {
+    const rows = [
+      ...week.events
+        .filter((e) => e.kind === 'study' && e.date === day)
+        .sort((a, b) => a.start.localeCompare(b.start))
+        .map((e) => ({ id: e.id, start: e.start, end: e.end, minutes: toMinutes(e.end) - toMinutes(e.start), task: e.task ?? e.title, course: e.course ?? null, color: e.color })),
+      ...week.untimed.filter((u) => u.day === day).map((u) => ({ id: u.id, start: null, end: null, minutes: u.minutes, task: u.task, course: u.course, color: u.color })),
+    ];
+    if (rows.length === 0) return [];
+    const courses = new Map<string, PlanCourse>();
+    for (const { course, color, ...row } of rows) {
+      const name = course ?? 'ללא קורס';
+      const c = courses.get(name) ?? courses.set(name, { name, color, minutes: 0, rows: [] }).get(name)!;
+      c.rows.push({ ...row, continued: c.rows.at(-1)?.task === row.task });
+      c.minutes += row.minutes;
+    }
+    return [{ day, minutes: week.totals[day] ?? 0, courses: [...courses.values()] }];
+  });
 }
