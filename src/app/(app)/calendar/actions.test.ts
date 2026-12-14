@@ -139,6 +139,23 @@ describe('updateAllocation', () => {
     expect(revalidatePath.mock.calls).toEqual(REFRESHED);
   });
 
+  it('sets the topic when the form sends one, and clears it when sent empty', async () => {
+    loaded = { input: calendar(ALLOC), failed: false };
+    db.answer({ data: [{ id: ALLOC }], error: null });
+    expect(await actions.updateAllocation(ALLOC, { ...form, note: '  פרק 4 ' })).toEqual({ ok: true });
+    db.answer({ data: [{ id: ALLOC }], error: null });
+    expect(await actions.updateAllocation(ALLOC, { ...form, note: '' })).toEqual({ ok: true });
+    expect(db.args('update')).toEqual([
+      [{ day: DAY, duration_minutes: 60, start_time: '10:00', note: 'פרק 4' }],
+      [{ day: DAY, duration_minutes: 60, start_time: '10:00', note: null }],
+    ]);
+  });
+
+  it('refuses a topic that is too long', async () => {
+    expect(await actions.updateAllocation(ALLOC, { ...form, note: 'א'.repeat(81) })).toMatchObject({ ok: false, errors: { note: expect.any(String) } });
+    expect(db.touched()).toBe(false);
+  });
+
   it('does not move it over another session', async () => {
     loaded = { input: calendar(OTHER), failed: false };
     expect(await actions.updateAllocation(ALLOC, form)).toMatchObject({ ok: false, conflicts: [{ start: '10:00' }] });

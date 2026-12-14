@@ -2,18 +2,14 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from 'react';
-import { addSheet, deleteSheet } from '@/app/(app)/practice-actions';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { FilterChip } from '@/components/ui/FilterChip';
-import { Popover } from '@/components/ui/Popover';
 import { Tag, type TagTone } from '@/components/ui/Tag';
 import { CUBE_CARD_MAX_LG, CUBE_CELL, cubeColor } from '@/components/ui/row-cube';
-import { toast } from '@/components/ui/Toaster';
 import type { CourseState } from '@/domain/course-state';
 import type { CourseSummary } from '@/domain/course-summary';
 import { formatDue } from '@/domain/format-due';
-import { MAX_TOPIC } from '@/domain/manual-item';
 import {
   NO_FILTER,
   STATE_FILTERS,
@@ -25,179 +21,11 @@ import {
   type CoursesFilter,
 } from './courses-filter';
 
-type Sheet = CourseSummary['practice'][number];
-
 const STATE_TONE: Record<CourseState, TagTone> = {
   'דורש תשומת לב': 'danger',
   בקצב: 'neutral',
 };
-const SAVE_FAILED = 'לא הצלחנו לשמור. נסה שוב.';
-const DELETE_FAILED = 'לא הצלחנו למחוק את הדף. הוא חזר לרשימה.';
 const HEADING_ID = 'courses-heading';
-
-const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3';
-
-/**
- * "דף תרגול אחרון שנעשה": the name and topic of the last practice done in the course. Pressing it opens
- * the course's practice log, with a short form that records one more.
- */
-function PracticePopover({ row, onDelete }: { row: CourseSummary; onDelete: (sheet: Sheet) => void }) {
-  const [label, setLabel] = useState('');
-  const [topic, setTopic] = useState('');
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const [pending, startTransition] = useTransition();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const last = row.practice[0];
-
-  const onAdd = (event: FormEvent) => {
-    event.preventDefault();
-    const clean = label.trim();
-    if (!clean) return;
-    startTransition(async () => {
-      const { ok } = await addSheet(row.id, clean, requestId, topic);
-      if (!ok) {
-        toast.error(SAVE_FAILED, { id: 'sheet-save-failed' });
-        return;
-      }
-      setLabel('');
-      setTopic('');
-      setRequestId(crypto.randomUUID());
-    });
-  };
-
-  const remove = (sheet: Sheet, event: MouseEvent<HTMLButtonElement>) => {
-    // Focus moves to a neighbouring sheet (or the name field) before this row leaves.
-    const item = event.currentTarget.closest('li');
-    const neighbour = (item?.nextElementSibling ?? item?.previousElementSibling)?.querySelector<HTMLElement>('button');
-    (neighbour ?? inputRef.current)?.focus();
-    onDelete(sheet);
-  };
-
-  return (
-    <Popover
-      label={`מעקב תרגולים שנעשו · ${row.name}`}
-      triggerVariant="ghost"
-      {...(last
-        ? {
-            // The name is the content itself, so it always holds the visible text.
-            triggerClassName: 'text-start',
-            trigger: (
-              <span className="flex flex-col items-start">
-                <span>
-                  <span className="sr-only">דף תרגול אחרון שנעשה ב{row.name}: </span>
-                  <bdi className="font-medium">{last.label}</bdi>
-                </span>
-                {last.topic ? <bdi className="text-sm text-text-muted">{last.topic}</bdi> : null}
-              </span>
-            ),
-          }
-        : {
-            // Nothing recorded yet: an invitation to add the first one.
-            triggerLabel: `הוסף דף תרגול ב${row.name}`,
-            triggerClassName: 'text-sm',
-            trigger: 'הוסף דף תרגול',
-          })}
-    >
-      <div className="flex w-72 flex-col gap-3" aria-busy={pending}>
-        <h3 className="text-base font-semibold">
-          מעקב תרגולים שנעשו · <bdi>{row.name}</bdi>
-        </h3>
-        {row.practice.length > 0 ? (
-          <ul aria-label="תרגולים שנעשו" className="flex flex-col">
-            {row.practice.map((sheet) => (
-              <li key={sheet.id} className="flex items-center gap-1">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <bdi>{sheet.label}</bdi>
-                  {sheet.topic ? <bdi className="text-sm text-text-muted">{sheet.topic}</bdi> : null}
-                </span>
-                <Button variant="ghost" aria-label={`מחק ${sheet.label}`} onClick={(e) => remove(sheet, e)}>
-                  מחק
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-text-muted">עדיין לא נרשמו תרגולים בקורס הזה.</p>
-        )}
-        <form onSubmit={onAdd} className="flex flex-col gap-2">
-          <label className="flex flex-col gap-1 text-sm">
-            שם התרגול
-            <input ref={inputRef} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="תרגול 5" maxLength={120} autoComplete="off" className={FIELD} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            נושא
-            <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="רקורסיה" maxLength={MAX_TOPIC} autoComplete="off" className={FIELD} />
-          </label>
-          <Button type="submit" variant="primary" disabled={pending || !label.trim()} className="self-start px-6">
-            הוסף
-          </Button>
-        </form>
-      </div>
-    </Popover>
-  );
-}
-
-/**
- * Deleting a sheet hides it at once and offers "בטל" for as long as the toast stays up.
- * The delete is sent only when the toast closes (or the table unmounts), so undo restores
- * the very same sheet: its id, its topic and its day.
- */
-function useUndoableSheetDelete() {
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
-  const waiting = useRef(new Set<string>());
-  const mounted = useRef(true);
-
-  const setHiddenFor = (id: string, on: boolean) =>
-    setHidden((current) => {
-      const next = new Set(current);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-
-  const commit = (id: string) => {
-    if (!waiting.current.delete(id)) return;
-    void deleteSheet(id).then(({ ok }) => {
-      if (ok || !mounted.current) return;
-      setHiddenFor(id, false);
-      toast.error(DELETE_FAILED, { id: 'sheet-delete-failed' });
-    });
-  };
-
-  const undo = (id: string) => {
-    if (!waiting.current.delete(id)) return;
-    setHiddenFor(id, false);
-  };
-
-  const remove = (sheet: Sheet) => {
-    waiting.current.add(sheet.id);
-    setHiddenFor(sheet.id, true);
-    toast('דף התרגול נמחק', {
-      id: `sheet-deleted-${sheet.id}`,
-      description: sheet.label,
-      action: { label: 'בטל', onClick: () => undo(sheet.id) },
-      onAutoClose: () => commit(sheet.id),
-      onDismiss: () => commit(sheet.id),
-    });
-  };
-
-  useEffect(() => {
-    mounted.current = true;
-    const pending = waiting.current;
-    return () => {
-      mounted.current = false;
-      // Leaving the page keeps the delete: send what is still waiting, and close its toast.
-      for (const id of [...pending]) {
-        commit(id);
-        toast.dismiss(`sheet-deleted-${id}`);
-      }
-    };
-    // commit only touches refs and stable setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return { hidden, remove };
-}
 
 /** "כל הקורסים": course-state chips, an exam-this-month toggle, and one row per course. */
 export function CoursesTable({ rows }: { rows: CourseSummary[] }) {
@@ -206,7 +34,6 @@ export function CoursesTable({ rows }: { rows: CourseSummary[] }) {
   const query = params.toString();
   const filter = parseFilter(params);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { hidden, remove } = useUndoableSheetDelete();
 
   // Arriving at #courses with a filter (a link to the filter) lands focus on the table's heading.
   useEffect(() => {
@@ -268,7 +95,6 @@ export function CoursesTable({ rows }: { rows: CourseSummary[] }) {
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">קורס</th>
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">מצב</th>
               <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">ההגשה הבאה</th>
-              <th scope="col" className="px-4 pb-0 pt-1 text-start font-medium">דף תרגול אחרון שנעשה</th>
             </tr>
           </thead>
           <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-4">
@@ -302,15 +128,6 @@ export function CoursesTable({ rows }: { rows: CourseSummary[] }) {
                   ) : (
                     <span className="text-text-muted">אין הגשות פתוחות</span>
                   )}
-                </td>
-                <td className={`px-4 py-3 max-lg:block max-lg:p-0 ${CUBE_CELL.lg}`}>
-                  <span aria-hidden="true" className="block text-sm text-text-muted lg:hidden">
-                    דף תרגול אחרון שנעשה
-                  </span>
-                  <PracticePopover
-                    row={hidden.size ? { ...row, practice: row.practice.filter((s) => !hidden.has(s.id)) } : row}
-                    onDelete={remove}
-                  />
                 </td>
               </tr>
             ))}

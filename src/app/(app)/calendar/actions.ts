@@ -101,9 +101,10 @@ export async function updateAllocation(
       // The target is fixed; validate the rest with a placeholder target.
       const parsed = parseAllocation({ ...input, targetKind: 'course', targetId: id });
       if (!parsed.ok) return refuse({ errors: parsed.errors });
-      return { id, ...parsed.value };
+      // The topic changes only when the form sends one, so an older page never erases it.
+      return { id, ...parsed.value, noteSent: input.note !== undefined };
     },
-    write: async ({ supabase }, { id: allocationId, day, durationMinutes, startTime }) => {
+    write: async ({ supabase }, { id: allocationId, day, durationMinutes, startTime, note, noteSent }) => {
       if (startTime && !force) {
         const slot = { date: day, start: startTime, end: fromMinutes(toMinutes(startTime) + durationMinutes) };
         const refusal = await taken(supabase, 'alloc.update', [slot], { allocationId });
@@ -111,7 +112,7 @@ export async function updateAllocation(
       }
       const res = await supabase
         .from('study_allocations')
-        .update({ day, duration_minutes: durationMinutes, start_time: startTime })
+        .update({ day, duration_minutes: durationMinutes, start_time: startTime, ...(noteSent ? { note } : {}) })
         .eq('id', allocationId)
         .select('id');
       return coded('alloc.update', res, { rowRequired: true });

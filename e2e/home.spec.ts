@@ -260,45 +260,11 @@ test('the state chips and the exam toggle combine, and a chip press keeps the UR
   await expect(chip).toBeFocused();
 });
 
-test('the last practice sheet shows per course; one is recorded with a topic, and a deleted one comes back with "בטל"', async ({ page }) => {
+test('the home courses table leaves practice to the course page, so it fits beside the week', async ({ page }) => {
   await signIn(page, student);
-  await expect(courses(page).getByRole('columnheader', { name: 'דף תרגול אחרון שנעשה' })).toBeVisible();
-  const add = courses(page).getByRole('button', { name: /^הוסף דף תרגול ב/ }).first();
-  const course = (await add.getAttribute('aria-label'))!.slice('הוסף דף תרגול ב'.length);
-  const label = `תרגול ${Date.now() % 1000}`;
-  const dialog = page.getByRole('dialog', { name: `מעקב תרגולים שנעשו · ${course}` });
-  const last = courses(page).getByRole('button', { name: `דף תרגול אחרון שנעשה ב${course}: ${label}` });
-
-  await add.click();
-  await dialog.getByLabel('שם התרגול').fill(label);
-  await dialog.getByLabel('נושא').fill('גבולות');
-  await dialog.getByRole('button', { name: 'הוסף', exact: true }).click();
-  await expect(dialog.getByRole('listitem').filter({ hasText: label })).toContainText('גבולות');
-  // The column now names it, with its topic.
-  await expect(last).toContainText(label);
-  await expect(last).toContainText('גבולות');
-
-  await dialog.getByRole('button', { name: `מחק ${label}` }).click();
-  await expect(dialog.getByText(label, { exact: true })).toHaveCount(0);
-  // The removed row took focus with it; it lands on the name field, still inside the popover.
-  await expect(dialog.getByLabel('שם התרגול')).toBeFocused();
-  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'דף התרגול נמחק' });
-  await expect(toast).toBeVisible();
-  await toast.getByRole('button', { name: 'בטל' }).click();
-  await expect(last).toBeVisible();
-
-  // Undo kept the very same sheet: it is still there after a reload.
-  await page.reload();
-  await expect(last).toBeVisible();
-
-  // Without "בטל", the delete is sent once the toast closes.
-  await last.click();
-  const action = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
-  await dialog.getByRole('button', { name: `מחק ${label}` }).click();
-  await expect(toast).toBeHidden({ timeout: 10_000 });
-  await action;
-  await page.reload();
-  await expect(courses(page).getByRole('button', { name: `הוסף דף תרגול ב${course}` })).toBeVisible();
+  await expect(courses(page).getByRole('columnheader', { name: 'קורס' })).toBeVisible();
+  await expect(courses(page).getByRole('columnheader', { name: 'דף תרגול אחרון שנעשה' })).toHaveCount(0);
+  await expect(courses(page).getByRole('button', { name: /^הוסף דף תרגול ב/ })).toHaveCount(0);
 });
 
 test('"+ זמן לימוד": a lecture to catch up on, planned from the home page, shows in the calendar', async ({ page }) => {
@@ -325,11 +291,23 @@ test('"+ זמן לימוד": a lecture to catch up on, planned from the home pag
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'זמן הלמידה נשמר' })).toBeVisible();
   await expect(opener).toBeFocused();
   // The home week card names it under its course, without the course's name again.
-  await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' }).getByText(`השלמת הרצאה · ${detail}`, { exact: true })).toBeVisible();
+  const week = page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' });
+  await expect(week.getByText(`השלמת הרצאה · ${detail}`, { exact: true })).toBeVisible();
+
+  // Pressing the row edits it there: the topic comes filled in, and the card shows the new one.
+  const row = week.getByRole('button', { name: new RegExp(`השלמת הרצאה · ${detail} · עריכה$`) });
+  await row.click();
+  const edit = page.getByRole('dialog', { name: 'זמן למידה' });
+  await expect(edit.getByLabel('נושא (לא חובה)')).toHaveValue(detail);
+  const renamed = `${detail} — חזרה`;
+  await edit.getByLabel('נושא (לא חובה)').fill(renamed);
+  await edit.getByRole('button', { name: 'שמור' }).click();
+  await expect(edit).toBeHidden();
+  await expect(week.getByText(`השלמת הרצאה · ${renamed}`, { exact: true })).toBeVisible();
 
   // It is today, with no hour: the calendar lists it once, by its full name.
   await page.goto('/calendar');
-  await expect(page.getByRole('region', { name: 'היומן השבועי' }).getByRole('button', { name: new RegExp(`^השלמת הרצאה · ${detail} · `) })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'היומן השבועי' }).getByRole('button', { name: new RegExp(`^השלמת הרצאה · ${renamed} · `) })).toHaveCount(1);
   expect(course.length).toBeGreaterThan(0);
 });
 

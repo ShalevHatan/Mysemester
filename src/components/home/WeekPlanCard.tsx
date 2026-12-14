@@ -1,7 +1,11 @@
+'use client';
+
 import Link from 'next/link';
+import { useState } from 'react';
+import { AllocationDialog, type AllocationEdit } from '@/components/calendar/CalendarDialogs';
 import { Card } from '@/components/ui/Card';
 import { formatHours } from '@/domain/calendar';
-import { weekPlan, type CalendarWeek, type PlanDay } from '@/domain/calendar-view';
+import { weekPlan, type CalendarWeek, type PlanDay, type PlanRow } from '@/domain/calendar-view';
 
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dayName = (day: string) => DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
@@ -9,15 +13,19 @@ const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);
   return `${d}.${m}`;
 };
-/** Days shown before "ועוד", so the card stays short. */
-const SHOWN_DAYS = 4;
+/** A day's tile: the frame's glass, a step brighter than the card under it. */
+const TILE =
+  'rounded-2xl border border-[color:var(--glass-control-border)] bg-[var(--glass-control)] shadow-[inset_0_1px_0_var(--glass-highlight),0_2px_6px_rgba(16,40,48,0.08),0_12px_28px_rgba(16,60,80,0.2)]';
 
 /**
  * "על מה אני עובד בשבוע הקרוב": the study time planned for each of the next seven days, and the
- * day's total across all courses. The plan is managed in the calendar.
+ * day's total across all courses. Pressing a session opens the calendar's own edit dialog (topic,
+ * day, duration, hour, remove); the plan as a whole is managed in the calendar.
  */
 export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek | null; today: string; loadFailed: boolean }) {
   const title = 'על מה אני עובד בשבוע הקרוב';
+  const [edit, setEdit] = useState<AllocationEdit | null>(null);
+  const [opening, setOpening] = useState(0);
   if (loadFailed || !week) {
     return (
       <Card title={title}>
@@ -29,34 +37,67 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
   }
 
   const plan = weekPlan(week);
-  const rest = plan.length - SHOWN_DAYS;
+  const open = (day: string, r: PlanRow) => {
+    setOpening((n) => n + 1);
+    setEdit({ mode: 'edit', id: r.allocationId, title: r.title, day, start: r.start ?? '', minutes: r.minutes, note: r.note });
+  };
+  // Today opens; later days start folded to their courses and hours, so the card stays short.
   const dayOf = (d: PlanDay) => (
-    <li key={d.day} className="flex flex-col gap-2 py-3">
-      <h3 className="flex items-baseline justify-between gap-3 text-sm font-semibold">
-        <span>
-          {dayName(d.day)} <span className="tabular-nums">{shortDate(d.day)}</span>
-          {d.day === today ? <span className="font-normal text-text-muted"> · היום</span> : null}
-        </span>
-        <span className="tabular-nums text-text-muted">סה״כ {formatHours(d.minutes)}</span>
-      </h3>
-      {d.courses.map((c) => (
-        <div key={c.name} className="border-s-[3px] ps-3" style={{ borderColor: c.color ?? 'var(--color-accent)' }}>
-          <p className="flex items-baseline justify-between gap-3 text-sm font-medium">
-            <bdi className="min-w-0">{c.name}</bdi>
-            <span className="shrink-0 tabular-nums font-normal text-text-muted">{formatHours(c.minutes)}</span>
-          </p>
-          <ul className="flex flex-col">
-            {c.rows.map((r) => (
-              <li key={r.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-0.5 text-sm">
-                <span className="tabular-nums text-text-muted">
-                  {r.start && r.end ? <span dir="ltr">{r.start}–{r.end}</span> : `ללא שעה · ${formatHours(r.minutes)}`}
-                </span>
-                {r.continued ? <span className="text-text-muted">המשך</span> : <bdi className="min-w-0 break-words">{r.task}</bdi>}
-              </li>
+    <li key={d.day}>
+      <details open={d.day === today} className={`group ${TILE}`}>
+        <summary className="pressable flex min-h-11 cursor-pointer list-none flex-col justify-center gap-1 rounded-2xl px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+          <h3 className="flex items-baseline justify-between gap-3 text-sm font-semibold">
+            <span>
+              {dayName(d.day)} <span className="tabular-nums">{shortDate(d.day)}</span>
+              {d.day === today ? <span className="font-normal text-text-muted"> · היום</span> : null}
+            </span>
+            <span className="flex items-center gap-1.5 tabular-nums text-text-muted">
+              סה״כ {formatHours(d.minutes)}
+              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 transition-transform duration-200 group-open:rotate-180">
+                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </h3>
+          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-text-muted group-open:hidden">
+            {d.courses.map((c) => (
+              <span key={c.name} className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full" style={{ backgroundColor: c.color ?? 'var(--color-accent)' }} />
+                <bdi>{c.name}</bdi>
+                <span className="shrink-0 whitespace-nowrap tabular-nums">· {formatHours(c.minutes)}</span>
+              </span>
             ))}
-          </ul>
+          </span>
+        </summary>
+        <div className="flex flex-col gap-2 px-4 pb-3">
+          {d.courses.map((c) => (
+            <div key={c.name} className="border-s-[3px] ps-3" style={{ borderColor: c.color ?? 'var(--color-accent)' }}>
+              <p className="flex items-baseline justify-between gap-3 text-sm font-medium">
+                <bdi className="min-w-0">{c.name}</bdi>
+                <span className="shrink-0 tabular-nums font-normal text-text-muted">{formatHours(c.minutes)}</span>
+              </p>
+              <ul className="flex flex-col">
+                {c.rows.map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => open(d.day, r)}
+                      className="pressable -mx-2 grid min-h-8 w-[calc(100%+1rem)] grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 rounded-lg px-2 py-0.5 text-start text-sm hover:bg-fill"
+                    >
+                      <span className="tabular-nums text-text-muted">
+                        {r.start && r.end ? <span dir="ltr">{r.start}–{r.end}</span> : `ללא שעה · ${formatHours(r.minutes)}`}
+                      </span>
+                      {r.continued ? <span className="text-text-muted">המשך</span> : <bdi className="min-w-0 break-words">{r.task}</bdi>}
+                      <span className="sr-only">
+                        {r.continued ? ` · ${r.task}` : ''} · עריכה
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ))}
+      </details>
     </li>
   );
 
@@ -73,18 +114,9 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
       {plan.length === 0 ? (
         <p className="text-text-muted">עוד לא תכננת זמן למידה לשבוע הקרוב.</p>
       ) : (
-        <>
-          <ul className="flex flex-col divide-y divide-separator">{plan.slice(0, SHOWN_DAYS).map(dayOf)}</ul>
-          {rest > 0 ? (
-            <details className="border-t border-separator">
-              <summary className="pressable inline-flex min-h-11 cursor-pointer items-center rounded-[10px] px-2 text-sm font-medium text-accent hover:bg-fill">
-                {rest === 1 ? 'ועוד יום אחד' : `ועוד ${rest} ימים`}
-              </summary>
-              <ul className="flex flex-col divide-y divide-separator">{plan.slice(SHOWN_DAYS).map(dayOf)}</ul>
-            </details>
-          ) : null}
-        </>
+        <ul className="flex flex-col gap-2.5">{plan.map(dayOf)}</ul>
       )}
+      <AllocationDialog key={`edit-${opening}`} edit={edit} onClose={() => setEdit(null)} targets={[]} />
     </Card>
   );
 }

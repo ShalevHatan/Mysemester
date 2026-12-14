@@ -92,7 +92,7 @@ export function CalendarView({
   const openEvent = (e: CalendarEvent) => {
     setOpening((n) => n + 1);
     if (e.kind === 'study' && e.allocationId) {
-      setAllocation({ mode: 'edit', id: e.allocationId, title: e.title, day: e.date, start: e.start, minutes: toMinutes(e.end) - toMinutes(e.start) });
+      setAllocation({ mode: 'edit', id: e.allocationId, title: e.title, day: e.date, start: e.start, minutes: toMinutes(e.end) - toMinutes(e.start), note: e.note ?? null });
     } else if (e.kind === 'block' && e.blockId && e.originalDate) {
       setOccurrence({ blockId: e.blockId, originalDate: e.originalDate, title: e.title, date: e.date, start: e.start, end: e.end, repeats: Boolean(e.repeats) });
     } else if (e.kind === 'session' && e.session) {
@@ -101,7 +101,7 @@ export function CalendarView({
   };
   const openUntimed = (u: UntimedStudy) => {
     setOpening((n) => n + 1);
-    setAllocation({ mode: 'edit', id: u.id, title: u.title, day: u.day, start: '', minutes: u.minutes });
+    setAllocation({ mode: 'edit', id: u.id, title: u.title, day: u.day, start: '', minutes: u.minutes, note: u.note });
   };
   const defaultDay = days.includes(today) ? (selected >= today ? selected : today) : selected;
 
