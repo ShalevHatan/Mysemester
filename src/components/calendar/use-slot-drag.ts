@@ -27,17 +27,20 @@ function dayAt(x: number): string | undefined {
  * it was. Touch and the keyboard never drag; they open the event as before.
  */
 export function useSlotDrag(
-  grid: { hourPx: number; first: number; last: number },
+  /** `first` and `last` are the grid's hours in minutes from midnight; `last` may be earlier for some events. */
+  grid: { hourPx: number; first: number; last: (e: CalendarEvent) => number },
   onDrop: (e: CalendarEvent, to: SlotTarget) => void,
 ): {
   /** The drag in progress: the event and where it would land. */
-  drag: ({ id: string } & SlotTarget) | null;
+  drag: ({ e: CalendarEvent } & SlotTarget) | null;
   /** Pointer handlers for a draggable event's button. */
-  bind: (e: CalendarEvent) => Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
-  /** True for the click that ends a drag (also a cancelled one), which must not open the dialog. */
-  wasDrag: () => boolean;
+  bind: (
+    e: CalendarEvent,
+  ) => Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onLostPointerCapture'>;
+  /** True for the pointer's click that ends a drag (also a cancelled one), which must not open the dialog. */
+  wasDrag: (click: { detail: number }) => boolean;
 } {
-  const [drag, setDrag] = useState<({ id: string } & SlotTarget) | null>(null);
+  const [drag, setDrag] = useState<({ e: CalendarEvent } & SlotTarget) | null>(null);
   const press = useRef<Press | null>(null);
   const clickIsDrag = useRef(false);
 
@@ -54,43 +57,61 @@ export function useSlotDrag(
     return () => window.removeEventListener('keydown', onKey);
   }, [dragging]);
 
+  /** The press is over with nothing to save: the browser took the pointer away, or the release went elsewhere. */
+  const drop = () => {
+    press.current = null;
+    setDrag(null);
+  };
+
   const bind = (e: CalendarEvent) => ({
     onPointerDown: (ev: PointerEvent<HTMLButtonElement>) => {
       if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
       // The button keeps getting the pointer's moves, also outside itself.
       ev.currentTarget.setPointerCapture(ev.pointerId);
-      press.current = { e, x: ev.clientX, y: ev.clientY, target: { day: e.date, start: toMinutes(e.start) }, moved: false, cancelled: false };
+      // Page coordinates: the page may scroll under a pointer that stays where it is.
+      press.current = { e, x: ev.pageX, y: ev.pageY, target: { day: e.date, start: toMinutes(e.start) }, moved: false, cancelled: false };
     },
     onPointerMove: (ev: PointerEvent<HTMLButtonElement>) => {
       const p = press.current;
-      if (!p || p.cancelled) return;
-      if (!p.moved && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < THRESHOLD_PX) return;
+      if (!p) return;
+      // No button held: the release of that press never got here (a menu took it), so this is not its drag.
+      if (!(ev.buttons & 1)) return drop();
+      if (p.cancelled) return;
+      if (!p.moved && Math.hypot(ev.pageX - p.x, ev.pageY - p.y) < THRESHOLD_PX) return;
       p.moved = true;
       const start = toMinutes(p.e.start);
       const target = {
         day: dayAt(ev.clientX) ?? p.target.day,
-        start: draggedStart(start, toMinutes(p.e.end) - start, ((ev.clientY - p.y) / grid.hourPx) * 60, grid.first, grid.last),
+        start: draggedStart(start, toMinutes(p.e.end) - start, ((ev.pageY - p.y) / grid.hourPx) * 60, grid.first, grid.last(p.e)),
       };
       p.target = target;
-      setDrag((d) => (d && d.day === target.day && d.start === target.start ? d : { id: p.e.id, ...target }));
+      setDrag((d) => (d && d.day === target.day && d.start === target.start ? d : { e: p.e, ...target }));
     },
-    onPointerUp: () => {
+    onPointerUp: (ev: PointerEvent<HTMLButtonElement>) => {
       const p = press.current;
-      press.current = null;
+      // A release that lands on a button which does not hold the pointer ends some other press: nothing is saved.
+      const held = ev.currentTarget.hasPointerCapture(ev.pointerId);
+      drop();
       if (!p?.moved) return;
       // The click this release ends with belongs to the drag; a later one (the keyboard's too) does not.
       clickIsDrag.current = true;
       setTimeout(() => {
         clickIsDrag.current = false;
       }, 0);
-      setDrag(null);
-      if (!p.cancelled && (p.target.day !== p.e.date || p.target.start !== toMinutes(p.e.start))) onDrop(p.e, p.target);
+      if (held && !p.cancelled && (p.target.day !== p.e.date || p.target.start !== toMinutes(p.e.start))) onDrop(p.e, p.target);
     },
-    onPointerCancel: () => {
-      press.current = null;
-      setDrag(null);
-    },
+    onPointerCancel: drop,
+    // After a release this changes nothing; in the middle of a drag, the browser took the pointer away.
+    onLostPointerCapture: drop,
   });
 
-  return { drag, bind, wasDrag: () => clickIsDrag.current };
+  const wasDrag = (click: { detail: number }) => {
+    // The keyboard's click (detail 0) is never the drag's, however soon after the release it comes.
+    if (click.detail === 0 || !clickIsDrag.current) return false;
+    // The drag has one click; the timer above is for a release whose click never got here.
+    clickIsDrag.current = false;
+    return true;
+  };
+
+  return { drag, bind, wasDrag };
 }

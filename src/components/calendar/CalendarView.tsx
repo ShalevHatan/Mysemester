@@ -32,6 +32,12 @@ const Range = ({ from, to }: { from: string; to: string }) => (
  * The same study time or busy block, before and after it moves. A one-time block is known by its
  * block alone: its id follows the day it is on.
  */
+/**
+ * A one-time block's id follows its day, so a save that lands would redraw its button under a new key, and a
+ * pointer that already holds the button would lose it. Its place in the list is by the block alone.
+ */
+const slotKey = (e: CalendarEvent) => (e.blockId !== undefined && !e.repeats ? `b:${e.blockId}` : e.id);
+
 const sameEvent = (a: CalendarEvent, b: CalendarEvent) =>
   a.allocationId !== undefined
     ? a.allocationId === b.allocationId
@@ -156,8 +162,12 @@ export function CalendarView({
       }
     });
   };
-  const { drag, bind, wasDrag } = useSlotDrag({ hourPx: HOUR_PX, first: FIRST_HOUR * 60, last: LAST_HOUR * 60 }, move);
-  const ghost = drag ? events.find((e) => e.id === drag.id) : undefined;
+  const { drag, bind, wasDrag } = useSlotDrag(
+    // A busy block cannot end at 24:00 (moving it accepts hours up to 23:59), so its last quarter hour is 23:45.
+    { hourPx: HOUR_PX, first: FIRST_HOUR * 60, last: (e) => LAST_HOUR * 60 - (e.kind === 'block' ? 15 : 0) },
+    move,
+  );
+  const ghost = drag?.e;
 
   return (
     <div className="flex flex-col gap-5">
@@ -388,15 +398,15 @@ export function CalendarView({
                       width: `calc(${width}% - 4px)`,
                     };
                     return (
-                      <li key={e.id}>
+                      <li key={slotKey(e)}>
                         {interactive(e) ? (
                           <button
                             type="button"
-                            onClick={() => {
-                              if (!wasDrag()) openEvent(e);
+                            onClick={(ev) => {
+                              if (!wasDrag(ev)) openEvent(e);
                             }}
                             {...(draggable(e) ? bind(e) : {})}
-                            className={`pressable ${box} hover:shadow-sm ${draggable(e) ? 'cursor-grab select-none active:cursor-grabbing' : ''} ${drag?.id === e.id ? 'opacity-40' : ''}`}
+                            className={`pressable ${box} hover:shadow-sm ${draggable(e) ? 'cursor-grab select-none active:cursor-grabbing' : ''} ${drag && sameEvent(e, drag.e) ? 'opacity-40' : ''}`}
                             style={style}
                           >
                             {body}

@@ -113,15 +113,15 @@ git commit -m "feat(calendar): where a dragged slot lands (quarter hours, inside
 export type SlotTarget = { day: string; start: number }; // start: minutes from midnight
 
 export function useSlotDrag(
-  grid: { hourPx: number; first: number; last: number }, // first, last: minutes from midnight
+  grid: { hourPx: number; first: number; last: (e: CalendarEvent) => number }, // minutes from midnight; `last` per event
   onDrop: (e: CalendarEvent, to: SlotTarget) => void,
 ): {
   /** The drag in progress: the event and where it would land. */
   drag: ({ id: string } & SlotTarget) | null;
   /** Pointer handlers for a draggable event's button. */
-  bind: (e: CalendarEvent) => Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
+  bind: (e: CalendarEvent) => Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onLostPointerCapture'>;
   /** True for the click that ends a drag (also a cancelled one), which must not open the dialog. */
-  wasDrag: () => boolean;
+  wasDrag: (click: { detail: number }) => boolean;
 };
 ```
 
@@ -252,6 +252,13 @@ Expected: שתי הבדיקות החדשות נכשלות (אין `[data-col]`, 
 - **pointerup אחרי גרירה:** מנקים את `drag`, וקוראים ל־`onDrop` רק אם היום או השעה שונים משל האירוע.
 - **הלחיצה שאחרי גרירה:** `wasDrag()` מחזיר `true` עבורה. הדגל נדלק ב־pointerup ונכבה ב־`setTimeout(…, 0)`, כדי ש־Enter מאוחר יותר לא ייבלע.
 - **Escape או pointercancel:** מאזין `keydown` על `window`, פעיל רק בזמן גרירה. מנקה את `drag`; שאר הלחיצה הזאת לא עושה כלום (אין רפאים, אין `onDrop`), והלחיצה שבסופה נבלעת.
+
+**נוסף אחרי הביקורת הסופית (18.12.2026), כל אחד עם בדיקת e2e משלו:**
+- **גלילה:** נקודת הלחיצה והתזוזה נמדדות ב־`pageX`/`pageY`, לא ב־`clientY`, כדי שגלילת הדף באמצע גרירה לא תזיז את היעד.
+- **סוף הלוח לפי אירוע:** `grid.last(e)`. `CalendarView` נותן לחסימה 23:45 ולזמן למידה 24:00, כי `moveOccurrence` לא מקבל סיום ב־24:00.
+- **משבצת שנתפסת שוב לפני שהשמירה הקודמת הגיעה:** ה־`key` של `<li>` בלוח השעות הוא `slotKey(e)`: לחסימה חד־פעמית `b:<blockId>` (ה־`id` שלה הולך אחרי היום, ושינוי `key` היה מצייר את הכפתור מחדש ומאבד את העכבר). `drag` מחזיק את האירוע שנלחץ (`drag.e`), והרפאים והדהייה לפי `sameEvent`, לא לפי `id`.
+- **הלחיצה שבסוף גרירה:** `wasDrag(click)` בולע רק לחיצת עכבר (`detail > 0`), ופעם אחת. לחיצת מקלדת (`detail === 0`) אף פעם לא נבלעת, גם אם באה מיד אחרי השחרור. ה־`setTimeout(0)` נשאר רק לשחרור שהלחיצה שלו לא הגיעה.
+- **שחרור שלא הגיע לכפתור:** `onLostPointerCapture` מנקה את הלחיצה. `onPointerMove` בלי כפתור לחוץ (`!(ev.buttons & 1)`) מנקה אותה. `onPointerUp` על כפתור שלא מחזיק את העכבר (`hasPointerCapture`) לא קורא ל־`onDrop`.
 
 - [ ] **שלב 4: לחבר ב־`CalendarView.tsx`**
 

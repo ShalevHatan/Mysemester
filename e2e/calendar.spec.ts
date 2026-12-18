@@ -217,13 +217,44 @@ test('dragging moves a block and study time to another day and hour, names what 
   await undo();
   await expect(doctor(page, '13:00–14:00', 'שבת')).toBeVisible();
 
-  // Study time, sideways only: the hour stays and the daily totals follow.
-  const study = grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.assignment)}.* 09:00–10:30`) });
-  await drag(page, study, { day: fri });
+  // Study time with a topic, sideways only: the hour and the topic stay, and the daily totals follow.
+  const study = (day: string) => grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.assignment)}.* 09:00–10:30 ?, למידה, ${day}`) });
+  await study('שבת').click();
+  const edit = page.getByRole('dialog', { name: 'זמן למידה' });
+  await edit.getByLabel('נושא (לא חובה)').fill('פרק 3');
+  await edit.getByRole('button', { name: 'שמור' }).click();
+  await expect(edit).toBeHidden();
+  await expect(study('שבת')).toContainText('פרק 3');
+  await drag(page, study('שבת'), { day: fri });
+  // The totals come from the server, so what follows them is what was saved.
   await expect(dayTotal(page, fri)).toHaveText('למידה: 1.5 ש׳');
   await expect(dayTotal(page, sat)).toHaveText('למידה: 0 ש׳');
+  await expect(study('שישי')).toContainText('פרק 3');
   await undo();
   await expect(dayTotal(page, sat)).toHaveText('למידה: 1.5 ש׳');
+  await expect(study('שבת')).toContainText('פרק 3');
+});
+
+test('dragging one meeting of a weekly block moves that meeting only', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await signIn(page, student);
+  await openWeek(page);
+  const shift = (range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^משמרת ${range} ?, חסימה, ${day}`) });
+
+  // This week's meeting (moved to Thursday 10:00 in scenario 7), two hours later.
+  await drag(page, shift('10:00–12:00', 'חמישי'), { dy: 2 * HOUR });
+  await expect(shift('12:00–14:00', 'חמישי')).toBeVisible();
+  await expect(toastOf(page, 'הועבר ליום חמישי 12:00')).toBeVisible();
+
+  // The next week's meeting keeps the series' day and hours.
+  await page.goto(`/calendar?week=${addDays(seed.days[0], 7)}`);
+  await expect(shift('16:00–20:00', 'ראשון')).toBeVisible();
+
+  // It was saved, and it is dragged back.
+  await openWeek(page);
+  await drag(page, shift('12:00–14:00', 'חמישי'), { dy: -2 * HOUR });
+  await expect(shift('10:00–12:00', 'חמישי')).toBeVisible();
+  await expect(toastOf(page, 'הועבר ליום חמישי 10:00')).toBeVisible();
 });
 
 test('a drag that saves nothing: back on the same slot, Escape, a failed save; Enter and a click still open the block', async ({ page }) => {
@@ -253,7 +284,16 @@ test('a drag that saves nothing: back on the same slot, Escape, a failed save; E
   await expect(dialog).toBeHidden();
   await expect(toastOf(page, /הועבר/)).toHaveCount(0);
 
-  // Right after a drag, the keyboard and a plain click still open the block.
+  // Enter right behind a drag's release is the keyboard's click, not the drag's: it opens the block.
+  await drag(page, home, { day: fri, dy: -2 * HOUR, release: false });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // After a drag, the keyboard and a plain click still open the block.
   await home.focus();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
@@ -271,6 +311,130 @@ test('a drag that saves nothing: back on the same slot, Escape, a failed save; E
   await expect(home).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'יומן' })).toBeVisible();
   await page.unroute('**/calendar**');
+});
+
+test('a block dragged under the grid lands on the last hours a block can have, and saves', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await signIn(page, student);
+  await openWeek(page);
+
+  // A block cannot end at 24:00, so 23:45 is its last end.
+  await drag(page, doctor(page, '13:00–14:00', 'שבת'), { dy: 11 * HOUR });
+  await expect(doctor(page, '22:45–23:45', 'שבת')).toBeVisible();
+  await expect(toastOf(page, 'הועבר ליום שבת 22:45')).toBeVisible();
+  await page.locator('[data-sonner-toast]').getByRole('button', { name: 'בטל' }).click();
+  await expect(doctor(page, '13:00–14:00', 'שבת')).toBeVisible();
+  // The toast comes once the save has landed; a test that ends before that leaves the block where it was dragged.
+  await expect(toastOf(page, 'ההזזה בוטלה')).toBeVisible();
+});
+
+test('a drag keeps its place under the pointer when the page scrolls', async ({ page }) => {
+  // Shorter than the grid, so the page scrolls.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, student);
+  await openWeek(page);
+  const home = doctor(page, '13:00–14:00', 'שבת');
+  await home.hover();
+  const box = (await home.boundingBox())!;
+  const before = await page.evaluate(() => window.scrollY);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY)).toBeGreaterThanOrEqual(5 * HOUR);
+
+  // Five hours of the grid pass under a still pointer; then it moves a little, sideways only.
+  await page.mouse.down();
+  await page.mouse.wheel(0, 5 * HOUR);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before + 5 * HOUR);
+  await page.mouse.move(box.x + box.width / 2 + 8, box.y + box.height / 2, { steps: 2 });
+  await page.mouse.up();
+  await expect(doctor(page, '18:00–19:00', 'שבת')).toBeVisible();
+  await page.locator('[data-sonner-toast]').getByRole('button', { name: 'בטל' }).click();
+  await expect(doctor(page, '13:00–14:00', 'שבת')).toBeVisible();
+  await expect(toastOf(page, 'ההזזה בוטלה')).toBeVisible();
+});
+
+test('a press whose release the block never got does not go on dragging', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await signIn(page, student);
+  await openWeek(page);
+  const home = doctor(page, '13:00–14:00', 'שבת');
+  const study = grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.assignment)}.* 09:00–10:30`) });
+  await home.hover();
+  const box = (await home.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  // The browser takes the pointer away in the middle of a drag (as a menu does): the drag is over.
+  await page.mouse.down();
+  await page.mouse.move(x, y - HOUR, { steps: 4 });
+  await expect(home).toHaveClass(/opacity-40/);
+  await home.evaluate((el) => el.releasePointerCapture(1));
+  await page.mouse.move(x + 1, y - HOUR);
+  await expect(home).not.toHaveClass(/opacity-40/);
+  await page.mouse.up();
+
+  // The same, and this time the page is not even told. Passing over the block with no button held is not a drag.
+  await page.evaluate(() => document.addEventListener('lostpointercapture', (ev) => ev.stopImmediatePropagation(), true));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - HOUR, { steps: 4 });
+  await home.evaluate((el) => el.releasePointerCapture(1));
+  // Released at the page's corner, far from any block.
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.mouse.move(x, y + 20, { steps: 4 });
+  await expect(home).not.toHaveClass(/opacity-40/);
+
+  // And a release that lands on another block moves nothing.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const other = (await study.boundingBox())!;
+  await page.mouse.move(other.x + other.width / 2, other.y + other.height / 2, { steps: 6 });
+  await home.evaluate((el) => el.releasePointerCapture(1));
+  await page.mouse.up();
+  await expect(home).not.toHaveClass(/opacity-40/);
+  await expect(home).toBeVisible();
+  await expect(toastOf(page, /הועבר|לא הצלחנו/)).toHaveCount(0);
+});
+
+test('a block picked up again before its move was saved still moves', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await signIn(page, student);
+  await openWeek(page);
+  const [, , , , , fri, sat] = seed.days;
+
+  // The first save waits at the door.
+  let land!: () => void;
+  const landed = new Promise<void>((r) => (land = r));
+  await page.route('**/calendar**', async (route) => {
+    if (route.request().method() === 'POST') await landed;
+    await route.continue();
+  });
+  await drag(page, doctor(page, '13:00–14:00', 'שבת'), { day: fri });
+  const moved = doctor(page, '13:00–14:00', 'שישי');
+  await expect(moved).toBeVisible();
+
+  // The block is picked up again, and the save lands while it is in the air.
+  await moved.hover();
+  const box = (await moved.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.down();
+  await page.mouse.move(x, y - HOUR, { steps: 4 });
+  land();
+  await expect(toastOf(page, 'הועבר ליום שישי 13:00')).toBeVisible();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(moved).toHaveClass(/opacity-40/);
+
+  // The drag goes on to where it is released.
+  await page.mouse.move(x, y - 2 * HOUR, { steps: 4 });
+  await page.mouse.up();
+  await expect(doctor(page, '11:00–12:00', 'שישי')).toBeVisible();
+  await expect(toastOf(page, 'הועבר ליום שישי 11:00')).toBeVisible();
+
+  // Right after a save it can be dragged again: back home.
+  await drag(page, doctor(page, '11:00–12:00', 'שישי'), { day: sat, dy: 2 * HOUR });
+  await expect(doctor(page, '13:00–14:00', 'שבת')).toBeVisible();
+  await expect(toastOf(page, 'הועבר ליום שבת 13:00')).toBeVisible();
 });
 
 test('the week plan shows on the home page with its total', async ({ page }) => {
