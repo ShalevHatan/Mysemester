@@ -143,6 +143,18 @@ export function allocationSlot(a: { day: string; start_time: string | null; dura
   return { date: a.day, start: hhmm(a.start_time), end: fromMinutes(Math.min(start + a.duration_minutes, 1440)) };
 }
 
+const DRAG_STEP = 15;
+
+/**
+ * Where a slot dragged up or down by `deltaMinutes` starts, in minutes from midnight: on a quarter
+ * hour and inside the grid's hours (`first` to `last`). A sideways drag keeps the start as it is.
+ */
+export function draggedStart(start: number, duration: number, deltaMinutes: number, first: number, last: number): number {
+  if (Math.round(deltaMinutes / DRAG_STEP) === 0) return start;
+  const snapped = Math.round((start + deltaMinutes) / DRAG_STEP) * DRAG_STEP;
+  return Math.min(Math.max(snapped, first), last - duration);
+}
+
 /**
  * Minutes planned for `day` (timed or not). Past days show the plan as it was; today and
  * later leave out time planned for a target that is already done.
