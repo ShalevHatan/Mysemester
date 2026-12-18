@@ -1,15 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
+import { moveOccurrence, updateAllocation } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/Button';
-import { addDays, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
-import type { CalendarEvent, CalendarWeek, HiddenSession, StudyTarget, UntimedStudy } from '@/domain/calendar-view';
+import { toast } from '@/components/ui/Toaster';
+import { addDays, findOverlaps, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
+import { busyEvents, type CalendarEvent, type CalendarWeek, type HiddenSession, type StudyTarget, type UntimedStudy } from '@/domain/calendar-view';
 import { AllocationDialog, BlockDialog, OccurrenceDialog, SessionDialog, type AllocationEdit, type OccurrenceEdit, type SessionEdit } from './CalendarDialogs';
+import { useSlotDrag, type SlotTarget } from './use-slot-drag';
 import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, HiddenSessions, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
 
 /** The visible hours of the week grid (events outside are clamped to its edges). */
-const FIRST_HOUR = 7;
+const FIRST_HOUR = 6;
 const LAST_HOUR = 24;
 const HOUR_PX = 44;
 const gridMinutes = (time: string) => Math.min(Math.max(toMinutes(time), FIRST_HOUR * 60), LAST_HOUR * 60) - FIRST_HOUR * 60;
@@ -24,6 +27,15 @@ const Range = ({ from, to }: { from: string; to: string }) => (
     {from}–{to}
   </span>
 );
+
+/**
+ * The same study time or busy block, before and after it moves. A one-time block is known by its
+ * block alone: its id follows the day it is on.
+ */
+const sameEvent = (a: CalendarEvent, b: CalendarEvent) =>
+  a.allocationId !== undefined
+    ? a.allocationId === b.allocationId
+    : a.blockId !== undefined && a.blockId === b.blockId && (!a.repeats || a.originalDate === b.originalDate);
 
 /** Side-by-side lanes for overlapping timed events of one day. */
 function lanes(events: CalendarEvent[]): Map<string, { lane: number; of: number }> {
@@ -79,10 +91,15 @@ export function CalendarView({
   const [session, setSession] = useState<SessionEdit | null>(null);
   const [opening, setOpening] = useState(0);
 
-  const byDay = (day: string) => week.events.filter((e) => e.date === day);
+  // A dragged event shows in its new place while the save is on its way.
+  const [events, moveOptimistic] = useOptimistic(week.events, (list, moved: CalendarEvent) =>
+    list.map((e) => (sameEvent(e, moved) ? { ...e, date: moved.date, start: moved.start, end: moved.end } : e)),
+  );
+
+  const byDay = (day: string) => events.filter((e) => e.date === day);
   const untimedOf = (day: string) => week.untimed.filter((u) => u.day === day);
   /** Due on the day with no hour: shown at the top of the day, not on the hour grid. */
-  const allDayOf = (day: string) => week.events.filter((e) => e.date === day && e.allDay);
+  const allDayOf = (day: string) => events.filter((e) => e.date === day && e.allDay);
   const weekTotal = days.reduce((s, d) => s + (week.totals[d] ?? 0), 0);
 
   const openNewAllocation = (day: string) => {
@@ -108,6 +125,39 @@ export function CalendarView({
   /** What a screen reader hears after the visible title and hours. */
   const eventRest = (e: CalendarEvent) => `, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
   const interactive = (e: CalendarEvent) => e.kind === 'study' || e.kind === 'block' || (e.kind === 'session' && Boolean(e.session));
+  /** Study time and busy blocks are the student's own to move; classes, exams and due dates are not. */
+  const draggable = (e: CalendarEvent) => (e.kind === 'study' && Boolean(e.allocationId)) || (e.kind === 'block' && Boolean(e.blockId && e.originalDate));
+
+  /**
+   * Saves a dragged event in its new place at once, also over something else (the student saw it
+   * there): the toast names what it overlaps and offers "בטל", which moves it back.
+   */
+  const move = (e: CalendarEvent, to: SlotTarget, undo = false) => {
+    const minutes = toMinutes(e.end) - toMinutes(e.start);
+    const slot = { date: to.day, start: fromMinutes(to.start), end: fromMinutes(to.start + minutes) };
+    const overlaps = findOverlaps(slot, busyEvents({ ...week, events }).filter((x) => !sameEvent(x, e)));
+    startTransition(async () => {
+      moveOptimistic({ ...e, ...slot });
+      const saving = e.allocationId
+        ? updateAllocation(e.allocationId, { day: slot.date, hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60), start: slot.start }, true)
+        : moveOccurrence(e.blockId ?? '', e.originalDate ?? '', slot, true);
+      // A save that throws (no network) is a failed save, not a broken page.
+      const r = await saving.catch(() => ({ ok: false as const }));
+      // Toasts of their own, not the move's: sonner closes a toast whose "בטל" was pressed, and one updated by id keeps its old button.
+      if (!r.ok) toast.error('לא הצלחנו להזיז. נסה שוב.');
+      else if (undo) toast('ההזזה בוטלה');
+      else {
+        const over = overlaps.length > 0 ? ` · חופף ל: ${overlaps[0].title}${overlaps.length > 1 ? ` ועוד ${overlaps.length - 1}` : ''}` : '';
+        toast(`הועבר ליום ${dayName(slot.date)} ${slot.start}${over}`, {
+          // A second move of the same event replaces the first one's toast, and its "בטל".
+          id: `drag-${e.allocationId ?? e.blockId}`,
+          action: { label: 'בטל', onClick: () => move({ ...e, ...slot }, { day: e.date, start: toMinutes(e.start) }, true) },
+        });
+      }
+    });
+  };
+  const { drag, bind, wasDrag } = useSlotDrag({ hourPx: HOUR_PX, first: FIRST_HOUR * 60, last: LAST_HOUR * 60 }, move);
+  const ghost = drag ? events.find((e) => e.id === drag.id) : undefined;
 
   return (
     <div className="flex flex-col gap-5">
@@ -306,6 +356,7 @@ export function CalendarView({
             return (
               <div
                 key={d}
+                data-col={d}
                 className={`relative border-s border-separator bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--color-separator)_43px_44px)] ${d === today ? 'bg-white/70' : ''}`}
                 style={{ height: GRID_PX }}
               >
@@ -339,7 +390,15 @@ export function CalendarView({
                     return (
                       <li key={e.id}>
                         {interactive(e) ? (
-                          <button type="button" onClick={() => openEvent(e)} className={`pressable ${box} hover:shadow-sm`} style={style}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!wasDrag()) openEvent(e);
+                            }}
+                            {...(draggable(e) ? bind(e) : {})}
+                            className={`pressable ${box} hover:shadow-sm ${draggable(e) ? 'cursor-grab select-none active:cursor-grabbing' : ''} ${drag?.id === e.id ? 'opacity-40' : ''}`}
+                            style={style}
+                          >
                             {body}
                           </button>
                         ) : (
@@ -381,6 +440,23 @@ export function CalendarView({
                     );
                   })}
                 </ul>
+                {/* Where the dragged event would land, with its new hours. */}
+                {ghost && drag?.day === d ? (
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0.5 z-10 overflow-hidden rounded-md px-1.5 py-1 text-xs leading-tight shadow-md ${EVENT_TONE[ghost.kind]}`}
+                    style={{
+                      ...eventColor(ghost.color),
+                      top: (gridMinutes(fromMinutes(drag.start)) / 60) * HOUR_PX,
+                      height: Math.max(((toMinutes(ghost.end) - toMinutes(ghost.start)) / 60) * HOUR_PX, 22),
+                    }}
+                  >
+                    <span className="block truncate font-medium">
+                      <bdi>{ghost.title}</bdi>
+                    </span>
+                    <Range from={fromMinutes(drag.start)} to={fromMinutes(drag.start + toMinutes(ghost.end) - toMinutes(ghost.start))} />
+                  </div>
+                ) : null}
               </div>
             );
           })}
