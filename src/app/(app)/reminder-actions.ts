@@ -30,6 +30,24 @@ export async function snoozeReminder(key: string): Promise<WriteResult> {
   });
 }
 
+/** "ראיתי": this reminder (one item, reason and date) does not come back; a new date or reason still reminds. */
+export async function dismissReminder(key: string): Promise<WriteResult> {
+  return studentWrite({
+    event: 'reminder.dismiss',
+    input: () => (typeof key === 'string' && KEY.test(key) ? key : refuse()),
+    write: async ({ supabase }, reminderKey) => {
+      // shortcut: "seen" is a snooze with no end, so no schema change; add a dismissed_at column if it ever needs undoing or reporting.
+      const until = '9999-12-31T00:00:00.000Z';
+      const existing = await supabase.from('reminder_states').select('id').eq('reminder_key', reminderKey).maybeSingle();
+      const { error } = existing.data
+        ? await supabase.from('reminder_states').update({ snoozed_until: until }).eq('id', existing.data.id)
+        : await supabase.from('reminder_states').insert({ reminder_key: reminderKey, snoozed_until: until, snooze_count: 0 });
+      return existing.error || error ? 'db' : null;
+    },
+    refresh,
+  });
+}
+
 /** Turns a reminder type on or off. */
 export async function setReminderType(type: string, enabled: boolean): Promise<WriteResult> {
   return studentWrite({

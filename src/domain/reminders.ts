@@ -33,6 +33,8 @@ export type Reminder = {
   /** Imported from Moodle: the reminder depends on the sync being fresh. */
   imported: boolean;
   text: string;
+  /** The line under the text: why it fired, about the same day as the text. */
+  detail: string;
 };
 
 /** The day-before reminder starts at this Jerusalem wall-clock time on the day before the due day. */
@@ -50,12 +52,12 @@ export function activeReminders(input: ReminderInput, now: number): Reminder[] {
   const courseName = new Map(input.courses.map((c) => [c.id, c.name]));
   const out: Reminder[] = [];
 
-  const push = (r: Omit<Reminder, 'key' | 'deliveryKey' | 'courseName'>) => {
+  const push = (r: Omit<Reminder, 'key' | 'deliveryKey' | 'courseName' | 'detail'> & { detail?: string }) => {
     if (off.has(r.reason)) return;
     const key = `${r.reason}:${r.itemId}:${r.date}`;
     const state = states.get(key);
     if (state?.snoozed_until && Date.parse(state.snoozed_until) > now) return;
-    out.push({ ...r, key, deliveryKey: `${key}:${state?.snooze_count ?? 0}`, courseName: courseName.get(r.courseId) ?? '' });
+    out.push({ detail: REMINDER_TYPE_LABEL[r.reason], ...r, key, deliveryKey: `${key}:${state?.snooze_count ?? 0}`, courseName: courseName.get(r.courseId) ?? '' });
   };
 
   for (const item of input.items) {
@@ -76,6 +78,8 @@ export function activeReminders(input: ReminderInput, now: number): Reminder[] {
       continue;
     }
     const dueDay = jerusalemDay(item.due_at);
+    // The type's name says "מחר", but the reminder lives on through the due day itself.
+    const when = dueDay === today ? 'היום' : 'מחר';
     if (open && !item.pre_connection && slotInstant(addDays(dueDay, -1), DUE_TOMORROW_TIME).getTime() <= now) {
       push({
         reason: 'due_tomorrow',
@@ -85,7 +89,8 @@ export function activeReminders(input: ReminderInput, now: number): Reminder[] {
         title: item.title,
         date: dueDay,
         imported,
-        text: `ההגשה של ${item.title} ${dueDay === today ? 'היום' : 'מחר'}`,
+        text: `ההגשה של ${item.title} ${when}`,
+        detail: `מטלה שמועד ההגשה שלה ${when}`,
       });
     }
     if (open && item.target_date && item.target_date < today && !item.pre_connection) {

@@ -94,6 +94,21 @@ describe('activeReminders: due_tomorrow, from 07:30 (Jerusalem) on the day befor
     expect(activeReminders(sat, Date.parse('2027-03-26T04:30:00Z'))).toHaveLength(1);
   });
 
+  it('the text and the line under it name the same day: due today at 23:59, and due tomorrow', () => {
+    const today = activeReminders(tomorrow({ due_at: '2026-12-02T21:59:00Z' }), NOW)[0];
+    expect([today.text, today.detail]).toEqual(['ההגשה של תרגיל 3 היום', 'מטלה שמועד ההגשה שלה היום']);
+    // One minute before the deadline, and just after midnight in Jerusalem (still 1.12 in UTC).
+    expect(activeReminders(tomorrow({ due_at: '2026-12-02T21:59:00Z' }), Date.parse('2026-12-02T21:58:00Z'))[0].detail).toContain('היום');
+    expect(activeReminders(tomorrow({ due_at: '2026-12-02T21:59:00Z' }), Date.parse('2026-12-01T22:05:00Z'))[0].detail).toContain('היום');
+    const next = activeReminders(tomorrow(), NOW)[0];
+    expect([next.text, next.detail]).toEqual(['ההגשה של תרגיל 3 מחר', 'מטלה שמועד ההגשה שלה מחר']);
+  });
+
+  it('a dismissed ("ראיתי") reminder stays away', () => {
+    const states = [{ reminder_key: 'due_tomorrow:i1:2026-12-03', snoozed_until: '9999-12-31T00:00:00.000Z', snooze_count: 0 }];
+    expect(activeReminders({ ...tomorrow(), states }, NOW)).toEqual([]);
+  });
+
   it('not two days ahead', () => {
     expect(activeReminders(tomorrow({ due_at: '2026-12-04T21:59:00Z' }), NOW)).toEqual([]);
   });
