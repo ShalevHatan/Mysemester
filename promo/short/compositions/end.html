@@ -1,0 +1,27 @@
+<template>
+  <style>
+    @font-face { font-family: "PlexHe"; font-weight: 500; src: url(assets/fonts/plex-he-500.woff2) format("woff2"); }
+    @font-face { font-family: "PlexHe"; font-weight: 600; src: url(assets/fonts/plex-he-600.woff2) format("woff2"); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "PlexHe", "Inter", sans-serif; background: #0f5f63; color: #fff; direction: rtl; }
+    #end-logo { position: absolute; left: 885px; top: 170px; width: 150px; height: 150px; border-radius: 34px; }
+    #end-name { position: absolute; left: 0; right: 0; top: 360px; text-align: center; font-size: 110px; font-weight: 600; color: #bfe8da; }
+    #end-join { position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-size: 96px; font-weight: 600; }
+    #end-url { position: absolute; left: 0; right: 0; top: 760px; text-align: center; font-size: 52px; font-weight: 600; color: #e1efef; font-family: "Inter", sans-serif; direction: ltr; }
+  </style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+    <img class="clip" id="end-logo" src="assets/icon.png" alt="" data-start="0" data-duration="4.5" data-track-index="1" />
+    <h2 class="clip" id="end-name" data-start="0" data-duration="4.5" data-track-index="2"><span id="end-name-i">הסמסטר שלי</span></h2>
+    <h1 class="clip" id="end-join" data-start="0.4" data-duration="4.1" data-track-index="3"><span id="end-join-i">נסו עכשיו, בלי הרשמה</span></h1>
+    <div class="clip" id="end-url" data-start="0.9" data-duration="3.6" data-track-index="4"><span id="end-url-i">mysemester-iota.vercel.app/demo</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#end-logo", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 0.05);
+      tl.fromTo("#end-name-i", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.15);
+      tl.fromTo("#end-join-i", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "power4.out" }, 0.45);
+      tl.fromTo("#end-url-i", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.0);
+      window.__timelines["end"] = tl;
+    })();
+  </script>
+</template>
