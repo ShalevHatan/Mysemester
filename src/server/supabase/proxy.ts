@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
 import { jerusalemDay } from '@/domain/jerusalem-day';
+import { isUuid } from '@/domain/uuid';
 import { hardenCookie } from './cookie-options';
 
 const VISIT_COOKIE = 'visit_day';
@@ -77,10 +78,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // (requireOwner, and the flag in /login/password) in case this ever stops running.
   // - The owner's dashboard (ADR-0019), for anyone but the owner.
   // - The tests' password sign-in, wherever it is switched off (never on when hosted).
-  const owner = process.env.OWNER_USER_ID;
-  const ownerOnly = (pathname === '/admin' || pathname.startsWith('/admin/')) && (!owner || data?.claims.sub !== owner);
-  const passwordOff = pathname === '/login/password' && !publicEnv.enablePasswordLogin;
-  if (ownerOnly || passwordOff) {
+  const missingPage = (): NextResponse => {
     const url = request.nextUrl.clone();
     // No route has this path, so Next renders the not-found page.
     url.pathname = '/_no-such-page';
@@ -88,6 +86,25 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     response.cookies.getAll().forEach((cookie) => missing.cookies.set(cookie));
     Object.entries(cacheHeaders).forEach(([key, value]) => missing.headers.set(key, value));
     return missing;
+  };
+
+  const owner = process.env.OWNER_USER_ID;
+  const ownerOnly = (pathname === '/admin' || pathname.startsWith('/admin/')) && (!owner || data?.claims.sub !== owner);
+  const passwordOff = pathname === '/login/password' && !publicEnv.enablePasswordLogin;
+  if (ownerOnly || passwordOff) return missingPage();
+
+  // - A course's page and its report, for a course the student does not have (a wrong or old link,
+  //   an archived course). Asked on a page load only: a Server Action posts to the same path, and the
+  //   router's own fetches (a prefetch, a move between pages) would each cost a database call; for
+  //   those the page's own notFound() shows the same page.
+  const courseId = /^\/(?:courses|reports)\/([^/]+)$/.exec(pathname)?.[1];
+  const pageLoad = (request.method === 'GET' || request.method === 'HEAD') && (request.headers.get('sec-fetch-dest') ?? 'document') === 'document';
+  if (courseId !== undefined && pageLoad) {
+    if (!isUuid(courseId)) return missingPage();
+    // The same course the pages look for (row-level security keeps it to this student's).
+    const course = await supabase.from('courses').select('id').eq('id', courseId).is('archived_at', null).maybeSingle();
+    // On an error the page loads and says so itself.
+    if (!course.error && !course.data) return missingPage();
   }
   return response;
 }
