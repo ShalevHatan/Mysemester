@@ -48,7 +48,6 @@ const nothing = (over: Partial<HomeInput> = {}): HomeInput => ({
   items: { failed: false, rows: [] },
   sheets: [],
   exams: [],
-  terms: [{ label: 'סמסטר א׳', starts_on: '2026-10-18', ends_on: '2027-01-29' }],
   plan: emptyPlan([]),
   ...over,
 });
@@ -125,10 +124,9 @@ describe('homeView: which screen the student gets', () => {
 });
 
 describe('homeView: the header', () => {
-  it('names the current semester and offers quick add for the courses', () => {
+  it('offers quick add for the courses', () => {
     const view = homeView(connected(), NOW);
     if (view.mode !== 'ready') throw new Error('expected the full home');
-    expect(view.header.termLabel).toBe('סמסטר א׳');
     expect(view.header.quickAdd?.courses).toEqual([
       { id: 'a', name: 'אלגוריתמים' },
       { id: 'b', name: 'בינה מלאכותית' },
@@ -150,7 +148,7 @@ describe('homeView: the header', () => {
   it('has the header on the first steps too', () => {
     const view = homeView(nothing(), NOW);
     if (view.mode !== 'first-steps') throw new Error('expected the first steps');
-    expect(view.header.termLabel).toBe('סמסטר א׳');
+    expect(view.header.quickAdd).not.toBeNull();
   });
 });
 

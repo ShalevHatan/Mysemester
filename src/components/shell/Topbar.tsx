@@ -18,7 +18,7 @@ async function Today() {
   const now = new Date();
   const today = jerusalemDay(now);
   const supabase = await createSupabaseServerClient();
-  // Latest first, as on the home page: overlapping terms resolve to the newest one.
+  // Latest first, so overlapping terms resolve to the newest one, every time.
   const { data } = await supabase
     .from("terms")
     .select("label")

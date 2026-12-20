@@ -18,7 +18,7 @@ export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: nu
   const today = jerusalemDay(new Date(now));
   const days = nextDays(today);
 
-  const [moodle, yedion, courses, items, exams, terms, sheets, plan, profile] = await Promise.all([
+  const [moodle, yedion, courses, items, exams, sheets, plan, profile] = await Promise.all([
     loadSourceHealth(supabase, 'moodle', now),
     loadSourceHealth(supabase, 'yedion', now),
     supabase.from('courses').select('id, name, code, color, moodle_url').is('archived_at', null).order('name'),
@@ -37,13 +37,6 @@ export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: nu
       .select('id, course_id, kind, moed, starts_at, location')
       .gte('starts_at', homeExamsFrom(now))
       .order('starts_at', { ascending: true }),
-    // Latest first, so overlapping terms resolve to the newest one, every time.
-    supabase
-      .from('terms')
-      .select('label, starts_on, ends_on')
-      .lte('starts_on', today)
-      .gte('ends_on', today)
-      .order('starts_on', { ascending: false }),
     supabase
       .from('practice_sheets')
       .select('id, course_id, label, topic, done_at, available_from, sort, created_at')
@@ -64,7 +57,6 @@ export async function loadHomeInput(supabase: Client, { now, isDemo }: { now: nu
     items: { failed: Boolean(items.error), rows: items.data ?? [] },
     sheets: sheets.data ?? [],
     exams: exams.data ?? [],
-    terms: terms.data ?? [],
     plan,
   };
 }

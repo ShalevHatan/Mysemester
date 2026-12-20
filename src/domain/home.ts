@@ -4,7 +4,6 @@ import { calendarWeek, studyTargets, type CalendarInput, type CalendarWeek, type
 import { courseSummaries, type CourseSummary, type SummaryInput } from './course-summary';
 import { jerusalemDay, weekStart } from './jerusalem-day';
 import type { SourceHealth } from './source-health';
-import { currentTermLabel, type TermLike } from './term';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -38,13 +37,11 @@ export type HomeInput = {
   sheets: SummaryInput['sheets'];
   /** From `homeExamsFrom` on. */
   exams: SummaryInput['exams'];
-  terms: TermLike[];
   /** The next seven days from today, for "על מה אני עובד בשבוע הקרוב". */
   plan: { failed: boolean; input: CalendarInput };
 };
 
 export type HomeHeader = {
-  termLabel: string | null;
   /** "+ זמן לימוד" and "+ משימה / מטלה"; null when the courses failed to load. */
   quickAdd: { courses: { id: string; name: string }[]; targets: StudyTarget[] } | null;
 };
@@ -90,7 +87,6 @@ export function homeView(input: HomeInput, now: number): HomeView {
   // With the plan unread, study time can still be planned for the courses alone.
   const targets = studyTargets(input.plan.failed ? { courses: input.plan.input.courses, assignments: [] } : input.plan.input, today);
   const header: HomeHeader = {
-    termLabel: currentTermLabel(input.terms, now),
     quickAdd: input.courses.failed ? null : { courses: input.courses.rows.map((c) => ({ id: c.id, name: c.name })), targets },
   };
 
