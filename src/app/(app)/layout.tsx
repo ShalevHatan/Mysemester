@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Account } from "@/components/shell/Account";
 import { DemoBanner } from "@/components/shell/DemoBanner";
 import { SignedInDocument } from "@/components/shell/DocumentBoundary";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -13,7 +14,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <DemoBanner />
     </Suspense>
     <div className="app-canvas flex min-h-screen flex-col md:flex-row md:gap-3 md:p-3">
-      <Sidebar />
+      <Sidebar footer={<Account />} />
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 md:p-0">
         <Topbar />
         <main id="main" tabIndex={-1} className="flex-1 px-1 py-2 md:px-5 md:py-4">
