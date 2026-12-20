@@ -26,7 +26,7 @@ export function RefreshButton({ focusId = CARD_HEADING_ID }: { focusId?: string 
         onClick={onClick}
         disabled={pending}
         aria-busy={pending}
-        className={buttonClasses('secondary', 'px-6')}
+        className={buttonClasses('secondary')}
       >
         רענן עכשיו
       </button>

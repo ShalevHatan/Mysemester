@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addMonths,
   allocationSlot,
+  formatDay,
+  shiftMonth,
+  spokenRange,
+  timeOptions,
   dailyPlannedLoad,
   draggedStart,
   expandBlocks,
@@ -176,5 +181,60 @@ describe('draggedStart', () => {
     expect(draggedStart(420, 60, -200, FIRST, LAST)).toBe(360);
     expect(draggedStart(1320, 90, 300, FIRST, LAST)).toBe(1350);
     expect(draggedStart(1320, 50, 300, FIRST, LAST)).toBe(1390); // ends at 24:00
+  });
+});
+
+describe('formatDay', () => {
+  it('writes day, month, year, without leading zeros', () => {
+    expect(formatDay('2026-12-05')).toBe('5.12.2026');
+    expect(formatDay('2027-01-31')).toBe('31.1.2027');
+  });
+});
+
+describe('spokenRange', () => {
+  it('reads a range from its start to its end', () => {
+    expect(spokenRange('09:00', '10:30')).toBe('מ־09:00 עד 10:30');
+  });
+
+  it('is one time when the range has no length', () => {
+    expect(spokenRange('09:00', '09:00')).toBe('09:00');
+  });
+});
+
+describe('addMonths', () => {
+  it('crosses the year in both directions', () => {
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2027-01', -1)).toBe('2026-12');
+    expect(addMonths('2026-05', 0)).toBe('2026-05');
+  });
+});
+
+describe('timeOptions', () => {
+  it('offers every quarter of an hour, in order, on a 24-hour clock', () => {
+    const times = timeOptions('');
+    expect(times).toHaveLength(96);
+    expect(times[0]).toBe('00:00');
+    expect(times[65]).toBe('16:15');
+    expect(times[95]).toBe('23:45');
+  });
+
+  it('keeps a saved time that is off the quarter hour, and an extra time, in their place', () => {
+    const times = timeOptions('08:10', ['23:59']);
+    expect(times).toHaveLength(98);
+    expect(times[times.indexOf('08:10') - 1]).toBe('08:00');
+    expect(times.at(-1)).toBe('23:59');
+    expect(timeOptions('16:00', ['23:59'])).toHaveLength(97);
+  });
+});
+
+describe('shiftMonth', () => {
+  it('keeps the day of the month', () => {
+    expect(shiftMonth('2026-12-20', 1)).toBe('2027-01-20');
+    expect(shiftMonth('2026-12-20', -1)).toBe('2026-11-20');
+  });
+
+  it('stops at the last day of a shorter month', () => {
+    expect(shiftMonth('2027-01-31', 1)).toBe('2027-02-28');
+    expect(shiftMonth('2028-03-31', -1)).toBe('2028-02-29');
   });
 });

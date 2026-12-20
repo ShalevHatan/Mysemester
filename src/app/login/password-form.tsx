@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { buttonClasses } from '@/components/ui/Button';
 import { loginErrorMessage } from '@/lib/auth/messages';
 import { signInWithPassword, type PasswordLoginState } from './actions';
+import { FIELD } from '@/components/ui/field';
 
 const initial: PasswordLoginState = { error: null };
 
@@ -20,7 +21,7 @@ export function PasswordForm() {
           name="email"
           required
           autoComplete="email"
-          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3"
+          className={FIELD}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -30,7 +31,7 @@ export function PasswordForm() {
           name="password"
           required
           autoComplete="current-password"
-          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3"
+          className={FIELD}
         />
       </label>
       {message ? (

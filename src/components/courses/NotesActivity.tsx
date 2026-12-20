@@ -84,14 +84,14 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
           maxLength={5000}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="min-h-24 rounded-md border border-checkbox-border bg-white p-3"
+          className="min-h-24 rounded-[10px] border border-checkbox-border bg-white p-3"
         />
         {error ? (
           <p id={`${id}-error`} className="text-sm font-medium text-danger">
             {error}
           </p>
         ) : null}
-        <Button type="submit" variant="primary" disabled={pending || !body.trim()} className="self-start px-6">
+        <Button type="submit" variant="primary" disabled={pending || !body.trim()} className="self-start">
           שמור הערה
         </Button>
       </form>
@@ -117,7 +117,7 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
                     onChange={(e) => setEditBody(e.target.value)}
                     rows={3}
                     maxLength={5000}
-                    className="min-h-24 rounded-md border border-checkbox-border bg-white p-3"
+                    className="min-h-24 rounded-[10px] border border-checkbox-border bg-white p-3"
                   />
                   <div className="flex gap-2">
                     <Button variant="primary" disabled={pending || !editBody.trim()} onClick={() => save(n.id)}>
@@ -145,7 +145,7 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
                   </Button>
                   {confirming === n.id ? (
                     <>
-                      <Button variant="ghost" className="px-2 text-sm text-danger" disabled={pending} onClick={() => remove(n.id)}>
+                      <Button variant="dangerGhost" className="px-2 text-sm" disabled={pending} onClick={() => remove(n.id)}>
                         כן, מחק
                       </Button>
                       <Button variant="ghost" className="px-2 text-sm" onClick={() => setConfirming(null)}>
@@ -153,7 +153,7 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
                       </Button>
                     </>
                   ) : (
-                    <Button variant="ghost" className="px-2 text-sm text-danger" onClick={() => setConfirming(n.id)}>
+                    <Button variant="dangerGhost" className="px-2 text-sm" onClick={() => setConfirming(n.id)}>
                       מחק
                     </Button>
                   )}

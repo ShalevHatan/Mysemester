@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonClasses } from "@/components/ui/Button";
+
 export default function ErrorPage({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-sm flex-col gap-4 px-4 py-16">
@@ -8,7 +10,7 @@ export default function ErrorPage({ retry }: { error: Error & { digest?: string 
       <button
         type="button"
         onClick={() => retry()}
-        className="pressable min-h-11 self-start rounded-md border border-neutral-900 px-4 font-medium"
+        className={buttonClasses('secondary', 'self-start')}
       >
         נסה שוב
       </button>

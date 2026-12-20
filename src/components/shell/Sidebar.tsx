@@ -4,18 +4,11 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buttonClasses } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Logo } from "./Logo";
 import { NAV_ITEMS } from "./nav-items";
 
 const ROW = "flex min-h-11 items-center gap-3 rounded-[10px] px-3";
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-5 shrink-0">
-      <path d={d} />
-    </svg>
-  );
-}
 
 /** The current section: "/" only on the home page, any other item for its own path and below. */
 export function isCurrent(href: string, pathname: string | null): boolean {
@@ -35,12 +28,12 @@ function NavItems({ pathname }: { pathname: string | null }) {
               aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
               className={`${ROW} pressable font-medium aria-[current=page]:bg-[var(--glass-fill-strong)] aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_1px_0_var(--glass-highlight),0_2px_8px_rgba(16,60,80,0.08)]`}
             >
-              <Icon d={item.icon} />
+              <Icon name={item.icon} className="size-5" />
               {item.label}
             </a>
           ) : (
             <span aria-disabled="true" className={`${ROW} text-text-muted`}>
-              <Icon d={item.icon} />
+              <Icon name={item.icon} className="size-5" />
               {item.label} (בקרוב)
             </span>
           )}

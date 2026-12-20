@@ -9,6 +9,7 @@ import { isOverdue, type HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
 import { itemFlags } from '@/domain/item-flags';
 import type { TaskStatus } from '@/domain/item-status';
+import { Select } from '@/components/ui/Select';
 
 const COLUMNS: { status: TaskStatus; title: string }[] = [
   { status: 'not_started', title: 'לא התחלתי' },
@@ -67,19 +68,14 @@ export function AssignmentsBoard({
       <div className="flex flex-wrap items-end gap-3">
         <label htmlFor={filterId} className="flex flex-col gap-1 text-sm font-medium">
           קורס
-          <select
-            id={filterId}
-            value={course}
-            onChange={(e) => setCourse(e.target.value)}
-            className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal on-light"
-          >
+          <Select id={filterId} value={course} onChange={(e) => setCourse(e.target.value)}>
             <option value="">כל הקורסים</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <p className="pb-3 text-sm text-text-muted">גרירה בין העמודות, או בחירת מצב בכל כרטיס.</p>
       </div>
@@ -171,20 +167,15 @@ export function AssignmentsBoard({
                           {formatDue(item.due_at, item.due_has_time)}
                         </span>
                       </p>
-                      <label className="flex items-center gap-2 text-sm">
+                      <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                         <span className="text-text-muted">מצב</span>
-                        <select
-                          aria-label={`מצב: ${item.title}`}
-                          value={columnOf(item)}
-                          onChange={(e) => change(item, e.target.value as TaskStatus)}
-                          className="min-h-11 flex-1 rounded-md border border-checkbox-border bg-white px-2"
-                        >
+                        <Select aria-label={`מצב: ${item.title}`} value={columnOf(item)} onChange={(e) => change(item, e.target.value as TaskStatus)} className="min-w-36 flex-1">
                           {COLUMNS.map((o) => (
                             <option key={o.status} value={o.status}>
                               {o.title}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                     </li>
                   );

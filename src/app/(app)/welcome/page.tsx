@@ -102,7 +102,7 @@ async function Guide({ searchParams }: { searchParams: Search }) {
         הכול מחובר
       </h2>
       <p className="font-semibold">{has('moodle') ? 'המודל ותחנת המידע מחוברים. הנתונים מתעדכנים לבד.' : 'תחנת המידע מחוברת. את המודל אפשר לחבר בהגדרות.'}</p>
-      <Link href="/" className={buttonClasses('primary', 'self-start px-6')}>
+      <Link href="/" className={buttonClasses('primary', 'self-start')}>
         למסך הבית
       </Link>
     </section>

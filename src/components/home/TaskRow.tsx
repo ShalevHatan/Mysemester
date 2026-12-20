@@ -6,6 +6,7 @@ import type { HomeItem } from '@/domain/assignment-status';
 import { formatDue } from '@/domain/format-due';
 import type { ItemFlags } from '@/domain/item-flags';
 import type { TaskStatus } from './status-queue';
+import { Icon } from '@/components/ui/Icon';
 
 export type TaskCourse = { id: string; name: string; color: string; moodle_url: string | null };
 
@@ -70,9 +71,7 @@ export function TaskRow({ item, course, checked, overdue, flags, leaving = false
               className="underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current"
             >
               {titleText}
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="ms-1 inline-block size-3.5 align-[-1px] text-text-muted" fill="none">
-                <path d="M6 3H3.5A.5.5 0 003 3.5v9a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V10M9 3h4v4M13 3L7.5 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Icon name="external" className="ms-1 inline-block size-4 align-[-2px] text-text-muted" />
               <span className="sr-only"> (נפתח ב־Moodle בחלון חדש)</span>
             </a>
           ) : (
@@ -115,13 +114,7 @@ export function TaskRow({ item, course, checked, overdue, flags, leaving = false
       </div>
       {status ? (
         <Popover
-          trigger={
-            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="currentColor">
-              <circle cx="3" cy="8" r="1.4" />
-              <circle cx="8" cy="8" r="1.4" />
-              <circle cx="13" cy="8" r="1.4" />
-            </svg>
-          }
+          trigger={<Icon name="more" className="size-5" />}
           triggerLabel={`${STATUS_LABEL[status]}, אפשרויות עבור ${item.title}`}
           triggerVariant="ghost"
           triggerClassName="shrink-0 min-w-11 px-0 text-text-muted"

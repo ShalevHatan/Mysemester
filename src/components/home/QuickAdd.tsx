@@ -24,10 +24,10 @@ export function QuickAddButtons({ courses, targets, today }: { courses: ManualCo
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="glass" onClick={show('study')} className="px-4">
+      <Button variant="glass" onClick={show('study')}>
         + זמן לימוד
       </Button>
-      <Button variant="glass" onClick={show('item')} className="px-4">
+      <Button variant="glass" onClick={show('item')}>
         + משימה / מטלה
       </Button>
       <AllocationDialog key={`study-${opening}`} edit={open === 'study' ? { mode: 'new', day: today } : null} onClose={() => setOpen(null)} targets={targets} />

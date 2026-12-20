@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { pickDate } from './date-field';
 import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
@@ -321,7 +322,7 @@ test('"+ משימה / מטלה": the type must be chosen, and a task shows with 
   const title = `לסכם פרק ${Date.now() % 1000}`;
   await dialog.getByLabel('שם').fill(title);
   await dialog.getByLabel('קורס').selectOption({ index: 1 });
-  await dialog.getByLabel('תאריך').fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  await pickDate(dialog, 'תאריך', new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
   await dialog.getByRole('button', { name: 'שמור' }).click();
   await expect(dialog.getByText('בחר סוג')).toBeVisible();
 
@@ -344,7 +345,7 @@ test('"+ משימה / מטלה" with no hour: the task is due on its day, with n
   await dialog.getByText('משימה', { exact: true }).click();
   await dialog.getByLabel('שם').fill(title);
   await dialog.getByLabel('קורס').selectOption({ index: 1 });
-  await dialog.getByLabel('תאריך').fill(day);
+  await pickDate(dialog, 'תאריך', day);
   await dialog.getByRole('button', { name: 'שמור' }).click();
   await expect(dialog).toBeHidden();
 
@@ -367,7 +368,7 @@ test('an item due in a few weeks shows on the home only once it is in progress, 
   await dialog.getByText('משימה', { exact: true }).click();
   await dialog.getByLabel('שם').fill(title);
   await dialog.getByLabel('קורס').selectOption({ index: 1 });
-  await dialog.getByLabel('תאריך').fill(new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10));
+  await pickDate(dialog, 'תאריך', new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10));
   await dialog.getByRole('button', { name: 'שמור' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'המשימה נוספה' })).toBeVisible();

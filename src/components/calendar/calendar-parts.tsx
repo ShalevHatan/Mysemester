@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useTransition, type CSSProperties } from 'react';
 import { restoreSession } from '@/app/(app)/calendar/actions';
 import { toast } from '@/components/ui/Toaster';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { DAY_LETTERS, DAY_NAMES, MONTH_NAMES, spokenRange } from '@/domain/calendar';
 import type { CalendarEvent, HiddenSession } from '@/domain/calendar-view';
 
 export type CourseLegend = { id: string; name: string; color: string };
 
-export const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-export const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-export const MONTH_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+export { DAY_LETTERS, DAY_NAMES, MONTH_NAMES };
 export const KIND_LABEL: Record<CalendarEvent['kind'], string> = {
   session: 'שיעור',
   exam: 'מבחן',
@@ -58,13 +59,11 @@ export const dueWord = (e: CalendarEvent) => e.meta.split(' · ')[0];
 export const eventLabel = (e: CalendarEvent) =>
   e.kind === 'due'
     ? `${e.title}, ${e.meta}, ${dayName(e.date)} ${shortDate(e.date)}${e.allDay ? '' : ` ${e.start}`}${e.done ? ', בוצע' : ''}`
-    : `${e.title} ${e.start}–${e.end}, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
+    : `${e.title} ${spokenRange(e.start, e.end)}, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
 
 export function FlagIcon({ className = 'size-3' }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className={`shrink-0 ${className}`} fill="none">
-      <path d="M4 14V2.5M4 3h7.5l-1.8 2.75L11.5 8.5H4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <Icon name="flag" className={className} />
   );
 }
 
@@ -122,14 +121,9 @@ export function HiddenSessions({ items }: { items: HiddenSession[] }) {
           <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-[4px]" style={{ backgroundColor: h.color ?? 'var(--color-control-border)' }} />
             <bdi className="min-w-0 flex-1">{h.label}</bdi>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => restore(h.id)}
-              className="pressable inline-flex min-h-11 items-center rounded-[10px] px-3 font-medium text-accent hover:bg-fill disabled:opacity-60"
-            >
+            <Button variant="ghost" disabled={pending} onClick={() => restore(h.id)}>
               החזר<span className="sr-only">: {h.label}</span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

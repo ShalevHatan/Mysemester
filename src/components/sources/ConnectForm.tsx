@@ -6,6 +6,7 @@ import { connectSource, type ConnectState } from '@/app/(app)/settings/sources/a
 import { PAGE_HEADING_ID } from './heading-ids';
 import { useAnnounce } from './SourcesAnnouncer';
 import { buttonClasses } from '@/components/ui/Button';
+import { FIELD } from '@/components/ui/field';
 
 const initial: ConnectState = { error: null };
 
@@ -51,14 +52,14 @@ export function ConnectForm({
           dir="ltr"
           autoComplete="off"
           spellCheck={false}
-          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal"
+          className={FIELD}
         />
       </label>
       <button
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className={buttonClasses(primary ? 'primary' : 'secondary', 'self-start px-6')}
+        className={buttonClasses(primary ? 'primary' : 'secondary', 'self-start')}
       >
         {submitLabel}
       </button>
