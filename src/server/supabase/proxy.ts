@@ -72,13 +72,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // the demo form posts a Server Action to /demo, and redirecting that would crash it.
   if (signedIn && pathname === '/demo' && (request.method === 'GET' || request.method === 'HEAD')) return redirectTo('/');
 
-  // The owner's dashboard (ADR-0019) is a plain 404 for anyone else. Decided here, before the page
-  // starts streaming: by then the 200 is sent and notFound() in the page can no longer change it.
-  // The page still checks again (requireOwner) in case this ever stops running.
+  // A page that must answer 404 is decided here, before it starts streaming: by then the 200 is sent
+  // and notFound() in the page can no longer change it. The pages still check again themselves
+  // (requireOwner, and the flag in /login/password) in case this ever stops running.
+  // - The owner's dashboard (ADR-0019), for anyone but the owner.
+  // - The tests' password sign-in, wherever it is switched off (never on when hosted).
   const owner = process.env.OWNER_USER_ID;
-  if ((pathname === '/admin' || pathname.startsWith('/admin/')) && (!owner || data?.claims.sub !== owner)) {
+  const ownerOnly = (pathname === '/admin' || pathname.startsWith('/admin/')) && (!owner || data?.claims.sub !== owner);
+  const passwordOff = pathname === '/login/password' && !publicEnv.enablePasswordLogin;
+  if (ownerOnly || passwordOff) {
     const url = request.nextUrl.clone();
-    url.pathname = '/_owner-only';
+    // No route has this path, so Next renders the not-found page.
+    url.pathname = '/_no-such-page';
     const missing = NextResponse.rewrite(url, { status: 404 });
     response.cookies.getAll().forEach((cookie) => missing.cookies.set(cookie));
     Object.entries(cacheHeaders).forEach(([key, value]) => missing.headers.set(key, value));
