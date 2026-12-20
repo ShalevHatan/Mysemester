@@ -355,7 +355,7 @@ test('"+ משימה / מטלה" with no hour: the task is due on its day, with n
   await page.goto(`/calendar?week=${day}`);
   const week = page.getByRole('region', { name: 'היומן השבועי' });
   // In the header of its day, and nowhere on the hour grid.
-  await expect(week.locator(`[data-day="${day}"]`).getByRole('list', { name: /^מועדים בלי שעה/ }).getByText(title)).toBeVisible();
+  await expect(week.locator(`[data-day="${day}"]`).getByRole('list', { name: /^דדליינים/ }).getByText(title)).toBeVisible();
   await expect(week.getByText(title)).toHaveCount(1);
 });
 

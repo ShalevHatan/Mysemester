@@ -261,7 +261,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
 
 // Busy blocks ---------------------------------------------------------------------------------
 
-/** "חסום זמן אישי": a title ("תפוס" by default), a day, hours, and optionally weekly until a date. */
+/** "זמן תפוס": a title ("תפוס" by default), a day, hours, and optionally weekly until a date. */
 export function BlockDialog({ open, day, onClose }: { open: boolean; day: string; onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(day);
@@ -270,12 +270,12 @@ export function BlockDialog({ open, day, onClose }: { open: boolean; day: string
   const [weekly, setWeekly] = useState(false);
   const [until, setUntil] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
-  const s = useSave(onClose, 'החסימה נשמרה');
+  const s = useSave(onClose, 'הזמן התפוס נשמר');
   const save = (force: boolean) =>
     s.run(() => createBlock({ title, date, start, end, repeatsWeekly: weekly, repeatUntil: until }, requestId, force));
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="חסום זמן אישי">
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="זמן תפוס">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -351,7 +351,7 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
       open={edit !== null}
       onOpenChange={(o) => !o && onClose()}
       title={edit?.title ?? ''}
-      description={edit ? (edit.repeats ? `חסימה שבועית · המופע של ${shortDate(edit.originalDate)}` : 'חסימה חד־פעמית') : undefined}
+      description={edit ? (edit.repeats ? `זמן תפוס שבועי · המופע של ${shortDate(edit.originalDate)}` : 'זמן תפוס חד־פעמי') : undefined}
     >
       <form
         onSubmit={(e) => {
@@ -364,7 +364,7 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
       >
         {edit?.repeats ? <p className="hidden text-sm text-text-muted lg:pointer-fine:block">כדי להזיז את המופע הזה, גרור אותו בלוח. שאר הסדרה נשארת בשעות שלה.</p> : null}
         <div className={`flex flex-col gap-4 ${edit?.repeats ? BY_DRAG : ''}`}>
-          <p className="text-sm text-text-muted">{edit?.repeats ? 'שינוי כאן חל על המופע הזה בלבד. שאר הסדרה נשארת בשעות שלה.' : 'הזז את החסימה ליום או לשעות אחרים.'}</p>
+          <p className="text-sm text-text-muted">{edit?.repeats ? 'שינוי כאן חל על המופע הזה בלבד. שאר הסדרה נשארת בשעות שלה.' : 'הזז את הזמן התפוס ליום או לשעות אחרים.'}</p>
           <Field label="יום" error={s.errors.date}>
             {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
           </Field>
@@ -395,7 +395,7 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
             </Button>
           ) : null}
           {confirmDelete ? (
-            <Button type="button" variant="ghost" className="ms-auto text-danger" disabled={s.pending} onClick={() => edit && s.run(() => deleteBlock(edit.blockId), 'החסימה נמחקה')}>
+            <Button type="button" variant="ghost" className="ms-auto text-danger" disabled={s.pending} onClick={() => edit && s.run(() => deleteBlock(edit.blockId), 'הזמן התפוס נמחק')}>
               {edit?.repeats ? 'כן, מחק את כל הסדרה' : 'כן, מחק'}
             </Button>
           ) : (

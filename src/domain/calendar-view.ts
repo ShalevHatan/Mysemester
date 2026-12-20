@@ -7,7 +7,7 @@ export type CalendarEvent = LocalSlot & {
   id: string;
   kind: CalendarEventKind;
   title: string;
-  /** Kind and source in words ("הרצאה · ידיעון", "זמן למידה", "חסימה אישית"). */
+  /** Kind and source in words ("הרצאה · ידיעון", "זמן למידה", "זמן תפוס"). */
   meta: string;
   color: string | null;
   /** Busy blocks: the series and the occurrence (for "הזז" / "בטל מופע"). */
@@ -217,7 +217,7 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
       start: o.start,
       end: o.end,
       title: o.title,
-      meta: o.repeats ? (o.moved ? 'חסימה אישית · מופע שהוזז' : 'חסימה אישית · שבועית') : 'חסימה אישית',
+      meta: o.repeats ? (o.moved ? 'זמן תפוס · מופע שהוזז' : 'זמן תפוס · שבועי') : 'זמן תפוס',
       color: null,
       blockId: o.blockId,
       originalDate: o.originalDate,

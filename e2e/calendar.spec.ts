@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays } from '../src/domain/calendar';
-import { seedCalendar, seedClassSeries, type SeededCalendar } from '../tests/integration/helpers/calendar';
+import { jerusalemDay } from '../src/domain/jerusalem-day';
+import { seedCalendar, seedClassSeries, seedExam, type SeededCalendar } from '../tests/integration/helpers/calendar';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
 
@@ -102,8 +103,8 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
   await openWeek(page);
   const [sun, , , , thu] = seed.days;
 
-  await page.getByRole('button', { name: '+ חסימה' }).click();
-  const block = page.getByRole('dialog', { name: 'חסום זמן אישי' });
+  await page.getByRole('button', { name: '+ זמן תפוס' }).click();
+  const block = page.getByRole('dialog', { name: 'זמן תפוס' });
   await block.getByLabel('כותרת (לא חובה)').fill('משמרת');
   await block.getByLabel('יום').fill(sun);
   await block.getByLabel('משעה').fill('16:00');
@@ -115,10 +116,10 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
   await block.getByLabel('עד תאריך').fill(end);
   await block.getByRole('button', { name: 'שמור' }).click();
   await expect(block).toBeHidden();
-  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, זמן תפוס, ראשון/ })).toBeVisible();
 
   // With a mouse, a meeting is moved by dragging it: its dialog cancels it or deletes the series, and says so.
-  await grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ }).click();
+  await grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, זמן תפוס, ראשון/ }).click();
   const occ = page.getByRole('dialog', { name: 'משמרת' });
   await expect(occ.getByRole('button', { name: 'בטל את המופע' })).toBeVisible();
   await expect(occ.getByText('גרור אותו בלוח')).toBeVisible();
@@ -128,8 +129,8 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
   await expect(occ).toBeHidden();
 
   // Move this week's occurrence to Thursday 10:00–12:00.
-  await drag(page, grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ }), { day: thu, dy: -6 * HOUR });
-  await expect(grid(page).getByRole('button', { name: /^משמרת 10:00–12:00 ?, חסימה, חמישי/ })).toBeVisible();
+  await drag(page, grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, זמן תפוס, ראשון/ }), { day: thu, dy: -6 * HOUR });
+  await expect(grid(page).getByRole('button', { name: /^משמרת 10:00–12:00 ?, זמן תפוס, חמישי/ })).toBeVisible();
   await expect(toastOf(page, 'הועבר ליום חמישי 10:00')).toBeVisible();
 
   // Planning study at the new hours reports the overlap.
@@ -144,7 +145,7 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
 
   // The next weeks keep 16:00, and the series stops after its last date.
   await page.goto(`/calendar?week=${new Date(Date.parse(`${sun}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)}`);
-  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, זמן תפוס, ראשון/ })).toBeVisible();
   await page.goto(`/calendar?week=${new Date(Date.parse(`${sun}T00:00:00Z`) + 21 * 86_400_000).toISOString().slice(0, 10)}`);
   await expect(grid(page).getByRole('button', { name: /^משמרת \d/ })).toHaveCount(0);
 });
@@ -158,8 +159,8 @@ test('scenario 8: 90 minutes at a set time stay 90 after a private block; anothe
   await expect(page.getByRole('dialog', { name: 'קבע זמן למידה' })).toBeHidden();
   await expect(dayTotal(page, sat)).toHaveText('למידה: 1.5 ש׳');
 
-  await page.getByRole('button', { name: '+ חסימה' }).click();
-  const block = page.getByRole('dialog', { name: 'חסום זמן אישי' });
+  await page.getByRole('button', { name: '+ זמן תפוס' }).click();
+  const block = page.getByRole('dialog', { name: 'זמן תפוס' });
   await block.getByLabel('כותרת (לא חובה)').fill('רופא');
   await block.getByLabel('יום').fill(sat);
   await block.getByLabel('משעה').fill('13:00');
@@ -178,7 +179,7 @@ test('scenario 8: 90 minutes at a set time stay 90 after a private block; anothe
 
 // Dragging in the week grid. 44 is HOUR_PX in CalendarView.
 const HOUR = 44;
-const doctor = (page: Page, range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^רופא ${range} ?, חסימה, ${day}`) });
+const doctor = (page: Page, range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^רופא ${range} ?, זמן תפוס, ${day}`) });
 const toastOf = (page: Page, text: string | RegExp) => page.locator('[data-sonner-toast]').filter({ hasText: text });
 
 /** Presses the middle of `from`, moves `dy` pixels (into `day`'s column when given), and releases unless told not to. */
@@ -247,7 +248,7 @@ test('dragging one meeting of a weekly block moves that meeting only', async ({ 
   await page.setViewportSize({ width: 1280, height: 1400 });
   await signIn(page, student);
   await openWeek(page);
-  const shift = (range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^משמרת ${range} ?, חסימה, ${day}`) });
+  const shift = (range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^משמרת ${range} ?, זמן תפוס, ${day}`) });
 
   // This week's meeting (moved to Thursday 10:00 in scenario 7), two hours later.
   await drag(page, shift('10:00–12:00', 'חמישי'), { dy: 2 * HOUR });
@@ -477,11 +478,12 @@ test('the week plan shows on the home page with its total', async ({ page }) => 
   await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' }).getByRole('link', { name: 'לתכנון השבוע' })).toHaveAttribute('href', /^\/calendar\?week=\d{4}-\d{2}-\d{2}$/);
 });
 
-test('the week shows each course in its own color, with a legend, and a due label at its hour', async ({ page }) => {
+test('the week shows each course in its own color, with a legend, and a due label with its hour', async ({ page }) => {
   await signIn(page, student);
   await openWeek(page);
   await expect(page.getByRole('list', { name: 'צבעי הקורסים' }).getByText(seed.courseName, { exact: true })).toBeVisible();
-  const due = grid(page).getByRole('listitem', { name: new RegExp(`^${seed.assignment}, הגשה`) });
+  // In the "דדליינים" strip at the top of its day, not at the bottom of the hour grid.
+  const due = grid(page).locator(`[data-day="${seed.days[4]}"]`).getByRole('list', { name: /^דדליינים/ }).getByRole('listitem', { name: new RegExp(`^${seed.assignment}, הגשה`) });
   await expect(due).toBeVisible();
   await expect(due).toContainText('הגשה');
   await expect(due).toContainText('23:59');
@@ -593,6 +595,26 @@ test('a class from the Yedion is dragged: that meeting alone moves and is marked
   await expect(removed).toContainText(`המפגש של ${shortDate(tue)}`);
   await removed.getByRole('button', { name: /^החזר/ }).click();
   await expect(lecture('10:00–12:00', 'שלישי')).not.toHaveAccessibleName(/הוזז/);
+});
+
+test('today: an exam with no length shows its title and hour whole, and the column is marked with the hour line', async ({ page }) => {
+  const today = jerusalemDay(new Date());
+  await seedExam(student.id, 0, 'בניין 5');
+  // Midday in Israel, so the line is inside the grid whenever the test runs.
+  await page.clock.setFixedTime(new Date(`${today}T10:00:00Z`));
+  await signIn(page, student);
+  await page.goto('/calendar');
+  const column = grid(page).locator(`[data-col="${today}"]`);
+  await expect(grid(page).locator(`[data-day="${today}"]`)).toContainText('היום');
+  await expect(column.locator('[data-now]')).toHaveCount(1);
+  const exam = column.getByRole('listitem').filter({ hasText: ', מבחן,' }).locator('div');
+  await expect(exam.getByText('09:00', { exact: true })).toBeVisible();
+  await expect(exam).not.toContainText('09:00–09:00');
+  // The text is not cut: the box holds a whole line.
+  expect(await exam.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+  await settle(page);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
 });
 
 for (const width of [1280, 375]) {

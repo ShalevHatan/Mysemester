@@ -14,7 +14,7 @@ export const MONTH_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל'
 export const KIND_LABEL: Record<CalendarEvent['kind'], string> = {
   session: 'שיעור',
   exam: 'מבחן',
-  block: 'חסימה',
+  block: 'זמן תפוס',
   study: 'למידה',
   due: 'מועד',
 };
