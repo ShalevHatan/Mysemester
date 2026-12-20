@@ -79,7 +79,7 @@ for (const theme of ['black', 'pink'] as const) {
           await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);
           if (width < 768) {
             await page.getByRole('button', { name: 'תפריט' }).click();
-            await expect(page.getByRole('link', { name: 'השבוע שלי', exact: true })).toBeVisible();
+            await expect(page.getByRole('link', { name: 'בית', exact: true })).toBeVisible();
           }
           await settle(page);
           expect(await canvas(page)).toBe(theme);

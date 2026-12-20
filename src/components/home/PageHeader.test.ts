@@ -6,26 +6,21 @@ import { PreConnectionBanner } from './PreConnectionBanner';
 import { PageHeader, currentTermLabel } from './PageHeader';
 
 describe('PageHeader', () => {
-  it('titles the page "השבוע שלי" with the current semester above it', () => {
-    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: 'סמסטר א׳ תשפ״ז' }));
-    expect(html).toMatch(/<h1[^>]*>השבוע שלי<\/h1>/);
-    expect(html.indexOf('סמסטר א׳ תשפ״ז')).toBeLessThan(html.indexOf('השבוע שלי'));
-  });
-
-  it('shows nothing above the title without a current semester', () => {
-    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
-    expect(html).toMatch(/<header[^>]*><div[^>]*><h1/);
+  it('titles the page "השבוע שלי", with no logo and no semester: the top bar names the semester', () => {
+    const html = renderToStaticMarkup(createElement(PageHeader, {}));
+    expect(html).toMatch(/<header[^>]*><h1[^>]*>השבוע שלי<\/h1>/);
+    expect(html).not.toContain('<img');
   });
 
   it('has no week summary under the title: the tasks card carries the groups', () => {
-    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: 'סמסטר א׳ תשפ״ז' }));
+    const html = renderToStaticMarkup(createElement(PageHeader, {}));
     expect(html).not.toContain('#tasks');
     expect(html).not.toContain('באיחור');
     expect(html).not.toContain('אין מטלות פתוחות השבוע');
   });
 
   it('links to weekly planning in the calendar', () => {
-    const html = renderToStaticMarkup(createElement(PageHeader, { termLabel: null }));
+    const html = renderToStaticMarkup(createElement(PageHeader, {}));
     expect(html).toMatch(/<a href="\/calendar"[^>]*>לתכנון השבוע<\/a>/);
     expect(html).not.toContain('בקרוב');
   });

@@ -1,15 +1,40 @@
 import { Suspense } from "react";
-import { SignOutForm } from "@/components/shell/SignOutForm";
 import { ReminderCenter } from "@/components/reminders/ReminderCenter";
+import { jerusalemDay } from "@/domain/jerusalem-day";
 import { requireUser } from "@/server/auth/require-user";
 import { loadReminders } from "@/server/reminders/load";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
-// Reading the session is request-time work, so it sits inside Suspense.
-async function Email() {
-  const claims = await requireUser();
-  const email = typeof claims.email === "string" ? claims.email : null;
-  return email ? <bdi className="truncate text-sm text-text-muted">{email}</bdi> : null;
+const hebrewDate = new Intl.DateTimeFormat("he-IL", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Asia/Jerusalem",
+});
+
+// Today (in Jerusalem) and the semester that contains it: request-time data, so inside Suspense.
+async function Today() {
+  await requireUser();
+  const now = new Date();
+  const today = jerusalemDay(now);
+  const supabase = await createSupabaseServerClient();
+  // Latest first, as on the home page: overlapping terms resolve to the newest one.
+  const { data } = await supabase
+    .from("terms")
+    .select("label")
+    .lte("starts_on", today)
+    .gte("ends_on", today)
+    .order("starts_on", { ascending: false })
+    .limit(1);
+  const term = data?.[0]?.label;
+  return (
+    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+      <time dateTime={today} className="font-medium">
+        {hebrewDate.format(now)}
+      </time>
+      {term ? <bdi className="text-text-muted">{term}</bdi> : null}
+    </p>
+  );
 }
 
 // The reminder count is request-time data too.
@@ -22,16 +47,15 @@ async function Reminders() {
 
 export function Topbar() {
   return (
-    <header className="material-heavy flex min-h-14 rounded-[22px] print:hidden items-center justify-between gap-4 px-4 py-1.5">
+    <header className="material-heavy flex min-h-12 items-center justify-between gap-4 rounded-[18px] px-4 py-0.5 print:hidden">
       <Suspense fallback={null}>
-        <Email />
+        <Today />
       </Suspense>
       <div className="ms-auto">
         <Suspense fallback={null}>
           <Reminders />
         </Suspense>
       </div>
-      <SignOutForm />
     </header>
   );
 }

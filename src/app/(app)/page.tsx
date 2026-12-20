@@ -53,7 +53,6 @@ async function Home() {
   const { quickAdd } = view.header;
   const header = (
     <PageHeader
-      termLabel={view.header.termLabel}
       action={quickAdd ? <QuickAddButtons courses={quickAdd.courses} targets={quickAdd.targets} today={view.today} /> : null}
     />
   );
@@ -117,7 +116,7 @@ export default function HomePage() {
     <Suspense
       fallback={
         <div className="flex flex-col gap-6">
-          <PageHeader termLabel={null} />
+          <PageHeader />
           <p role="status" className="text-text-muted">
             טוען…
           </p>
