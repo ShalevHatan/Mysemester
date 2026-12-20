@@ -192,7 +192,7 @@ describe('class sessions removed from the calendar', () => {
 
   it('a session carries what is needed to remove it', () => {
     const e = calendarWeek({ ...base, sessions }, days, '2026-12-07').events.find((x) => x.id === 's:w1')!;
-    expect(e.session).toEqual({ courseId: 'c1', sessionType: 'lecture' });
+    expect(e.session).toEqual({ courseId: 'c1', sessionType: 'lecture', date: '2026-12-08', start: '10:00' });
     expect(e).toMatchObject({ date: '2026-12-08', start: '10:00' });
   });
 
@@ -202,6 +202,44 @@ describe('class sessions removed from the calendar', () => {
       { id: 'h1', label: 'הרצאה · פיזיקה · יום ג׳ 10:00 · כל המפגשים', color: '#123456' },
       { id: 'h2', label: 'הרצאה · פיזיקה · יום ג׳ 10:00 · המפגש של 8.12', color: '#123456' },
     ]);
+  });
+});
+
+describe('a class meeting the student moved', () => {
+  // A lecture every Tuesday 10:00-12:00 Jerusalem; the one of 8.12 was dragged to Thursday 14:30.
+  const lecture = { id: 'w1', course_id: 'c1', starts_at: '2026-12-08T08:00:00Z', ends_at: '2026-12-08T10:00:00Z', session_type: 'lecture', room: 'M-218', cancelled: false };
+  const next = { ...lecture, id: 'w2', starts_at: '2026-12-15T08:00:00Z', ends_at: '2026-12-15T10:00:00Z' };
+  const move: SessionHide = { id: 'm1', course_id: 'c1', session_type: 'lecture', weekday: 2, start_time: '10:00:00', on_date: '2026-12-08', new_date: '2026-12-10', new_start_time: '14:30:00', new_end_time: '16:30:00' };
+  const sessionsOn = (shownDays: string[], hides: SessionHide[] = [move]) =>
+    calendarWeek({ ...base, sessions: [lecture, next], sessionHides: hides }, shownDays, '2026-12-07').events.filter((e) => e.kind === 'session');
+
+  it('shows where the student put it, marked as moved; the other weeks stay', () => {
+    expect(sessionsOn(days)).toEqual([expect.objectContaining({ id: 's:w1', date: '2026-12-10', start: '14:30', end: '16:30', meta: 'הרצאה · M-218 · ידיעון · הוזז', moved: true })]);
+    expect(sessionsOn(weekDays('2026-12-16'))).toEqual([expect.objectContaining({ id: 's:w2', date: '2026-12-15', start: '10:00', meta: 'הרצאה · M-218 · ידיעון' })]);
+    expect(sessionsOn(weekDays('2026-12-16'))[0].moved).toBeUndefined();
+  });
+
+  it('is still named as the Yedion has it, for the next move or a removal', () => {
+    expect(sessionsOn(days)[0].session).toEqual({ courseId: 'c1', sessionType: 'lecture', date: '2026-12-08', start: '10:00' });
+  });
+
+  it('is busy where it is now, and its own hours are free', () => {
+    const busy = busyEvents(calendarWeek({ ...base, sessions: [lecture], sessionHides: [move] }, days, '2026-12-07')).filter((e) => e.kind === 'session');
+    expect(busy).toMatchObject([{ date: '2026-12-10', start: '14:30', end: '16:30' }]);
+  });
+
+  it('is found on its new day alone, and not on its own', () => {
+    expect(sessionsOn(['2026-12-10'])).toHaveLength(1);
+    expect(sessionsOn(['2026-12-08'])).toHaveLength(0);
+  });
+
+  it('is not listed among the removals', () => {
+    expect(hiddenSessions({ courses: base.courses, sessionHides: [move] })).toEqual([]);
+    expect(isSessionHidden(lecture, [move])).toBe(false);
+  });
+
+  it('a removed series still hides a meeting that was moved', () => {
+    expect(sessionsOn(days, [move, { ...move, id: 'h1', on_date: null, new_date: null, new_start_time: null, new_end_time: null }])).toEqual([]);
   });
 });
 

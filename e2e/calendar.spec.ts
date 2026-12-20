@@ -96,6 +96,8 @@ test('scenario 6: an assignment over two days and course study on one; moving th
 });
 
 test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the new hours; the series ends on its date', async ({ page }) => {
+  // The whole grid in view: the occurrence is dragged.
+  await page.setViewportSize({ width: 1280, height: 1400 });
   await signIn(page, student);
   await openWeek(page);
   const [sun, , , , thu] = seed.days;
@@ -105,24 +107,30 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
   await block.getByLabel('כותרת (לא חובה)').fill('משמרת');
   await block.getByLabel('יום').fill(sun);
   await block.getByLabel('משעה').fill('16:00');
-  await block.getByLabel('עד שעה').fill('20:00');
+  // Two hours: a drag keeps the length, and the scenarios below find this week's meeting at 10:00–12:00.
+  await block.getByLabel('עד שעה').fill('18:00');
   await block.getByLabel('חוזר כל שבוע').check();
   // The series ends two weeks after its first day.
   const end = new Date(Date.parse(`${sun}T00:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
   await block.getByLabel('עד תאריך').fill(end);
   await block.getByRole('button', { name: 'שמור' }).click();
   await expect(block).toBeHidden();
-  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–20:00 ?, חסימה, ראשון/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ })).toBeVisible();
+
+  // With a mouse, a meeting is moved by dragging it: its dialog cancels it or deletes the series, and says so.
+  await grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ }).click();
+  const occ = page.getByRole('dialog', { name: 'משמרת' });
+  await expect(occ.getByRole('button', { name: 'בטל את המופע' })).toBeVisible();
+  await expect(occ.getByText('גרור אותו בלוח')).toBeVisible();
+  await expect(occ.getByRole('button', { name: 'הזז את המופע' })).toHaveCount(0);
+  await expect(occ.getByLabel('משעה')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(occ).toBeHidden();
 
   // Move this week's occurrence to Thursday 10:00–12:00.
-  await grid(page).getByRole('button', { name: /^משמרת 16:00–20:00 ?, חסימה, ראשון/ }).click();
-  const occ = page.getByRole('dialog', { name: 'משמרת' });
-  await occ.getByLabel('יום').fill(thu);
-  await occ.getByLabel('משעה').fill('10:00');
-  await occ.getByLabel('עד שעה').fill('12:00');
-  await occ.getByRole('button', { name: 'הזז את המופע' }).click();
-  await expect(occ).toBeHidden();
+  await drag(page, grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ }), { day: thu, dy: -6 * HOUR });
   await expect(grid(page).getByRole('button', { name: /^משמרת 10:00–12:00 ?, חסימה, חמישי/ })).toBeVisible();
+  await expect(toastOf(page, 'הועבר ליום חמישי 10:00')).toBeVisible();
 
   // Planning study at the new hours reports the overlap.
   await page.getByRole('button', { name: '+ זמן למידה' }).click();
@@ -136,7 +144,7 @@ test('scenario 7: a weekly shift, one occurrence moved; the overlap shows at the
 
   // The next weeks keep 16:00, and the series stops after its last date.
   await page.goto(`/calendar?week=${new Date(Date.parse(`${sun}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)}`);
-  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–20:00 ?, חסימה, ראשון/ })).toBeVisible();
+  await expect(grid(page).getByRole('button', { name: /^משמרת 16:00–18:00 ?, חסימה, ראשון/ })).toBeVisible();
   await page.goto(`/calendar?week=${new Date(Date.parse(`${sun}T00:00:00Z`) + 21 * 86_400_000).toISOString().slice(0, 10)}`);
   await expect(grid(page).getByRole('button', { name: /^משמרת \d/ })).toHaveCount(0);
 });
@@ -248,13 +256,38 @@ test('dragging one meeting of a weekly block moves that meeting only', async ({ 
 
   // The next week's meeting keeps the series' day and hours.
   await page.goto(`/calendar?week=${addDays(seed.days[0], 7)}`);
-  await expect(shift('16:00–20:00', 'ראשון')).toBeVisible();
+  await expect(shift('16:00–18:00', 'ראשון')).toBeVisible();
 
   // It was saved, and it is dragged back.
   await openWeek(page);
   await drag(page, shift('12:00–14:00', 'חמישי'), { dy: -2 * HOUR });
   await expect(shift('10:00–12:00', 'חמישי')).toBeVisible();
   await expect(toastOf(page, 'הועבר ליום חמישי 10:00')).toBeVisible();
+});
+
+test('on a phone, where nothing is dragged, the dialog still moves one meeting of a weekly block', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await signIn(page, student);
+  await openWeek(page);
+  const day = page.getByRole('region', { name: 'היומן לפי יום' });
+  await day.getByRole('group', { name: 'בחר יום' }).getByRole('button', { name: /חמישי/ }).click();
+  await day.getByRole('button', { name: /^משמרת/ }).click();
+  const occ = page.getByRole('dialog', { name: 'משמרת' });
+  const row = day.getByRole('listitem').filter({ hasText: 'משמרת' });
+  await expect(occ.getByText('גרור אותו בלוח')).toBeHidden();
+  await occ.getByLabel('משעה').fill('12:00');
+  await occ.getByLabel('עד שעה').fill('14:00');
+  await occ.getByRole('button', { name: 'הזז את המופע' }).click();
+  await expect(occ).toBeHidden();
+  await expect(row).toContainText('12:00–14:00');
+
+  // And back, for the scenarios below.
+  await day.getByRole('button', { name: /^משמרת/ }).click();
+  await occ.getByLabel('משעה').fill('10:00');
+  await occ.getByLabel('עד שעה').fill('12:00');
+  await occ.getByRole('button', { name: 'הזז את המופע' }).click();
+  await expect(occ).toBeHidden();
+  await expect(row).toContainText('10:00–12:00');
 });
 
 test('a drag that saves nothing: back on the same slot, Escape, a failed save; Enter and a click still open the block', async ({ page }) => {
@@ -511,6 +544,55 @@ test('a class from the Yedion is removed from the calendar: one meeting, then th
   await expect(page.getByText(/^הוסרו מהיומן/)).toHaveCount(0);
   await openWeek(page);
   await expect(lecture()).toHaveCount(1);
+});
+
+test('a class from the Yedion is dragged: that meeting alone moves and is marked; back home the mark goes; removed, it returns to its own hours', async ({ page }) => {
+  // The series of the test above: a lecture every Tuesday 10:00–12:00.
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await signIn(page, student);
+  await openWeek(page);
+  const [, , tue] = seed.days;
+  const lecture = (range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.courseName)} ${range} ?, שיעור, ${day}`) });
+  const undo = () => page.locator('[data-sonner-toast]').getByRole('button', { name: 'בטל' }).click();
+
+  // To Wednesday, two hours later.
+  await drag(page, lecture('10:00–12:00', 'שלישי'), { day: seed.days[3], dy: 2 * HOUR });
+  await expect(toastOf(page, 'הועבר ליום רביעי 12:00')).toBeVisible();
+  await expect(lecture('12:00–14:00', 'רביעי')).toHaveAccessibleName(/ידיעון · הוזז/);
+  await expect(lecture('10:00–12:00', 'שלישי')).toHaveCount(0);
+
+  // The next week's meeting keeps the Yedion's hours.
+  await page.goto(`/calendar?week=${addDays(seed.days[0], 7)}`);
+  await expect(lecture('10:00–12:00', 'שלישי')).toBeVisible();
+  await expect(lecture('10:00–12:00', 'שלישי')).not.toHaveAccessibleName(/הוזז/);
+
+  // It was saved. Moved once more, and "בטל" puts it back where it was dragged from.
+  await openWeek(page);
+  await drag(page, lecture('12:00–14:00', 'רביעי'), { day: seed.days[4] });
+  await expect(lecture('12:00–14:00', 'חמישי')).toBeVisible();
+  await undo();
+  await expect(toastOf(page, 'ההזזה בוטלה')).toBeVisible();
+  await expect(lecture('12:00–14:00', 'רביעי')).toHaveAccessibleName(/הוזז/);
+
+  // Dragged back to its own hours, it is a meeting like the others again.
+  await drag(page, lecture('12:00–14:00', 'רביעי'), { day: tue, dy: -2 * HOUR });
+  await expect(toastOf(page, 'הועבר ליום שלישי 10:00')).toBeVisible();
+  await expect(lecture('10:00–12:00', 'שלישי')).not.toHaveAccessibleName(/הוזז/);
+
+  // A moved meeting is removed as the meeting it is in the Yedion, and "החזר" brings it back there.
+  await drag(page, lecture('10:00–12:00', 'שלישי'), { day: seed.days[3] });
+  await expect(lecture('10:00–12:00', 'רביעי')).toHaveAccessibleName(/הוזז/);
+  await lecture('10:00–12:00', 'רביעי').click();
+  const dialog = page.getByRole('dialog', { name: seed.courseName });
+  await expect(dialog).toContainText(`יום רביעי ${shortDate(seed.days[3])}`);
+  await dialog.getByRole('button', { name: 'הסר את המפגש הזה' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(grid(page).getByRole('button', { name: /ידיעון/ })).toHaveCount(0);
+  await page.getByText(/^הוסרו מהיומן/).click();
+  const removed = page.getByRole('list', { name: 'שיעורים שהוסרו מהיומן' });
+  await expect(removed).toContainText(`המפגש של ${shortDate(tue)}`);
+  await removed.getByRole('button', { name: /^החזר/ }).click();
+  await expect(lecture('10:00–12:00', 'שלישי')).not.toHaveAccessibleName(/הוזז/);
 });
 
 for (const width of [1280, 375]) {

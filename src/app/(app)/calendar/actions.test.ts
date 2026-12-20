@@ -358,11 +358,18 @@ describe('hideSession', () => {
   const rule = { course_id: COURSE, session_type: 'lecture', weekday: 4, start_time: '10:30' };
 
   it('removes one meeting and hands back the rule’s id for "בטל"', async () => {
-    db.answer({ data: { id: OTHER }, error: null });
+    db.answer({ error: null }, { data: { id: OTHER }, error: null });
     expect(await actions.hideSession(meeting)).toEqual({ ok: true, id: OTHER });
     expect(db.args('insert')).toEqual([[{ ...rule, on_date: DAY }]]);
-    expect(db.args('delete')).toEqual([]);
     expect(revalidatePath.mock.calls).toEqual(REFRESHED);
+  });
+
+  it('a meeting that was moved is removed: its move goes first, and only its move', async () => {
+    db.answer({ error: null }, { data: { id: OTHER }, error: null });
+    await actions.hideSession(meeting);
+    expect(db.args('delete')).toHaveLength(1);
+    expect(db.args('eq')).toContainEqual(['on_date', DAY]);
+    expect(db.args('not')).toEqual([['new_date', 'is', null]]);
   });
 
   it('removes the whole series, and its single removals with it', async () => {
@@ -374,7 +381,7 @@ describe('hideSession', () => {
   });
 
   it('hands back the rule that is there on a double click', async () => {
-    db.answer({ data: null, error: { code: '23505' } }, { data: { id: ALLOC }, error: null });
+    db.answer({ error: null }, { data: null, error: { code: '23505' } }, { data: { id: ALLOC }, error: null });
     expect(await actions.hideSession(meeting)).toEqual({ ok: true, id: ALLOC });
     expect(logEvent).not.toHaveBeenCalled();
   });
@@ -397,6 +404,60 @@ describe('hideSession', () => {
     expect(await actions.hideSession(meeting)).toEqual(FAILED);
     expect(logEvent.mock.calls).toEqual([logged('session.hide:42501')]);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('moveSession', () => {
+  // The lecture of Thursday 10.12 at 10:30, as the Yedion has it.
+  const meeting = { courseId: COURSE, sessionType: 'lecture', date: DAY, start: '10:30' };
+  const rule = { course_id: COURSE, session_type: 'lecture', weekday: 4, start_time: '10:30' };
+  const to = { date: '2026-12-08', start: '14:00', end: '15:30' };
+
+  it('saves where the meeting is now as a rule of that one meeting, in place of the rule it had', async () => {
+    expect(await actions.moveSession(meeting, to)).toEqual({ ok: true });
+    expect(db.args('from')).toEqual([['session_hides'], ['session_hides']]);
+    expect(db.args('delete')).toHaveLength(1);
+    expect(db.args('eq')).toEqual([['course_id', COURSE], ['session_type', 'lecture'], ['weekday', 4], ['start_time', '10:30'], ['on_date', DAY]]);
+    expect(db.args('insert')).toEqual([[{ ...rule, on_date: DAY, new_date: '2026-12-08', new_start_time: '14:00', new_end_time: '15:30' }]]);
+    expect(revalidatePath.mock.calls).toEqual(REFRESHED);
+  });
+
+  it('back in its own place, the rule only goes', async () => {
+    expect(await actions.moveSession(meeting, { date: DAY, start: '10:30', end: '12:00' })).toEqual({ ok: true });
+    expect(db.args('delete')).toHaveLength(1);
+    expect(db.args('insert')).toEqual([]);
+  });
+
+  it.each([
+    [{ ...meeting, courseId: 'nope' }, to],
+    [{ ...meeting, sessionType: 'party' }, to],
+    [{ ...meeting, date: 'מחר' }, to],
+    [{ ...meeting, start: '25:00' }, to],
+    [meeting, { ...to, date: 'מחר' }],
+    [meeting, { ...to, end: '14:00' }],
+    [meeting, { ...to, end: '24:00' }],
+    // Another week: the Sunday after, and the Saturday before.
+    [meeting, { ...to, date: '2026-12-13' }],
+    [meeting, { ...to, date: '2026-12-05' }],
+    [null, to],
+    [meeting, null],
+  ])('refuses and logs the input %o to %o', async (which, where) => {
+    expect(await actions.moveSession(which as never, where as never)).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('session.move:input')]);
+    expect(db.touched()).toBe(false);
+  });
+
+  it('reports a database error, and the page is read again: the rule it had may be gone', async () => {
+    db.answer({ error: null }, { error: { code: '23514' } });
+    expect(await actions.moveSession(meeting, to)).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('session.move:23514')]);
+    expect(revalidatePath.mock.calls).toEqual(REFRESHED);
+  });
+
+  it('saves nothing when the rule it had could not be taken away', async () => {
+    db.answer({ error: { code: '42501' } });
+    expect(await actions.moveSession(meeting, to)).toEqual(FAILED);
+    expect(db.args('insert')).toEqual([]);
   });
 });
 

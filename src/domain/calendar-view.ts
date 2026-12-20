@@ -25,8 +25,11 @@ export type CalendarEvent = LocalSlot & {
   done?: boolean;
   /** Due markers: the item is due on the day, with no hour (start and end are then "00:00"). */
   allDay?: boolean;
-  /** Class sessions: what "הסר מהיומן" needs to name this meeting and its weekly series. */
-  session?: { courseId: string; sessionType: string };
+  /**
+   * Class sessions: the meeting as the Yedion has it (its day and start), which is how a removal
+   * or a move names it and its weekly series. A meeting the student moved is `moved`.
+   */
+  session?: { courseId: string; sessionType: string; date: string; start: string };
 };
 
 export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null; course: string | null; task: string; note: string | null };
@@ -58,8 +61,19 @@ export type CalendarInput = {
 /**
  * A removal of Yedion class sessions: the meetings of a course and type that start at this
  * Jerusalem weekday (0 = Sunday) and time; all of them, or only the one on `on_date`.
+ * With a new place (`new_*`, one meeting only) the rule moves that meeting instead of removing it.
  */
-export type SessionHide = { id: string; course_id: string; session_type: string; weekday: number; start_time: string; on_date: string | null };
+export type SessionHide = {
+  id: string;
+  course_id: string;
+  session_type: string;
+  weekday: number;
+  start_time: string;
+  on_date: string | null;
+  new_date?: string | null;
+  new_start_time?: string | null;
+  new_end_time?: string | null;
+};
 
 /** A removed session (or series) as the "הוסרו מהיומן" list shows it. */
 export type HiddenSession = { id: string; label: string; color: string | null };
@@ -80,12 +94,12 @@ const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 const dayMonth = (day: string) => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}`;
 
-/** Whether the student removed this session: its own meeting, or its whole weekly series. */
-export function isSessionHidden(session: { course_id: string; session_type: string; starts_at: string }, hides: SessionHide[]): boolean {
-  if (hides.length === 0) return false;
+/** The student's rules that name this session: its own meeting, or its whole weekly series. */
+function sessionRules(session: { course_id: string; session_type: string; starts_at: string }, hides: SessionHide[]): SessionHide[] {
+  if (hides.length === 0) return [];
   const at = local(session.starts_at);
   const weekday = weekdayOf(at.date);
-  return hides.some(
+  return hides.filter(
     (h) =>
       h.course_id === session.course_id &&
       h.session_type === session.session_type &&
@@ -95,9 +109,15 @@ export function isSessionHidden(session: { course_id: string; session_type: stri
   );
 }
 
+/** Whether the student removed this session: its own meeting, or its whole weekly series. */
+export function isSessionHidden(session: { course_id: string; session_type: string; starts_at: string }, hides: SessionHide[]): boolean {
+  return sessionRules(session, hides).some((h) => !h.new_date);
+}
+
 /** The removals in words ("תרגול · אלגברה · יום ג׳ 10:30 · כל המפגשים"), whole series first. */
 export function hiddenSessions(input: Pick<CalendarInput, 'courses' | 'sessionHides'>): HiddenSession[] {
-  return [...(input.sessionHides ?? [])]
+  return (input.sessionHides ?? [])
+    .filter((h) => !h.new_date)
     .sort(
       (a, b) =>
         Number(a.on_date !== null) - Number(b.on_date !== null) ||
@@ -147,21 +167,28 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
 
   const hides = input.sessionHides ?? [];
   for (const s of input.sessions) {
-    if (s.cancelled || isSessionHidden(s, hides)) continue;
+    if (s.cancelled) continue;
+    const rules = sessionRules(s, hides);
+    if (rules.some((h) => !h.new_date)) continue;
     const a = local(s.starts_at);
     const b = local(s.ends_at);
-    if (!inRange(a.date)) continue;
+    // A meeting the student moved shows where they put it.
+    const to = rules[0];
+    const slot =
+      to?.new_date && to.new_start_time && to.new_end_time
+        ? { date: to.new_date, start: hhmm(to.new_start_time), end: hhmm(to.new_end_time) }
+        : { date: a.date, start: a.time, end: b.date === a.date ? b.time : '24:00' };
+    if (!inRange(slot.date)) continue;
     const c = courseOf(s.course_id);
     events.push({
       id: `s:${s.id}`,
       kind: 'session',
-      date: a.date,
-      start: a.time,
-      end: b.date === a.date ? b.time : '24:00',
+      ...slot,
       title: c?.name ?? 'שיעור',
-      meta: [SESSION_TYPE[s.session_type] ?? 'שיעור', s.room, 'ידיעון'].filter(Boolean).join(' · '),
+      meta: [SESSION_TYPE[s.session_type] ?? 'שיעור', s.room, 'ידיעון', to ? 'הוזז' : null].filter(Boolean).join(' · '),
       color: c?.color ?? null,
-      session: { courseId: s.course_id, sessionType: s.session_type },
+      session: { courseId: s.course_id, sessionType: s.session_type, date: a.date, start: a.time },
+      ...(to ? { moved: true } : {}),
     });
   }
 

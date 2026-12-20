@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { startTransition, useOptimistic, useState } from 'react';
-import { moveOccurrence, updateAllocation } from '@/app/(app)/calendar/actions';
+import { moveOccurrence, moveSession, updateAllocation } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/Toaster';
 import { addDays, findOverlaps, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
@@ -29,19 +29,21 @@ const Range = ({ from, to }: { from: string; to: string }) => (
 );
 
 /**
- * The same study time or busy block, before and after it moves. A one-time block is known by its
- * block alone: its id follows the day it is on.
- */
-/**
  * A one-time block's id follows its day, so a save that lands would redraw its button under a new key, and a
  * pointer that already holds the button would lose it. Its place in the list is by the block alone.
  */
 const slotKey = (e: CalendarEvent) => (e.blockId !== undefined && !e.repeats ? `b:${e.blockId}` : e.id);
 
+/**
+ * The same study time, busy block or class meeting, before and after it moves. A one-time block is
+ * known by its block alone: its id follows the day it is on.
+ */
 const sameEvent = (a: CalendarEvent, b: CalendarEvent) =>
   a.allocationId !== undefined
     ? a.allocationId === b.allocationId
-    : a.blockId !== undefined && a.blockId === b.blockId && (!a.repeats || a.originalDate === b.originalDate);
+    : a.blockId !== undefined
+      ? a.blockId === b.blockId && (!a.repeats || a.originalDate === b.originalDate)
+      : a.id === b.id;
 
 /** Side-by-side lanes for overlapping timed events of one day. */
 function lanes(events: CalendarEvent[]): Map<string, { lane: number; of: number }> {
@@ -119,7 +121,7 @@ export function CalendarView({
     } else if (e.kind === 'block' && e.blockId && e.originalDate) {
       setOccurrence({ blockId: e.blockId, originalDate: e.originalDate, title: e.title, date: e.date, start: e.start, end: e.end, repeats: Boolean(e.repeats) });
     } else if (e.kind === 'session' && e.session) {
-      setSession({ ...e.session, title: e.title, meta: e.meta, date: e.date, start: e.start, end: e.end });
+      setSession({ session: e.session, title: e.title, meta: e.meta, date: e.date, start: e.start, end: e.end });
     }
   };
   const openUntimed = (u: UntimedStudy) => {
@@ -131,8 +133,12 @@ export function CalendarView({
   /** What a screen reader hears after the visible title and hours. */
   const eventRest = (e: CalendarEvent) => `, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
   const interactive = (e: CalendarEvent) => e.kind === 'study' || e.kind === 'block' || (e.kind === 'session' && Boolean(e.session));
-  /** Study time and busy blocks are the student's own to move; classes, exams and due dates are not. */
-  const draggable = (e: CalendarEvent) => (e.kind === 'study' && Boolean(e.allocationId)) || (e.kind === 'block' && Boolean(e.blockId && e.originalDate));
+  /**
+   * What takes hours of the student's week moves: study time, busy blocks, and a class meeting (in
+   * their calendar only, the Yedion keeps its own). An exam and a due date are set by others, and stay.
+   */
+  const draggable = (e: CalendarEvent) =>
+    (e.kind === 'study' && Boolean(e.allocationId)) || (e.kind === 'block' && Boolean(e.blockId && e.originalDate)) || (e.kind === 'session' && Boolean(e.session));
 
   /**
    * Saves a dragged event in its new place at once, also over something else (the student saw it
@@ -146,7 +152,9 @@ export function CalendarView({
       moveOptimistic({ ...e, ...slot });
       const saving = e.allocationId
         ? updateAllocation(e.allocationId, { day: slot.date, hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60), start: slot.start }, true)
-        : moveOccurrence(e.blockId ?? '', e.originalDate ?? '', slot, true);
+        : e.session
+          ? moveSession(e.session, slot)
+          : moveOccurrence(e.blockId ?? '', e.originalDate ?? '', slot, true);
       // A save that throws (no network) is a failed save, not a broken page.
       const r = await saving.catch(() => ({ ok: false as const }));
       // Toasts of their own, not the move's: sonner closes a toast whose "בטל" was pressed, and one updated by id keeps its old button.
@@ -156,15 +164,15 @@ export function CalendarView({
         const over = overlaps.length > 0 ? ` · חופף ל: ${overlaps[0].title}${overlaps.length > 1 ? ` ועוד ${overlaps.length - 1}` : ''}` : '';
         toast(`הועבר ליום ${dayName(slot.date)} ${slot.start}${over}`, {
           // A second move of the same event replaces the first one's toast, and its "בטל".
-          id: `drag-${e.allocationId ?? e.blockId}`,
+          id: `drag-${slotKey(e)}`,
           action: { label: 'בטל', onClick: () => move({ ...e, ...slot }, { day: e.date, start: toMinutes(e.start) }, true) },
         });
       }
     });
   };
   const { drag, bind, wasDrag } = useSlotDrag(
-    // A busy block cannot end at 24:00 (moving it accepts hours up to 23:59), so its last quarter hour is 23:45.
-    { hourPx: HOUR_PX, first: FIRST_HOUR * 60, last: (e) => LAST_HOUR * 60 - (e.kind === 'block' ? 15 : 0) },
+    // A busy block or a class cannot end at 24:00 (moving it accepts hours up to 23:59), so its last quarter hour is 23:45.
+    { hourPx: HOUR_PX, first: FIRST_HOUR * 60, last: (e) => LAST_HOUR * 60 - (e.kind === 'study' ? 0 : 15) },
     move,
   );
   const ghost = drag?.e;
