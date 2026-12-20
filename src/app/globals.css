@@ -461,6 +461,103 @@ body {
 }
 
 /*
+ * A list to choose from (ui/Select): the browser's own <select>, with the look of the other
+ * fields and one arrow at its inline end. Where the browser can style the open list too
+ * (appearance: base-select), it is a popover like ours; elsewhere it stays the system's list,
+ * which on a phone is the picker people know.
+ */
+.ui-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5e66' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: right 0.75rem center;
+}
+
+.ui-select:dir(rtl) {
+  background-position: left 0.75rem center;
+}
+
+.ui-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@supports (appearance: base-select) {
+  .ui-select,
+  .ui-select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* One line, like the system's list: a long choice is cut at the field's edge, never wrapped. */
+  .ui-select {
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* The arrow is the background above, the same one as in every other browser. */
+  .ui-select::picker-icon {
+    display: none;
+  }
+
+  .ui-select::picker(select) {
+    /* Under the field, and above it only when there is no room below. */
+    position-try-order: normal;
+    margin-block: 6px;
+    max-block-size: min(22rem, calc(100dvh - 1rem));
+    overflow: auto;
+    border: 1px solid var(--color-separator);
+    border-radius: 12px;
+    background: #fff;
+    padding: 0.5rem;
+    color: var(--foreground);
+    box-shadow:
+      0 2px 6px rgba(16, 40, 48, 0.08),
+      0 12px 32px rgba(16, 40, 48, 0.14);
+  }
+
+  .ui-select option {
+    min-block-size: 2.75rem;
+    align-items: center;
+    border-radius: 8px;
+    padding-inline: 0.75rem;
+    font-weight: 400;
+  }
+
+  .ui-select option::checkmark {
+    display: none;
+  }
+
+  .ui-select option:checked {
+    background: var(--color-accent-bg);
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .ui-select option:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .ui-select optgroup {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  .ui-select optgroup option {
+    font-size: 1rem;
+    color: var(--foreground);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ui-select option:not(:checked):hover {
+      background: var(--color-fill);
+    }
+  }
+}
+
+/*
  * Dialog (<dialog> + showModal): centered, scale 0.96 + opacity in 200ms; below 768px a bottom
  * sheet that slides up in --dur-sheet on --ease-drawer. The ::backdrop is the scrim.
  */

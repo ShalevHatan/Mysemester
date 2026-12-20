@@ -4,7 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import { setAssignmentStatus } from '@/app/(app)/actions';
 import { setCourseMoodleUrl } from '@/app/(app)/courses/actions';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { DateField } from '@/components/ui/DateField';
+import { FIELD } from '@/components/ui/field';
+import { Icon } from '@/components/ui/Icon';
 import { toast } from '@/components/ui/Toaster';
 import { markDoneWithUndo } from './mark-next-done';
 
@@ -23,7 +26,7 @@ export function MarkNextDone({ item }: { item: { id: string; title: string; stat
       }),
     );
   return (
-    <Button variant="secondary" onClick={run} disabled={pending} className="px-4">
+    <Button variant="secondary" onClick={run} disabled={pending}>
       סמן את הבאה כהושלמה
     </Button>
   );
@@ -58,11 +61,9 @@ export function CourseLink({ courseId, url }: { courseId: string; url: string | 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {url ? (
           <>
-            <a href={url} target="_blank" rel="noopener noreferrer" className={`${'pressable inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-accent px-4 font-medium text-on-accent hover:bg-accent-strong'}`}>
+            <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClasses('primary')}>
               פתח את הקורס ב־Moodle
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5" fill="none">
-                <path d="M6 3H3.5A.5.5 0 003 3.5v9a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V10M9 3h4v4M13 3L7.5 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Icon name="external" />
               <span className="sr-only">(בחלון חדש)</span>
             </a>
             <span className="text-sm text-text-muted">ייתכן שתתבקש להתחבר למודל</span>
@@ -91,7 +92,7 @@ export function CourseLink({ courseId, url }: { courseId: string; url: string | 
           placeholder="https://moodle27.braude.ac.il/course/view.php?id=…"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal"
+          className={FIELD}
         />
         {error ? (
           <span id={`${id}-error`} className="font-medium text-danger">
@@ -135,14 +136,7 @@ export function TargetField({ label, value, onSave }: { label: string; value: st
       <label htmlFor={id} className="text-text-muted">
         יעד אישי<span className="sr-only"> ל{label}</span>
       </label>
-      <input
-        id={id}
-        type="date"
-        value={day}
-        onChange={(e) => save(e.target.value)}
-        aria-busy={pending}
-        className="min-h-11 rounded-md border border-checkbox-border bg-white px-2 tabular-nums"
-      />
+      <DateField id={id} value={day} onChange={save} clearable aria-busy={pending} className="min-w-40" />
     </span>
   );
 }

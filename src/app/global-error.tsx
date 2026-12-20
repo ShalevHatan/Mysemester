@@ -1,5 +1,6 @@
 'use client';
 
+import { buttonClasses } from '@/components/ui/Button';
 import './globals.css';
 
 /**
@@ -18,7 +19,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           <button
             type="button"
             onClick={() => retry()}
-            className="pressable min-h-11 self-start rounded-md border border-neutral-900 px-4 font-medium"
+            className={buttonClasses('secondary', 'self-start')}
           >
             נסה שוב
           </button>

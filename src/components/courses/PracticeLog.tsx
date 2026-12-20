@@ -6,10 +6,10 @@ import { addSheet, deleteSheet } from '@/app/(app)/practice-actions';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/Toaster';
 import { MAX_TOPIC } from '@/domain/manual-item';
+import { FIELD } from '@/components/ui/field';
 
 export type PracticeEntry = { id: string; label: string; topic: string | null; /** "1.12" */ date: string };
 
-const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
 
 /**
  * "מעקב תרגולים שנעשו": the practice the student has done in this course, newest first, each with its

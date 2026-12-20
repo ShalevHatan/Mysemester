@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { buttonClasses, type ButtonVariant } from './Button';
+import { FIELD } from './field';
 
 const GAP = 6;
 const EDGE = 8;
@@ -10,8 +11,11 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
 export type PopoverProps = {
   /** The trigger's content (its accessible name). */
   trigger: ReactNode;
-  triggerVariant?: ButtonVariant;
+  /** A button, or `field`: the look of a form field, for a trigger that shows a value (DateField). */
+  triggerVariant?: ButtonVariant | 'field';
   triggerClassName?: string;
+  /** More attributes for the trigger: an id for its <label>, a role, aria-invalid, aria-describedby. */
+  triggerProps?: Pick<ComponentProps<'button'>, 'id' | 'role' | 'aria-invalid' | 'aria-describedby' | 'aria-busy'>;
   /** The trigger's accessible name when its content is not enough; it must start with the visible text. */
   triggerLabel?: string;
   /** The popover's accessible name. */
@@ -31,6 +35,7 @@ export function Popover({
   triggerVariant = 'secondary',
   triggerClassName = '',
   triggerLabel,
+  triggerProps,
   label,
   children,
   className = '',
@@ -56,7 +61,8 @@ export function Popover({
     let left = rtl ? t.right - p.width : t.left;
     left = Math.min(Math.max(left, EDGE), window.innerWidth - p.width - EDGE);
     const below = t.bottom + GAP + p.height <= window.innerHeight - EDGE || t.top - GAP - p.height < EDGE;
-    const top = below ? t.bottom + GAP : t.top - GAP - p.height;
+    // A panel taller than the room on either side stays whole on screen, over its trigger if it must.
+    const top = Math.max(Math.min(below ? t.bottom + GAP : t.top - GAP - p.height, window.innerHeight - p.height - EDGE), EDGE);
     panel.style.left = `${left}px`;
     panel.style.top = `${top}px`;
     if (origin) {
@@ -84,7 +90,8 @@ export function Popover({
     panel.toggleAttribute('data-instant', viaKeyboard);
     panel.showPopover();
     place(origin);
-    panel.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    // The panel may name where to start (the chosen day of a calendar); otherwise its first control.
+    (panel.querySelector<HTMLElement>('[data-autofocus]') ?? panel.querySelector<HTMLElement>(FOCUSABLE))?.focus();
   };
 
   useEffect(() => {
@@ -123,7 +130,12 @@ export function Popover({
         aria-controls={id}
         onPointerDown={onPointerDown}
         onClick={onClick}
-        className={buttonClasses(triggerVariant, triggerClassName)}
+        className={
+          triggerVariant === 'field'
+            ? `${FIELD} inline-flex items-center gap-2 text-start disabled:cursor-not-allowed disabled:opacity-60 ${triggerClassName}`.trim()
+            : buttonClasses(triggerVariant, triggerClassName)
+        }
+        {...triggerProps}
       >
         {trigger}
       </button>

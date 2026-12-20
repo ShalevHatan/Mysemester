@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { AllocationDialog, type AllocationEdit } from '@/components/calendar/CalendarDialogs';
 import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
+import { TimeRange } from '@/components/ui/TimeRange';
 import { formatHours } from '@/domain/calendar';
 import { weekPlan, type CalendarWeek, type PlanDay, type PlanRow } from '@/domain/calendar-view';
 
@@ -53,9 +55,7 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
             </span>
             <span className="flex items-center gap-1.5 tabular-nums text-text-muted">
               סה״כ {formatHours(d.minutes)}
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 transition-transform duration-200 group-open:rotate-180">
-                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Icon name="chevronDown" className="size-4 transition-transform duration-200 group-open:rotate-180" />
             </span>
           </h3>
           <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-text-muted group-open:hidden">
@@ -84,7 +84,7 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
                       className="pressable -mx-2 grid min-h-8 w-[calc(100%+1rem)] grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 rounded-lg px-2 py-0.5 text-start text-sm hover:bg-fill"
                     >
                       <span className="tabular-nums text-text-muted">
-                        {r.start && r.end ? <span dir="ltr">{r.start}–{r.end}</span> : `ללא שעה · ${formatHours(r.minutes)}`}
+                        {r.start && r.end ? <TimeRange start={r.start} end={r.end} /> : `ללא שעה · ${formatHours(r.minutes)}`}
                       </span>
                       {r.continued ? <span className="text-text-muted">המשך</span> : <bdi className="min-w-0 break-words">{r.task}</bdi>}
                       <span className="sr-only">

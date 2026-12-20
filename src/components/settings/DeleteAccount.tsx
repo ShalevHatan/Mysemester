@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from 'react';
 import { deleteAccount, type DeleteState } from '@/app/(app)/settings/account/actions';
 import { unsubscribeThisDevice } from '@/components/settings/PushControls';
 import { Button } from '@/components/ui/Button';
+import { FIELD } from '@/components/ui/field';
 
 /** Account deletion: what goes, an explicit "מחק" to confirm, then everything is removed. */
 export function DeleteAccount() {
@@ -18,7 +19,7 @@ export function DeleteAccount() {
 
   if (!open) {
     return (
-      <Button variant="secondary" className="self-start px-5 text-danger" onClick={() => setOpen(true)}>
+      <Button variant="dangerGhost" className="self-start" onClick={() => setOpen(true)}>
         מחיקת החשבון
       </Button>
     );
@@ -37,7 +38,7 @@ export function DeleteAccount() {
           autoComplete="off"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? `${id}-error` : undefined}
-          className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal"
+          className={FIELD}
         />
       </label>
       {state.error ? (
@@ -46,13 +47,9 @@ export function DeleteAccount() {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="pressable inline-flex min-h-11 items-center rounded-[10px] bg-danger px-5 font-medium text-on-accent disabled:opacity-60"
-        >
+        <Button type="submit" variant="danger" disabled={pending}>
           מחק את החשבון לצמיתות
-        </button>
+        </Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           ביטול
         </Button>

@@ -16,12 +16,15 @@ import {
   type SessionMeeting,
 } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/Button';
+import { DateField } from '@/components/ui/DateField';
 import { Dialog } from '@/components/ui/Dialog';
+import { FIELD } from '@/components/ui/field';
+import { Select, TimeSelect } from '@/components/ui/Select';
+import { TimeRange } from '@/components/ui/TimeRange';
 import { toast } from '@/components/ui/Toaster';
 import { MAX_NOTE } from '@/domain/calendar-input';
 import type { StudyTarget } from '@/domain/calendar-view';
 
-const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
 
 const shortDate = (day: string) => {
@@ -29,7 +32,7 @@ const shortDate = (day: string) => {
   return `${d}.${m}`;
 };
 
-/** A labelled field with its error underneath, tied by aria-describedby. */
+/** A labelled field with its error underneath, tied by aria-describedby. The label stands beside its control, not around it: a date field opens a panel there. */
 function Field({
   label,
   error,
@@ -43,15 +46,15 @@ function Field({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
-      {label}
+    <div className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
+      <label htmlFor={id}>{label}</label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined })}
       {error ? (
         <span id={`${id}-error`} className="text-sm font-medium text-danger">
           {error}
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }
 
@@ -68,9 +71,7 @@ function Conflicts({ conflicts, onForce, onEdit, pending }: { conflicts: Conflic
             <span className="tabular-nums text-text-muted">
               {' '}
               · {shortDate(c.date)}{' '}
-              <span dir="ltr">
-                {c.start}–{c.end}
-              </span>
+              <TimeRange start={c.start} end={c.end} />
             </span>
             <span className="text-text-muted"> · {c.meta}</span>
           </li>
@@ -168,7 +169,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
               ).map(([value, label]) => (
                 <label
                   key={value}
-                  className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent"
+                  className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent"
                 >
                   <input type="radio" name="allocation-kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
                   {label}
@@ -180,7 +181,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
         {!isEdit ? (
           <Field label={kind === 'lecture' ? 'של איזה קורס' : 'על מה לעבוד'} error={s.errors.target}>
             {(p) => (
-              <select {...p} value={target} onChange={(e) => setTarget(e.target.value)} className={FIELD}>
+              <Select {...p} value={target} onChange={(e) => setTarget(e.target.value)}>
                 <option value="">בחר מטלה או קורס</option>
                 {groups.map((g) => {
                   const items = targets.filter((t) => t.kind === g.kind);
@@ -194,7 +195,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
                     </optgroup>
                   ) : null;
                 })}
-              </select>
+              </Select>
             )}
           </Field>
         ) : null}
@@ -204,7 +205,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
           )}
         </Field>
         <Field label="יום" error={s.errors.day}>
-          {(p) => <input {...p} type="date" value={day} onChange={(e) => setDay(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          {(p) => <DateField {...p} value={day} onChange={setDay} />}
         </Field>
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-sm font-medium">משך</legend>
@@ -216,21 +217,21 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
             </Field>
             <Field label="דקות" className="flex-1">
               {(p) => (
-                <select {...p} value={minutes} onChange={(e) => setMinutes(e.target.value)} className={`${FIELD} tabular-nums`}>
+                <Select {...p} value={minutes} onChange={(e) => setMinutes(e.target.value)} className="tabular-nums">
                   {['0', '15', '30', '45'].map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
                   ))}
                   {!['0', '15', '30', '45'].includes(minutes) ? <option value={minutes}>{minutes}</option> : null}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
           {s.errors.duration ? <span className="text-sm font-medium text-danger">{s.errors.duration}</span> : null}
         </fieldset>
         <Field label="שעת התחלה (לא חובה)" error={s.errors.start}>
-          {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} w-40 tabular-nums`} />}
+          {(p) => <TimeSelect {...p} value={start} onChange={(e) => setStart(e.target.value)} emptyLabel="ללא שעה" className="w-40" />}
         </Field>
         <p className="-mt-2 text-sm text-text-muted">בלי שעה, הזמן נשמר תחת ״טרם נקבעה שעה״ ונספר בסיכום היומי.</p>
 
@@ -242,14 +243,14 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" disabled={s.pending} className="px-6">
+          <Button type="submit" variant="primary" disabled={s.pending}>
             שמור
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>
             ביטול
           </Button>
           {edit?.mode === 'edit' ? (
-            <Button type="button" variant="ghost" className="ms-auto text-danger" disabled={s.pending} onClick={() => s.run(() => deleteAllocation(edit.id), 'זמן הלמידה הוסר')}>
+            <Button type="button" variant="dangerGhost" className="ms-auto" disabled={s.pending} onClick={() => s.run(() => deleteAllocation(edit.id), 'זמן הלמידה הוסר')}>
               הסר
             </Button>
           ) : null}
@@ -289,14 +290,14 @@ export function BlockDialog({ open, day, onClose }: { open: boolean; day: string
           {(p) => <input {...p} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="תפוס" maxLength={80} autoComplete="off" className={FIELD} />}
         </Field>
         <Field label="יום" error={s.errors.date}>
-          {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
+          {(p) => <DateField {...p} value={date} onChange={setDate} />}
         </Field>
         <div className="flex gap-3">
           <Field label="משעה" error={s.errors.start} className="flex-1">
-            {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} tabular-nums`} />}
+            {(p) => <TimeSelect {...p} value={start} onChange={(e) => setStart(e.target.value)} />}
           </Field>
           <Field label="עד שעה" error={s.errors.end} className="flex-1">
-            {(p) => <input {...p} type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${FIELD} tabular-nums`} />}
+            {(p) => <TimeSelect {...p} value={end} onChange={(e) => setEnd(e.target.value)} />}
           </Field>
         </div>
         <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
@@ -305,7 +306,7 @@ export function BlockDialog({ open, day, onClose }: { open: boolean; day: string
         </label>
         {weekly ? (
           <Field label="עד תאריך" error={s.errors.repeatUntil}>
-            {(p) => <input {...p} type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${FIELD} tabular-nums`} />}
+            {(p) => <DateField {...p} value={until} onChange={setUntil} />}
           </Field>
         ) : null}
 
@@ -317,7 +318,7 @@ export function BlockDialog({ open, day, onClose }: { open: boolean; day: string
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="primary" disabled={s.pending} className="px-6">
+          <Button type="submit" variant="primary" disabled={s.pending}>
             שמור
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>
@@ -366,14 +367,14 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
         <div className={`flex flex-col gap-4 ${edit?.repeats ? BY_DRAG : ''}`}>
           <p className="text-sm text-text-muted">{edit?.repeats ? 'שינוי כאן חל על המופע הזה בלבד. שאר הסדרה נשארת בשעות שלה.' : 'הזז את הזמן התפוס ליום או לשעות אחרים.'}</p>
           <Field label="יום" error={s.errors.date}>
-            {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
+            {(p) => <DateField {...p} value={date} onChange={setDate} />}
           </Field>
           <div className="flex gap-3">
             <Field label="משעה" error={s.errors.start} className="flex-1">
-              {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} tabular-nums`} />}
+              {(p) => <TimeSelect {...p} value={start} onChange={(e) => setStart(e.target.value)} />}
             </Field>
             <Field label="עד שעה" error={s.errors.end} className="flex-1">
-              {(p) => <input {...p} type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${FIELD} tabular-nums`} />}
+              {(p) => <TimeSelect {...p} value={end} onChange={(e) => setEnd(e.target.value)} />}
             </Field>
           </div>
 
@@ -386,7 +387,7 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" disabled={s.pending} className={`px-6 ${edit?.repeats ? BY_DRAG : ''}`}>
+          <Button type="submit" variant="primary" disabled={s.pending} className={edit?.repeats ? BY_DRAG : undefined}>
             {edit?.repeats ? 'הזז את המופע' : 'שמור'}
           </Button>
           {edit?.repeats ? (
@@ -395,11 +396,11 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
             </Button>
           ) : null}
           {confirmDelete ? (
-            <Button type="button" variant="ghost" className="ms-auto text-danger" disabled={s.pending} onClick={() => edit && s.run(() => deleteBlock(edit.blockId), 'הזמן התפוס נמחק')}>
+            <Button type="button" variant="danger" className="ms-auto" disabled={s.pending} onClick={() => edit && s.run(() => deleteBlock(edit.blockId), 'הזמן התפוס נמחק')}>
               {edit?.repeats ? 'כן, מחק את כל הסדרה' : 'כן, מחק'}
             </Button>
           ) : (
-            <Button type="button" variant="ghost" className="ms-auto text-danger" onClick={() => setConfirmDelete(true)}>
+            <Button type="button" variant="dangerGhost" className="ms-auto" onClick={() => setConfirmDelete(true)}>
               {edit?.repeats ? 'מחק את הסדרה' : 'מחק'}
             </Button>
           )}
@@ -454,9 +455,7 @@ export function SessionDialog({ edit, onClose }: { edit: SessionEdit | null; onC
         {edit ? (
           <p className="tabular-nums">
             יום {dayName(edit.date)} {shortDate(edit.date)},{' '}
-            <span dir="ltr">
-              {edit.start}–{edit.end}
-            </span>
+            <TimeRange start={edit.start} end={edit.end} />
           </p>
         ) : null}
         <p className="text-sm text-text-muted">
@@ -475,7 +474,7 @@ export function SessionDialog({ edit, onClose }: { edit: SessionEdit | null; onC
         <div className="flex flex-wrap items-center gap-2">
           {confirmSeries ? (
             <>
-              <Button type="button" variant="primary" disabled={pending} className="px-4" onClick={() => remove('series')}>
+              <Button type="button" variant="primary" disabled={pending} onClick={() => remove('series')}>
                 כן, הסר את כולם
               </Button>
               <Button type="button" variant="ghost" disabled={pending} onClick={() => setConfirmSeries(false)}>
@@ -484,10 +483,10 @@ export function SessionDialog({ edit, onClose }: { edit: SessionEdit | null; onC
             </>
           ) : (
             <>
-              <Button type="button" variant="primary" disabled={pending} className="px-4" onClick={() => remove('one')}>
+              <Button type="button" variant="primary" disabled={pending} onClick={() => remove('one')}>
                 הסר את המפגש הזה
               </Button>
-              <Button type="button" variant="secondary" disabled={pending} className="px-4" onClick={() => setConfirmSeries(true)}>
+              <Button type="button" variant="secondary" disabled={pending} onClick={() => setConfirmSeries(true)}>
                 הסר את כל המפגשים
               </Button>
               <Button type="button" variant="ghost" onClick={onClose}>

@@ -25,7 +25,7 @@ export function SignOutForm({ everywhere = false }: { everywhere?: boolean }) {
       }}
     >
       {everywhere ? <input type="hidden" name="scope" value="global" /> : null}
-      <Button type="submit" variant="secondary" className={everywhere ? 'self-start px-5' : undefined}>
+      <Button type="submit" variant="secondary" className={everywhere ? 'self-start' : undefined}>
         {everywhere ? 'יציאה מכל המכשירים' : 'יציאה'}
       </Button>
     </form>

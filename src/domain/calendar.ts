@@ -175,3 +175,39 @@ export function formatHours(minutes: number): string {
   const h = Math.round((minutes / 60) * 10) / 10;
   return `${Number.isInteger(h) ? h : h.toFixed(1)} ש׳`;
 }
+
+/** "2026-12-05" -> "5.12.2026": day, month, year, the way a date is written in Israel. */
+export function formatDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return `${d}.${m}.${y}`;
+}
+
+/** A time range in words, for a screen reader: "מ־09:00 עד 10:30". One time when it has no length. */
+export function spokenRange(start: string, end: string): string {
+  return start === end ? start : `מ־${start} עד ${end}`;
+}
+
+/** The month ("YYYY-MM") `n` months after the month of `month`. */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+
+/** The same day of the month `n` months away; the month's last day when it has no such day (31 January -> 28 February). */
+export function shiftMonth(day: string, n: number): string {
+  const month = addMonths(day.slice(0, 7), n);
+  const last = Number(addDays(`${addMonths(month, 1)}-01`, -1).slice(8));
+  return `${month}-${String(Math.min(Number(day.slice(8)), last)).padStart(2, '0')}`;
+}
+
+export const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+export const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+export const MONTH_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+/** Every quarter of an hour of the day, "00:00".."23:45". */
+export const QUARTER_HOURS: readonly string[] = Array.from({ length: 96 }, (_, i) => fromMinutes(i * 15));
+
+/** The times a time list offers: the quarter hours, `extra` (e.g. "23:59"), and the current value when it is none of them. */
+export function timeOptions(value: string, extra: readonly string[] = []): string[] {
+  return [...new Set([...QUARTER_HOURS, ...extra, ...(value ? [value] : [])])].sort();
+}

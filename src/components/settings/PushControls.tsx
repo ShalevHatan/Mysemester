@@ -102,14 +102,14 @@ export function PushControls({ publicKey }: { publicKey: string | null }) {
       ) : null}
       {state === 'denied' ? <p className="text-text-muted">ההתראות חסומות בהגדרות הדפדפן לאתר הזה. כדי להפעיל, אפשר אותן שם ורענן.</p> : null}
       {state === 'off' ? (
-        <Button variant="primary" className="self-start px-5" onClick={enable} disabled={pending}>
+        <Button variant="primary" className="self-start" onClick={enable} disabled={pending}>
           הפעל התראות במכשיר הזה
         </Button>
       ) : null}
       {state === 'on' ? (
         <>
           <p>ההתראות פעילות במכשיר הזה.</p>
-          <Button variant="secondary" className="self-start px-5" onClick={disable} disabled={pending}>
+          <Button variant="secondary" className="self-start" onClick={disable} disabled={pending}>
             בטל התראות במכשיר הזה
           </Button>
         </>

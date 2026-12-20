@@ -6,7 +6,7 @@ import { CARD_HEADING_ID, PAGE_HEADING_ID, YEDION_HEADING_ID } from './heading-i
 import { useAnnounce } from './SourcesAnnouncer';
 import { buttonClasses } from '@/components/ui/Button';
 
-const button = buttonClasses('secondary', 'px-6');
+const button = buttonClasses('secondary');
 
 const COPY = {
   moodle: {
@@ -67,7 +67,7 @@ export function DisconnectButton({ sourceId, kind = 'moodle' }: { sourceId: stri
     <div role="group" aria-labelledby={questionId} className="flex flex-col gap-2">
       <p id={questionId}>{copy.question}</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onConfirm} disabled={pending} aria-busy={pending} className={button}>
+        <button type="button" onClick={onConfirm} disabled={pending} aria-busy={pending} className={buttonClasses('danger')}>
           נתק
         </button>
         <button

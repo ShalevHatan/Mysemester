@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { startTransition, useOptimistic, useState, useSyncExternalStore } from 'react';
 import { moveOccurrence, moveSession, updateAllocation } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { TimeRange } from '@/components/ui/TimeRange';
 import { toast } from '@/components/ui/Toaster';
 import { addDays, findOverlaps, formatHours, fromMinutes, toMinutes } from '@/domain/calendar';
 import { busyEvents, type CalendarEvent, type CalendarWeek, type HiddenSession, type StudyTarget, type UntimedStudy } from '@/domain/calendar-view';
@@ -30,13 +32,6 @@ const everyHalfMinute = (tick: () => void) => {
 };
 const serverNow = () => null;
 const useNow = () => useSyncExternalStore(everyHalfMinute, () => JERUSALEM_TIME.format(new Date()), serverNow);
-
-/** A time range read left to right ("08:30–10:30"), even inside RTL text. */
-const Range = ({ from, to }: { from: string; to: string }) => (
-  <span dir="ltr" className="tabular-nums">
-    {from}–{to}
-  </span>
-);
 
 /**
  * A one-time block's id follows its day, so a save that lands would redraw its button under a new key, and a
@@ -193,7 +188,7 @@ export function CalendarView({
   const phoneRow = (e: CalendarEvent) => (
     <li key={e.id} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 ${EVENT_TONE[e.kind]}`} style={eventColor(e.color)}>
       <span className="w-24 shrink-0 pt-0.5 text-sm tabular-nums text-text-muted">
-        {e.allDay ? 'כל היום' : e.kind === 'due' || e.start === e.end ? e.start : <Range from={e.start} to={e.end} />}
+        {e.allDay ? 'כל היום' : e.kind === 'due' ? e.start : <TimeRange start={e.start} end={e.end} />}
       </span>
       <div className="flex min-w-0 flex-1 items-start gap-2">
         {e.kind === 'due' ? <FlagIcon className="mt-1 size-4 text-[color:var(--ev)]" /> : null}
@@ -248,7 +243,7 @@ export function CalendarView({
               השבוע הבא
             </Link>
           </nav>
-          <Button variant="primary" className="px-4" onClick={() => openNewAllocation(defaultDay)}>
+          <Button variant="primary" onClick={() => openNewAllocation(defaultDay)}>
             + זמן למידה
           </Button>
           <Button
@@ -342,11 +337,10 @@ export function CalendarView({
                   type="button"
                   onClick={() => openNewAllocation(d)}
                   aria-label={`זמן למידה ביום ${dayName(d)} ${shortDate(d)}`}
+                  title="קבע זמן למידה"
                   className="pressable -my-1 -me-1 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-white hover:bg-white/15"
                 >
-                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
-                    <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                  </svg>
+                  <Icon name="plus" className="size-5" />
                 </button>
               </div>
               <p className="text-xs tabular-nums">למידה: {formatHours(week.totals[d] ?? 0)}</p>
@@ -428,7 +422,7 @@ export function CalendarView({
                               {e.start}
                             </span>
                           ) : (
-                            <Range from={e.start} to={e.end} />
+                            <TimeRange start={e.start} end={e.end} />
                           )}
                         </span>
                         <span className="sr-only">{eventRest(e)}</span>
@@ -484,7 +478,7 @@ export function CalendarView({
                     <span className="block truncate font-medium">
                       <bdi>{ghost.title}</bdi>
                     </span>
-                    <Range from={fromMinutes(drag.start)} to={fromMinutes(drag.start + toMinutes(ghost.end) - toMinutes(ghost.start))} />
+                    <TimeRange start={fromMinutes(drag.start)} end={fromMinutes(drag.start + toMinutes(ghost.end) - toMinutes(ghost.start))} />
                   </div>
                 ) : null}
               </div>

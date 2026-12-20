@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import { buttonClasses } from './Button';
+import { Icon } from './Icon';
 
 /**
  * The main button of a form that leaves the page (sign-in, the demo). While the form is pending
@@ -21,7 +22,7 @@ export function SubmitButton({ children, pendingLabel, className = '' }: { child
     >
       {children}
       <span aria-hidden="true" className="relative inline-flex size-4 items-center justify-center">
-        <span className="ui-arrow nudge">←</span>
+        <Icon name="arrowLeft" className="ui-arrow nudge size-4" />
         <span className="ui-spinner absolute inset-0" />
       </span>
       {pending ? (

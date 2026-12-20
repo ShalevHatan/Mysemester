@@ -9,6 +9,8 @@ import type { CourseState } from '@/domain/course-state';
 import { daysUntilText, searchSummaries, sortSummaries, type CourseSummary, type SortDir, type SortKey } from '@/domain/course-summary';
 import { formatDue } from '@/domain/format-due';
 import { filterCounts, matches, parseFilter, STATE_FILTERS, writeFilter, type CoursesFilter } from '@/components/home/courses-filter';
+import { FIELD } from '@/components/ui/field';
+import { Icon } from '@/components/ui/Icon';
 
 const STATE_TONE: Record<CourseState, TagTone> = { 'דורש תשומת לב': 'danger', בקצב: 'neutral' };
 
@@ -103,7 +105,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="שם או מספר קורס"
             aria-describedby={countId}
-            className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal on-light"
+            className={FIELD}
           />
         </label>
         <p id={countId} role="status" className="pb-3 text-sm text-text-muted">
@@ -172,15 +174,7 @@ export function CoursesIndex({ rows }: { rows: CourseSummary[] }) {
                     >
                       <button type="button" onClick={() => toggleSort(c.key)} className="pressable -mx-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 hover:text-foreground">
                         {c.label}
-                        <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-3.5 ${sort.key === c.key ? 'text-foreground' : 'opacity-40'}`} fill="none">
-                          <path
-                            d={sort.key === c.key && sort.dir === 'descending' ? 'M4 6l4 4 4-4' : 'M4 10l4-4 4 4'}
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
+                        <Icon name={sort.key === c.key && sort.dir === 'descending' ? 'chevronDown' : 'chevronUp'} className={sort.key === c.key ? 'size-4 text-foreground' : 'size-4 opacity-40'} />
                       </button>
                     </th>
                   ))}

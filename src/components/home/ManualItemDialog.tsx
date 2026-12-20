@@ -3,7 +3,10 @@
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import { createManualItem, deleteManualItem, updateManualItem } from '@/app/(app)/manual-actions';
 import { Button } from '@/components/ui/Button';
+import { DateField } from '@/components/ui/DateField';
 import { Dialog } from '@/components/ui/Dialog';
+import { FIELD } from '@/components/ui/field';
+import { Select, TimeSelect } from '@/components/ui/Select';
 import { toast } from '@/components/ui/Toaster';
 import { MAX_TITLE, MAX_TOPIC, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
 
@@ -12,7 +15,7 @@ export type ManualCourse = { id: string; name: string };
 export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string; dueHasTime?: boolean; topic?: string | null };
 
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
-const FIELD = 'min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal';
+const LAST_MINUTE = ['23:59'];
 
 const emptyForm = (courses: ManualCourse[]): ManualItemInput => ({
   // No type until the student picks one: a task or an assignment.
@@ -119,7 +122,7 @@ export function ManualItemDialog({
               // A quiz is a choice only for one that was added by hand before.
               ...(item?.kind === 'quiz_close' ? [['quiz_close', 'בוחן']] : []),
             ].map(([value, label], i) => (
-              <label key={value} className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent">
+              <label key={value} className="pressable flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-checkbox-border px-3 has-checked:border-accent has-checked:bg-accent-bg has-checked:font-semibold has-checked:text-accent">
                 <input id={i === 0 ? ids.kind : undefined} type="radio" name="kind" value={value} checked={form.kind === value} onChange={() => set('kind')(value)} className="sr-only" />
                 {label}
               </label>
@@ -145,13 +148,12 @@ export function ManualItemDialog({
 
         <label className="flex flex-col gap-1 text-sm font-medium">
           קורס
-          <select
+          <Select
             id={ids.course}
             value={form.courseId}
             onChange={(e) => set('courseId')(e.target.value)}
             aria-invalid={errors.courseId ? true : undefined}
             aria-describedby={describedBy('courseId', ids.course)}
-            className={FIELD}
           >
             <option value="">בחר קורס</option>
             {courses.map((c) => (
@@ -159,7 +161,7 @@ export function ManualItemDialog({
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
           {fieldError('courseId', ids.course)}
         </label>
 
@@ -179,29 +181,29 @@ export function ManualItemDialog({
         </label>
 
         <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
-            תאריך
-            <input
+          {/* The label stands beside the date field, not around it: the field opens a panel there. */}
+          <div className="flex flex-1 flex-col gap-1 text-sm font-medium">
+            <label htmlFor={ids.date}>תאריך</label>
+            <DateField
               id={ids.date}
-              type="date"
               value={form.date}
-              onChange={(e) => set('date')(e.target.value)}
+              onChange={set('date')}
               aria-invalid={errors.date ? true : undefined}
               aria-describedby={describedBy('date', ids.date)}
-              className={`${FIELD} tabular-nums`}
             />
             {fieldError('date', ids.date)}
-          </label>
+          </div>
           <label className="flex w-36 flex-col gap-1 text-sm font-medium">
             שעה (לא חובה)
-            <input
+            <TimeSelect
               id={ids.time}
-              type="time"
               value={form.time}
               onChange={(e) => set('time')(e.target.value)}
+              emptyLabel="ללא שעה"
+              // A hand-in often closes a minute before midnight.
+              extra={LAST_MINUTE}
               aria-invalid={errors.time ? true : undefined}
               aria-describedby={errors.time ? `${ids.time}-error` : `${ids.time}-hint`}
-              className={`${FIELD} tabular-nums`}
             />
             {fieldError('time', ids.time)}
           </label>
@@ -217,14 +219,14 @@ export function ManualItemDialog({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" disabled={pending} className="px-6">
+          <Button type="submit" variant="primary" disabled={pending}>
             שמור
           </Button>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             ביטול
           </Button>
           {item ? (
-            <Button type="button" variant="ghost" onClick={remove} disabled={pending} className="ms-auto text-danger">
+            <Button type="button" variant="dangerGhost" onClick={remove} disabled={pending} className="ms-auto">
               מחק
             </Button>
           ) : null}

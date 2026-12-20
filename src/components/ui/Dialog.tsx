@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from './Button';
+import { Icon } from './Icon';
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
@@ -117,8 +118,8 @@ export function Dialog({ open, onOpenChange, title, description, instant = false
               </p>
             ) : null}
           </div>
-          <Button variant="ghost" aria-label="סגירה" className="-me-2 -mt-2 w-11 px-0 text-xl" onClick={() => ref.current?.close()}>
-            <span aria-hidden="true">×</span>
+          <Button variant="ghost" aria-label="סגירה" title="סגירה" className="-me-2 -mt-2 w-11 px-0" onClick={() => ref.current?.close()}>
+            <Icon name="close" className="size-5" />
           </Button>
         </div>
         <div ref={bodyRef} className="flex flex-col gap-4">
