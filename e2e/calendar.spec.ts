@@ -557,7 +557,7 @@ test('a class from the Yedion is dragged: that meeting alone moves and is marked
   await signIn(page, student);
   await openWeek(page);
   const [, , tue] = seed.days;
-  const lecture = (range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.courseName)} ${range} ?, שיעור, ${day}`) });
+  const lecture = (range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^${esc(seed.courseName)} ${spoken(range)} ?, שיעור, ${day}`) });
   const undo = () => page.locator('[data-sonner-toast]').getByRole('button', { name: 'בטל' }).click();
 
   // To Wednesday, two hours later.
