@@ -1,0 +1,47 @@
+<template>
+  <style>
+    @font-face { font-family: "PlexHe"; font-weight: 500; src: url(assets/fonts/plex-he-500.woff2) format("woff2"); }
+    @font-face { font-family: "PlexHe"; font-weight: 600; src: url(assets/fonts/plex-he-600.woff2) format("woff2"); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "PlexHe", "Inter", sans-serif; color: #17313a; direction: rtl; }
+    .ground { position: absolute; inset: 0; background:
+        radial-gradient(832px 672px at 0% 0%, #bfe8da 0%, transparent 72%),
+        radial-gradient(864px 736px at 100% 100%, #cbe1f6 0%, transparent 72%),
+        radial-gradient(672px 608px at 100% 0%, #dedaf9 0%, transparent 68%),
+        linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%); }
+    .frame { position: absolute; left: 320px; top: 70px; width: 1280px; height: 720px; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(23, 49, 58, 0.22); background: #e8f0f6; }
+    .zoom { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+    .zoom video { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; object-fit: cover; }
+    .cap { position: absolute; left: 120px; right: 120px; top: 840px; text-align: center; font-size: 64px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+    .cap b { color: #0f5f63; font-weight: 600; }
+    .step { position: absolute; top: 24px; right: 320px; font-size: 30px; font-weight: 600; color: #0f5f63; }
+    .push { position: absolute; top: 96px; left: 350px; width: 580px; padding: 22px 26px; border-radius: 26px; background: rgba(250, 252, 253, 0.97); box-shadow: 0 24px 60px rgba(23, 49, 58, 0.28); display: flex; gap: 18px; align-items: center; }
+    .push img { width: 72px; height: 72px; border-radius: 16px; }
+    .push .pt { font-size: 28px; font-weight: 600; }
+    .push .pb { font-size: 28px; font-weight: 500; color: #3b5560; margin-top: 4px; }
+    .push .pa { position: absolute; top: 18px; left: 24px; font-size: 28px; color: #6b8088; font-weight: 500; }
+  </style>
+  <div id="root" data-composition-id="notif" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div class="step" id="notif-step">8 · התראות</div>
+    <div class="frame" id="notif-frame">
+      <div class="zoom" id="notif-z">
+          <video class="clip" id="notif-v0" src="assets/clips/push.mp4" data-start="0" data-duration="3.0" data-track-index="1" muted playsinline></video>
+      </div>
+    </div>
+    <div class="cap clip" id="notif-c0" data-start="0" data-duration="3.0" data-track-index="10"><span id="notif-c0-i">מתחילים לפגר? <b>מקבלים התראה</b></span></div>
+    <div class="push clip" id="notif-push" data-start="0.6" data-duration="2.4" data-track-index="20"><img src="assets/icon.png" alt="" /><div><div class="pt">הסמסטר שלי</div><div class="pb">יש פריט לימודים שדורש תשומת לב</div></div><div class="pa">עכשיו</div></div>
+    <audio id="notif-vo" src="assets/voice/v09.wav" data-start="0.4" data-duration="2.12" data-track-index="30" data-volume="1"></audio>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#notif-frame", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 0);
+      tl.fromTo("#notif-step", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.1);
+      tl.set("#notif-z", { scale: 1, x: 0, y: 0 }, 0);
+      tl.to("#notif-z", { scale: 1.5, x: -640.0, y: -360.0, duration: 0.5, ease: "power2.inOut" }, 0.2);
+      tl.fromTo("#notif-c0-i", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.05);
+      tl.fromTo("#notif-push", { y: -160, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.4)" }, 0.6);
+      window.__timelines["notif"] = tl;
+    })();
+  </script>
+</template>

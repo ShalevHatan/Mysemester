@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #d8e8f8; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="28.55" data-width="1920" data-height="1080">
+      <div id="s-intro" class="clip" data-composition-id="intro" data-composition-src="compositions/intro.html" data-start="0" data-duration="4.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-login" class="clip" data-composition-id="login" data-composition-src="compositions/login.html" data-start="4.5" data-duration="1.53" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-connect" class="clip" data-composition-id="connect" data-composition-src="compositions/connect.html" data-start="6.03" data-duration="4.6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-home" class="clip" data-composition-id="home" data-composition-src="compositions/home.html" data-start="10.63" data-duration="2.13" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-study" class="clip" data-composition-id="study" data-composition-src="compositions/study.html" data-start="12.76" data-duration="2.33" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-assignments" class="clip" data-composition-id="assignments" data-composition-src="compositions/assignments.html" data-start="15.09" data-duration="2.43" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-courses" class="clip" data-composition-id="courses" data-composition-src="compositions/courses.html" data-start="17.52" data-duration="3.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-calendar" class="clip" data-composition-id="calendar" data-composition-src="compositions/calendar.html" data-start="21.02" data-duration="2.03" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-notif" class="clip" data-composition-id="notif" data-composition-src="compositions/notif.html" data-start="23.05" data-duration="3.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s-end" class="clip" data-composition-id="end" data-composition-src="compositions/end.html" data-start="26.05" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <audio id="music" src="assets/bgm/track.mp3" data-start="0" data-duration="28.55" data-track-index="2" data-volume="0.12" data-fade-in="0.4" data-fade-out="1.5"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

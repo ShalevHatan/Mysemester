@@ -1,0 +1,42 @@
+<template>
+  <style>
+    @font-face { font-family: "PlexHe"; font-weight: 500; src: url(assets/fonts/plex-he-500.woff2) format("woff2"); }
+    @font-face { font-family: "PlexHe"; font-weight: 600; src: url(assets/fonts/plex-he-600.woff2) format("woff2"); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "PlexHe", "Inter", sans-serif; color: #17313a; direction: rtl; }
+    .ground { position: absolute; inset: 0; background:
+        radial-gradient(832px 672px at 0% 0%, #bfe8da 0%, transparent 72%),
+        radial-gradient(864px 736px at 100% 100%, #cbe1f6 0%, transparent 72%),
+        radial-gradient(672px 608px at 100% 0%, #dedaf9 0%, transparent 68%),
+        linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%); }
+    .frame { position: absolute; left: 320px; top: 70px; width: 1280px; height: 720px; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(23, 49, 58, 0.22); background: #e8f0f6; }
+    .zoom { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+    .zoom video { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; object-fit: cover; }
+    .cap { position: absolute; left: 120px; right: 120px; top: 840px; text-align: center; font-size: 64px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+    .cap b { color: #0f5f63; font-weight: 600; }
+    .step { position: absolute; top: 24px; right: 320px; font-size: 30px; font-weight: 600; color: #0f5f63; }
+    
+  </style>
+  <div id="root" data-composition-id="assignments" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div class="step" id="assignments-step">5 · מטלות</div>
+    <div class="frame" id="assignments-frame">
+      <div class="zoom" id="assignments-z">
+          <video class="clip" id="assignments-v0" src="assets/clips/assignments.mp4" data-start="0" data-duration="4.4" data-track-index="1" muted playsinline></video>
+      </div>
+    </div>
+    <div class="cap clip" id="assignments-c0" data-start="0" data-duration="4.4" data-track-index="10"><span id="assignments-c0-i">כל המטלות במקום אחד, <b>לפי מצב</b></span></div>
+
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#assignments-frame", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 0);
+      tl.fromTo("#assignments-step", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.1);
+      tl.set("#assignments-z", { scale: 1, x: 0, y: 0 }, 0);
+      tl.to("#assignments-z", { scale: 1.15, x: 0.0, y: -8.0, duration: 0.8, ease: "power2.inOut" }, 0.3);
+      tl.fromTo("#assignments-c0-i", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.05);
+
+      window.__timelines["assignments"] = tl;
+    })();
+  </script>
+</template>

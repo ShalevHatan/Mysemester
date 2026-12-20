@@ -1,0 +1,45 @@
+<template>
+  <style>
+    @font-face { font-family: "PlexHe"; font-weight: 500; src: url(assets/fonts/plex-he-500.woff2) format("woff2"); }
+    @font-face { font-family: "PlexHe"; font-weight: 600; src: url(assets/fonts/plex-he-600.woff2) format("woff2"); }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "PlexHe", "Inter", sans-serif; color: #17313a; direction: rtl; }
+    .ground { position: absolute; inset: 0; background:
+        radial-gradient(832px 672px at 0% 0%, #bfe8da 0%, transparent 72%),
+        radial-gradient(864px 736px at 100% 100%, #cbe1f6 0%, transparent 72%),
+        radial-gradient(672px 608px at 100% 0%, #dedaf9 0%, transparent 68%),
+        linear-gradient(135deg, #d3eee4 0%, #d8e8f8 50%, #e4e1fa 100%); }
+    .frame { position: absolute; left: 320px; top: 70px; width: 1280px; height: 720px; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(23, 49, 58, 0.22); background: #e8f0f6; }
+    .zoom { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+    .zoom video { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; object-fit: cover; }
+    .cap { position: absolute; left: 120px; right: 120px; top: 840px; text-align: center; font-size: 64px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+    .cap b { color: #0f5f63; font-weight: 600; }
+    .step { position: absolute; top: 24px; right: 320px; font-size: 30px; font-weight: 600; color: #0f5f63; }
+    .src { position: absolute; top: 400px; width: 600px; height: 250px; border-radius: 36px; background: rgba(255,255,255,0.78); box-shadow: 0 18px 50px rgba(23,49,58,0.13); text-align: center; padding-top: 52px; }
+    .src .n { font-size: 76px; font-weight: 600; color: #17313a; line-height: 1.1; }
+    .src .w { font-size: 42px; font-weight: 500; color: #0f5f63; margin-top: 14px; }
+    #intro-k0 { right: 260px; } #intro-k1 { left: 260px; }
+    #intro-logo { position: absolute; left: 860px; top: 200px; width: 200px; height: 200px; border-radius: 44px; box-shadow: 0 24px 60px rgba(15,95,99,0.3); }
+    #intro-title { position: absolute; left: 0; right: 0; top: 450px; text-align: center; font-size: 120px; font-weight: 600; letter-spacing: -0.02em; }
+    #intro-sub { position: absolute; left: 0; right: 0; top: 620px; text-align: center; font-size: 54px; font-weight: 500; color: #0f5f63; line-height: 1.35; }
+  </style>
+  <div id="root" data-composition-id="intro" data-width="1920" data-height="1080">
+    <div class="ground"></div>
+    <div class="src clip" id="intro-k0" data-start="0" data-duration="1.7" data-track-index="1"><div class="n">המודל</div><div class="w">מטלות ובחנים</div></div>
+    <div class="src clip" id="intro-k1" data-start="0" data-duration="1.7" data-track-index="2"><div class="n">תחנת המידע</div><div class="w">שיעורים ומבחנים</div></div>
+    <img class="clip" id="intro-logo" src="assets/icon.png" alt="" data-start="1.4" data-duration="3.1" data-track-index="3" />
+    <h1 class="clip" id="intro-title" data-start="1.5" data-duration="3.0" data-track-index="4"><span id="intro-title-i">הסמסטר שלי</span></h1>
+    <div class="clip" id="intro-sub" data-start="1.6" data-duration="2.9" data-track-index="5"><span id="intro-sub-i">הכל במקום אחד, <b style="font-weight:600">שמתעדכן לבד</b>.<br />ומקום לעקוב אחרי התרגול שלכם.</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      ["#intro-k0", "#intro-k1"].forEach((k) => tl.fromTo(k, { y: 0 }, { y: -12, duration: 0.7, ease: "sine.inOut" }, 0));
+      tl.to("#intro-k0", { x: -400, scale: 0.4, opacity: 0, duration: 0.45, ease: "power3.in" }, 1.2);
+      tl.to("#intro-k1", { x: 400, scale: 0.4, opacity: 0, duration: 0.45, ease: "power3.in" }, 1.2);
+      tl.fromTo("#intro-logo", { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.6)" }, 1.4);
+      tl.fromTo("#intro-title-i", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.52);
+      tl.fromTo("#intro-sub-i", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.62);
+      window.__timelines["intro"] = tl;
+    })();
+  </script>
+</template>
