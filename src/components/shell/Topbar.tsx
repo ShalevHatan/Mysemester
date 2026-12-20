@@ -28,11 +28,12 @@ async function Today() {
     .limit(1);
   const term = data?.[0]?.label;
   return (
-    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-      <time dateTime={today} className="font-medium">
+    // One line always: the date stays whole, a long semester name is cut with an ellipsis.
+    <p className="flex min-w-0 items-baseline gap-x-2 text-sm">
+      <time dateTime={today} className="shrink-0 font-medium">
         {hebrewDate.format(now)}
       </time>
-      {term ? <bdi className="text-text-muted">{term}</bdi> : null}
+      {term ? <bdi title={term} className="truncate text-text-muted">{term}</bdi> : null}
     </p>
   );
 }
