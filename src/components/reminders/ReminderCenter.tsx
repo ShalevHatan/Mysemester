@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
-import { setReminderType, snoozeReminder } from '@/app/(app)/reminder-actions';
+import { dismissReminder, setReminderType, snoozeReminder } from '@/app/(app)/reminder-actions';
 import { Button } from '@/components/ui/Button';
 import { Popover } from '@/components/ui/Popover';
 import { toast } from '@/components/ui/Toaster';
-import { REMINDER_TYPE_LABEL } from '@/domain/reminders';
 import type { ReminderView } from '@/server/reminders/load';
 
-/** The bell: a live count, and the reminders with why each fired, a link to the item, "דחה למחר" and "כבה סוג". */
+/** The bell: a live count, and the reminders with why each fired, a link to the item, "ראיתי", "דחה למחר" and "השתק תזכורות מסוג זה". */
 export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -66,10 +65,13 @@ export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
                     <bdi>{r.text}</bdi>
                   </Link>
                   <span className="text-sm text-text-muted">
-                    <bdi>{r.courseName}</bdi> · {REMINDER_TYPE_LABEL[r.reason]}
+                    <bdi>{r.courseName}</bdi> · {r.detail}
                     {r.stale ? ' · המידע מהמודל עשוי להיות מיושן' : ''}
                   </span>
                   <div className="flex flex-wrap gap-1">
+                    <Button variant="ghost" className="px-2 text-sm" disabled={pending} onClick={() => run(() => dismissReminder(r.key), 'התזכורת הוסרה')}>
+                      ראיתי
+                    </Button>
                     <Button variant="ghost" className="px-2 text-sm" disabled={pending} onClick={() => run(() => snoozeReminder(r.key), 'נדחה למחר')}>
                       דחה למחר
                     </Button>
@@ -79,7 +81,7 @@ export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
                       disabled={pending}
                       onClick={() => run(() => setReminderType(r.reason, false), 'סוג התזכורת כובה. אפשר להפעיל אותו שוב בהגדרות.')}
                     >
-                      כבה סוג
+                      השתק תזכורות מסוג זה
                     </Button>
                   </div>
                 </li>

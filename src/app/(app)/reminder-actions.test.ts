@@ -11,7 +11,7 @@ vi.mock('@/server/auth/require-user', () => ({ requireUser: vi.fn(async () => ({
 vi.mock('@/server/log', () => ({ logEvent }));
 vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async () => db.client }));
 
-const { snoozeReminder, setReminderType } = await import('./reminder-actions');
+const { snoozeReminder, dismissReminder, setReminderType } = await import('./reminder-actions');
 
 const KEY = 'due_tomorrow:00000000-0000-4000-8000-000000000001:2026-12-07';
 const STATE = '00000000-0000-4000-8000-000000000009';
@@ -59,6 +59,25 @@ describe('snoozeReminder', () => {
       ['reminder.snooze', { userId: USER, status: 'error', code: 'db' }],
     ]);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('dismissReminder ("ראיתי")', () => {
+  it('hides the reminder for good, first time or after a snooze, without counting a new push', async () => {
+    db.answer({ data: null, error: null }, { error: null });
+    expect(await dismissReminder(KEY)).toEqual({ ok: true });
+    expect(db.args('insert')).toEqual([[{ reminder_key: KEY, snoozed_until: '9999-12-31T00:00:00.000Z', snooze_count: 0 }]]);
+    db.reset();
+    db.answer({ data: { id: STATE }, error: null }, { error: null });
+    expect(await dismissReminder(KEY)).toEqual({ ok: true });
+    expect(db.args('update')).toEqual([[{ snoozed_until: '9999-12-31T00:00:00.000Z' }]]);
+  });
+
+  it('refuses a bad key and reports a database error', async () => {
+    expect(await dismissReminder('nope')).toEqual({ ok: false });
+    expect(db.touched()).toBe(false);
+    db.answer({ data: null, error: null }, { error: { code: '42501' } });
+    expect(await dismissReminder(KEY)).toEqual({ ok: false });
   });
 });
 
