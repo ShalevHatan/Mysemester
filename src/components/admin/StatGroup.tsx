@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CountUp } from './CountUp';
-import { Icon, type IconName } from './icons';
+import { Icon, type IconName } from '@/components/ui/Icon';
 
 export type Stat = {
   label: string;

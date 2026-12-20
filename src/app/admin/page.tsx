@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CountUp } from '@/components/admin/CountUp';
-import { Icon, type IconName } from '@/components/admin/icons';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { LiveRefresh } from '@/components/admin/LiveRefresh';
 import { Logo } from '@/components/shell/Logo';
 import { StatGroup } from '@/components/admin/StatGroup';
@@ -107,12 +107,12 @@ export default async function AdminPage() {
                 <h1 className="text-page">נתוני האפליקציה</h1>
                 {problems.length ? (
                   <a href="#health" className="inline-flex w-fit items-center gap-1.5 rounded-full bg-danger-bg px-2.5 py-0.5 text-sm font-medium text-danger underline-offset-4 hover:underline">
-                    <Icon name="alert" className="size-4" />
+                    <Icon name="alert" />
                     {problems.join(' · ')}
                   </a>
                 ) : (
                   <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-bg px-2.5 py-0.5 text-sm font-medium text-accent">
-                    <Icon name="health" className="size-4" />
+                    <Icon name="health" />
                     הכל תקין
                   </p>
                 )}
@@ -206,7 +206,7 @@ export default async function AdminPage() {
                   tone: s.health.errors_24h ? 'bad' : undefined,
                   note: s.health.errors_24h ? (
                     <span className="inline-flex items-center gap-1 text-danger">
-                      <Icon name="alert" className="size-3.5" />
+                      <Icon name="alert" />
                       הכי נפוץ: <span dir="ltr">{s.health.top_error ?? '—'}</span>
                     </span>
                   ) : undefined,

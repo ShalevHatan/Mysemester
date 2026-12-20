@@ -11,6 +11,8 @@ import { requireUser } from '@/server/auth/require-user';
 import { loadReports } from '@/server/reports/load';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { isUuid } from '@/domain/uuid';
+import { buttonClasses } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 
 export const metadata: Metadata = { title: 'דוחות' };
 
@@ -39,16 +41,16 @@ async function Report({ searchParams }: { searchParams: Search }) {
       <form method="get" className="flex flex-wrap items-end gap-3 print:hidden">
         <label className="flex flex-col gap-1 text-sm font-medium">
           סמסטר
-          <select name="term" defaultValue={term} className="min-h-11 rounded-md border border-checkbox-border bg-white px-3 font-normal on-light">
+          <Select name="term" defaultValue={term}>
             {data.terms.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
               </option>
             ))}
             <option value="none">ללא סמסטר</option>
-          </select>
+          </Select>
         </label>
-        <button type="submit" className="pressable min-h-11 rounded-[10px] border border-separator bg-white px-4 font-medium on-light">
+        <button type="submit" className={buttonClasses('secondary')}>
           הצג
         </button>
         <PrintButton />

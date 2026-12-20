@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { TimeRange } from '@/components/ui/TimeRange';
 import { addDays } from '@/domain/calendar';
 import type { CalendarEvent, CalendarWeek, HiddenSession } from '@/domain/calendar-view';
 import {
@@ -150,8 +151,8 @@ export function MonthView({
                   {e.allDay ? (
                     <span className="w-24 shrink-0 pt-0.5 text-sm text-text-muted">כל היום</span>
                   ) : (
-                    <span dir="ltr" className="w-24 shrink-0 pt-0.5 text-end text-sm tabular-nums text-text-muted">
-                      {e.kind === 'due' || e.start === e.end ? e.start : `${e.start}–${e.end}`}
+                    <span className="w-24 shrink-0 pt-0.5 text-sm tabular-nums text-text-muted">
+                      {e.kind === 'due' ? e.start : <TimeRange start={e.start} end={e.end} />}
                     </span>
                   )}
                   <div className="flex min-w-0 flex-1 items-start gap-2">

@@ -74,7 +74,7 @@ export function GuidedStep({ lines, href, openLabel, children }: { lines: readon
         rel="noopener noreferrer"
         data-guide="open"
         onClick={() => setStage((s) => (s < 2 ? 2 : s))}
-        className={buttonClasses('secondary', 'self-start px-5')}
+        className={buttonClasses('secondary', 'self-start')}
       >
         {openLabel}
         <span className="sr-only"> (בחלון חדש)</span>

@@ -182,7 +182,7 @@ test('the owner dashboard is a plain 404 for anyone but the owner', async ({ pag
   await signIn(page);
   const response = await page.goto('/admin');
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole('heading', { name: 'הדף לא נמצא' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'הדף הזה לא נמצא' })).toBeVisible();
   await expect(page.getByText('נכנסו היום')).toHaveCount(0);
 
   // The visit was counted once for today, in a cookie page scripts cannot read.

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Popover } from '@/components/ui/Popover';
 import { toast } from '@/components/ui/Toaster';
 import type { ReminderView } from '@/server/reminders/load';
+import { Icon } from '@/components/ui/Icon';
 
 /** The bell: a live count, and the reminders with why each fired, a link to the item, "ראיתי", "דחה למחר" and "השתק תזכורות מסוג זה". */
 export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
@@ -30,15 +31,7 @@ export function ReminderCenter({ reminders }: { reminders: ReminderView[] }) {
     <Popover
       trigger={
         <>
-          <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5" fill="none">
-            <path
-              d="M10 3a4.5 4.5 0 00-4.5 4.5v2.6L4 13h12l-1.5-2.9V7.5A4.5 4.5 0 0010 3zM8.2 15.5a1.9 1.9 0 003.6 0"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Icon name="bell" className="size-5" />
           {n > 0 ? <span className="min-w-5 rounded-full bg-danger px-1.5 text-xs font-semibold tabular-nums text-on-accent">{n}</span> : null}
         </>
       }
