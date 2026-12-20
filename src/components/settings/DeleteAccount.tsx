@@ -27,7 +27,7 @@ export function DeleteAccount() {
     <form action={action} className="flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger-bg p-4" aria-busy={pending}>
       <p className="font-semibold text-danger">המחיקה סופית ואי אפשר לבטל אותה.</p>
       <p className="text-sm">
-        יימחקו: הקורסים, המטלות והסטטוסים שלך, דפי התרגול, היומן והחסימות, ההערות, ציר הפעילות, התזכורות, המינויים להתראות והקישורים המוצפנים למודל ולידיעון.
+        יימחקו: הקורסים, המטלות והסטטוסים שלך, דפי התרגול, היומן והזמנים התפוסים, ההערות, ציר הפעילות, התזכורות, המינויים להתראות והקישורים המוצפנים למודל ולידיעון.
       </p>
       <label htmlFor={id} className="flex flex-col gap-1 text-sm font-medium">
         כדי לאשר, הקלד ״מחק״
