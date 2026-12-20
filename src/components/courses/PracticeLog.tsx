@@ -95,7 +95,7 @@ export function PracticeLog({ courseId, entries }: { courseId: string; entries: 
                 {e.topic ? <bdi className="text-sm text-text-muted">{e.topic}</bdi> : null}
               </span>
               <span className="text-sm tabular-nums text-text-muted">{e.date}</span>
-              <Button variant="ghost" aria-label={`מחק ${e.label}`} onClick={() => remove(e)}>
+              <Button variant="dangerGhost" aria-label={`מחק ${e.label}`} onClick={() => remove(e)}>
                 מחק
               </Button>
             </li>
