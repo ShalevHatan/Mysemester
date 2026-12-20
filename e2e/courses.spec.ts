@@ -129,6 +129,24 @@ test('the course record: every cube on one screen, the exam cell, Moodle link ed
   await expect(page.getByLabel('הערה חדשה')).toBeFocused();
 });
 
+test('a course that is not there is a real 404, as a page and as a report; a course that is there still opens', async ({ page }) => {
+  await signIn(page);
+  // A well-formed id no course has, and one that is not an id at all.
+  for (const path of ['/courses/3f0c8d2e-1b7a-4c55-9e0f-6a2d4b8c1e90', '/reports/3f0c8d2e-1b7a-4c55-9e0f-6a2d4b8c1e90', '/courses/no-such-course', '/reports/no-such-course']) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await expect(page.getByRole('heading', { name: 'הדף הזה לא נמצא' })).toBeVisible();
+  }
+
+  // Through the courses table, the way a student gets there: the course's page loads, and so does a reload of it.
+  await page.goto('/courses');
+  await page.getByRole('table', { name: 'כל הקורסים' }).getByRole('link', { name: firstCourse }).click();
+  await expect(page.getByRole('heading', { level: 1, name: firstCourse })).toBeVisible();
+  const reloaded = await page.reload();
+  expect(reloaded?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: firstCourse })).toBeVisible();
+});
+
 test('the exams page lists upcoming exams with days until each, from the Yedion', async ({ page }) => {
   await signIn(page);
   await page.goto('/exams');
