@@ -4,7 +4,9 @@ name: CI
 # - A pull request runs everything. It tests the merge with main, so it is the run that counts.
 # - A push to main (the merge) runs only the quick checks; the long job already ran on the PR.
 # - A push to any other branch runs nothing until it has a pull request.
-# - A change that touches only docs, Markdown or the promo video runs nothing.
+# - A change that touches only docs, Markdown or the promo video runs no tests. On a pull request the
+#   short `changes` job still runs and the two test jobs are skipped: main requires both by name, a
+#   skipped job counts as passed, and a job that never started would block the merge for good.
 # To run everything by hand: Actions → CI → Run workflow.
 on:
   push:
@@ -14,10 +16,6 @@ on:
       - '**/*.md'
       - 'promo/**'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'promo/**'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +26,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Is there anything to test? Only a pull request is asked: a push to main is filtered above, and
+  # a run by hand tests everything.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      # The pull request's merge commit and its two parents: the first parent is main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # On its own line: if git fails, the step fails, and no test is skipped by mistake.
+            files=$(git diff --name-only HEAD^1 HEAD)
+            # The same paths the push to main ignores above.
+            grep -qvE '^(docs|promo)/|\.md$' <<< "$files" || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,6 +71,7 @@ jobs:
       - run: npm test
 
   database-and-e2e:
+    # Skipped with `checks` when there is nothing to test.
     needs: checks
     # About 8 of the run's 9 minutes. Skipped on the push that merges a PR (see the note at the top).
     if: github.event_name != 'push'
