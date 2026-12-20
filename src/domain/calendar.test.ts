@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allocationSlot,
   dailyPlannedLoad,
+  draggedStart,
   expandBlocks,
   findOverlaps,
   slotInstant,
@@ -152,5 +153,28 @@ describe('monthDays', () => {
 
   it('takes six weeks when it has to', () => {
     expect(monthDays('2026-08')).toHaveLength(42); // starts on Saturday, 31 days
+  });
+});
+
+describe('draggedStart', () => {
+  const FIRST = 6 * 60;
+  const LAST = 24 * 60;
+
+  it('lands on quarter hours', () => {
+    expect(draggedStart(600, 60, 50, FIRST, LAST)).toBe(645); // 10:00 -> 10:45
+    expect(draggedStart(490, 60, 20, FIRST, LAST)).toBe(510); // 08:10 -> 08:30
+    expect(draggedStart(600, 60, -120, FIRST, LAST)).toBe(480);
+  });
+
+  it('keeps the start as it is for a sideways drag, even off the quarter hour or before the grid', () => {
+    expect(draggedStart(490, 60, 0, FIRST, LAST)).toBe(490);
+    expect(draggedStart(490, 60, 7, FIRST, LAST)).toBe(490);
+    expect(draggedStart(300, 60, -7, FIRST, LAST)).toBe(300);
+  });
+
+  it('stays inside the grid: not before its first hour, and ending by its last', () => {
+    expect(draggedStart(420, 60, -200, FIRST, LAST)).toBe(360);
+    expect(draggedStart(1320, 90, 300, FIRST, LAST)).toBe(1350);
+    expect(draggedStart(1320, 50, 300, FIRST, LAST)).toBe(1390); // ends at 24:00
   });
 });

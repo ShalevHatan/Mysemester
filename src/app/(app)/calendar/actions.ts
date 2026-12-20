@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { fromMinutes, toMinutes, type LocalSlot } from '@/domain/calendar';
+import { fromMinutes, toMinutes, weekDays, type LocalSlot } from '@/domain/calendar';
 import {
   parseAllocation,
   parseBlock,
@@ -273,7 +273,31 @@ export async function deleteBlock(blockId: string): Promise<CalendarResult> {
 const SESSION_TYPES = ['lecture', 'tutorial', 'unknown'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export type HideSessionInput = { courseId: string; sessionType: string; date: string; start: string; scope: 'one' | 'series' };
+/** One meeting of a class as the Yedion has it: its course and type, its day and its start. */
+export type SessionMeeting = { courseId: string; sessionType: string; date: string; start: string };
+export type HideSessionInput = SessionMeeting & { scope: 'one' | 'series' };
+
+/** How a rule names the meeting: its weekly series (course, type, Jerusalem weekday and start) and its day. Null when it is not a meeting. */
+function meetingRule(input: SessionMeeting) {
+  const day = typeof input?.date === 'string' && DATE.test(input.date) ? Date.parse(`${input.date}T12:00:00Z`) : NaN;
+  if (!isUuid(input?.courseId) || !SESSION_TYPES.includes(input.sessionType) || Number.isNaN(day) || typeof input.start !== 'string' || !TIME.test(input.start)) {
+    return null;
+  }
+  return {
+    rule: { course_id: input.courseId, session_type: input.sessionType, weekday: new Date(day).getUTCDay(), start_time: input.start },
+    date: input.date,
+  };
+}
+
+/** The student's rules of a weekly series, to take away. */
+const rulesOf = (supabase: Client, rule: NonNullable<ReturnType<typeof meetingRule>>['rule']) =>
+  supabase
+    .from('session_hides')
+    .delete()
+    .eq('course_id', rule.course_id)
+    .eq('session_type', rule.session_type)
+    .eq('weekday', rule.weekday)
+    .eq('start_time', rule.start_time);
 
 /**
  * "הסר מהיומן": removes one meeting of a class, or every meeting of its weekly series (the same
@@ -284,21 +308,9 @@ export async function hideSession(input: HideSessionInput): Promise<CalendarResu
   return studentWrite({
     event: EVENT,
     input: () => {
-      const day = typeof input?.date === 'string' && DATE.test(input.date) ? Date.parse(`${input.date}T12:00:00Z`) : NaN;
-      if (
-        !isUuid(input?.courseId) ||
-        !SESSION_TYPES.includes(input.sessionType) ||
-        Number.isNaN(day) ||
-        typeof input.start !== 'string' ||
-        !TIME.test(input.start) ||
-        (input.scope !== 'one' && input.scope !== 'series')
-      ) {
-        return rejected('session.hide', 'input');
-      }
-      return {
-        rule: { course_id: input.courseId, session_type: input.sessionType, weekday: new Date(day).getUTCDay(), start_time: input.start },
-        onDate: input.scope === 'one' ? input.date : null,
-      };
+      const which = meetingRule(input);
+      if (!which || (input.scope !== 'one' && input.scope !== 'series')) return rejected('session.hide', 'input');
+      return { rule: which.rule, onDate: input.scope === 'one' ? which.date : null };
     },
     write: async ({ supabase }, { rule, onDate }) => {
       const same = () =>
@@ -310,19 +322,11 @@ export async function hideSession(input: HideSessionInput): Promise<CalendarResu
           .eq('weekday', rule.weekday)
           .eq('start_time', rule.start_time);
 
-      if (onDate === null) {
-        // The series covers its single meetings: one line in "הוסרו מהיומן", not many.
-        const cleared = await supabase
-          .from('session_hides')
-          .delete()
-          .eq('course_id', rule.course_id)
-          .eq('session_type', rule.session_type)
-          .eq('weekday', rule.weekday)
-          .eq('start_time', rule.start_time)
-          .not('on_date', 'is', null);
-        const code = coded('session.hide', cleared);
-        if (code) return code;
-      }
+      // The series covers its single meetings: one line in "הוסרו מהיומן", not many. One meeting's
+      // removal takes the place of its move (not of its removal: a double click keeps the rule, and its id).
+      const cleared = await (onDate === null ? rulesOf(supabase, rule).not('on_date', 'is', null) : rulesOf(supabase, rule).eq('on_date', onDate).not('new_date', 'is', null));
+      const clearedCode = coded('session.hide', cleared);
+      if (clearedCode) return clearedCode;
 
       const inserted = await supabase.from('session_hides').insert({ ...rule, on_date: onDate }).select('id').maybeSingle();
       const code = coded('session.hide', inserted, { repeatOk: true });
@@ -334,6 +338,38 @@ export async function hideSession(input: HideSessionInput): Promise<CalendarResu
         id = existing.data?.id;
       }
       return saved({ id });
+    },
+    refresh,
+    failed: FAILED,
+  });
+}
+
+/**
+ * A drag in the week grid: one meeting of a class moves in the student's calendar, within its own
+ * week. The Yedion's hours are the sync's, so this too is a rule of the student's own; back in the
+ * meeting's own place, the rule only goes. It saves over whatever is there: the student saw it.
+ */
+export async function moveSession(meeting: SessionMeeting, to: { date: string; start: string; end: string }): Promise<CalendarResult> {
+  return studentWrite({
+    event: EVENT,
+    input: () => {
+      const which = meetingRule(meeting);
+      const slot = parseOccurrenceMove(to ?? ({} as never));
+      if (!which || !slot.ok || weekDays(slot.value.date)[0] !== weekDays(which.date)[0]) return rejected('session.move', 'input');
+      return { ...which, slot: slot.value };
+    },
+    write: async ({ supabase }, { rule, date, slot }) => {
+      // A rule is added or taken back, never edited: the one this meeting had goes first.
+      const cleared = coded('session.move', await rulesOf(supabase, rule).eq('on_date', date));
+      if (cleared) return cleared;
+      if (slot.date === date && slot.start === rule.start_time) return null;
+      const code = coded(
+        'session.move',
+        await supabase.from('session_hides').insert({ ...rule, on_date: date, new_date: slot.date, new_start_time: slot.start, new_end_time: slot.end }),
+      );
+      // The rule it had is gone all the same, so the calendar is read again also when this failed.
+      if (code) refresh();
+      return code;
     },
     refresh,
     failed: FAILED,

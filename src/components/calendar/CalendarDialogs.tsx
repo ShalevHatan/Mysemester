@@ -13,6 +13,7 @@ import {
   updateAllocation,
   type CalendarResult,
   type Conflict,
+  type SessionMeeting,
 } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -330,7 +331,13 @@ export function BlockDialog({ open, day, onClose }: { open: boolean; day: string
 
 export type OccurrenceEdit = { blockId: string; originalDate: string; title: string; date: string; start: string; end: string; repeats: boolean };
 
-/** One busy-block occurrence: move it, cancel it (weekly), or delete the whole block. */
+/** Hidden where a mouse drags in the week grid (CalendarView); shown where nothing is dragged: a phone, a touch screen. */
+const BY_DRAG = 'lg:pointer-fine:hidden';
+
+/**
+ * One busy-block occurrence: move it, cancel it (weekly), or delete the whole block. One meeting of
+ * a weekly block is moved by dragging it, and where that can be done this only says so (BY_DRAG).
+ */
 export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | null; onClose: () => void }) {
   const [date, setDate] = useState(edit?.date ?? '');
   const [start, setStart] = useState(edit?.start ?? '');
@@ -355,20 +362,23 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
         className="flex flex-col gap-4"
         aria-busy={s.pending}
       >
-        <p className="text-sm text-text-muted">{edit?.repeats ? 'שינוי כאן חל על המופע הזה בלבד. שאר הסדרה נשארת בשעות שלה.' : 'הזז את החסימה ליום או לשעות אחרים.'}</p>
-        <Field label="יום" error={s.errors.date}>
-          {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
-        </Field>
-        <div className="flex gap-3">
-          <Field label="משעה" error={s.errors.start} className="flex-1">
-            {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} tabular-nums`} />}
+        {edit?.repeats ? <p className="hidden text-sm text-text-muted lg:pointer-fine:block">כדי להזיז את המופע הזה, גרור אותו בלוח. שאר הסדרה נשארת בשעות שלה.</p> : null}
+        <div className={`flex flex-col gap-4 ${edit?.repeats ? BY_DRAG : ''}`}>
+          <p className="text-sm text-text-muted">{edit?.repeats ? 'שינוי כאן חל על המופע הזה בלבד. שאר הסדרה נשארת בשעות שלה.' : 'הזז את החסימה ליום או לשעות אחרים.'}</p>
+          <Field label="יום" error={s.errors.date}>
+            {(p) => <input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${FIELD} tabular-nums`} />}
           </Field>
-          <Field label="עד שעה" error={s.errors.end} className="flex-1">
-            {(p) => <input {...p} type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${FIELD} tabular-nums`} />}
-          </Field>
-        </div>
+          <div className="flex gap-3">
+            <Field label="משעה" error={s.errors.start} className="flex-1">
+              {(p) => <input {...p} type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} tabular-nums`} />}
+            </Field>
+            <Field label="עד שעה" error={s.errors.end} className="flex-1">
+              {(p) => <input {...p} type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${FIELD} tabular-nums`} />}
+            </Field>
+          </div>
 
-        {s.conflicts ? <Conflicts conflicts={s.conflicts} pending={s.pending} onForce={() => save(true)} onEdit={s.clearConflicts} /> : null}
+          {s.conflicts ? <Conflicts conflicts={s.conflicts} pending={s.pending} onForce={() => save(true)} onEdit={s.clearConflicts} /> : null}
+        </div>
         {s.failed ? (
           <p role="alert" className="text-sm font-medium text-danger">
             {SAVE_FAILED}
@@ -376,7 +386,7 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" disabled={s.pending} className="px-6">
+          <Button type="submit" variant="primary" disabled={s.pending} className={`px-6 ${edit?.repeats ? BY_DRAG : ''}`}>
             {edit?.repeats ? 'הזז את המופע' : 'שמור'}
           </Button>
           {edit?.repeats ? (
@@ -399,7 +409,8 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
   );
 }
 
-export type SessionEdit = { courseId: string; sessionType: string; title: string; meta: string; date: string; start: string; end: string };
+/** A class meeting where it shows now (`date`, `start`, `end`), and as the Yedion has it (`session`), which is how it is removed. */
+export type SessionEdit = { session: SessionMeeting; title: string; meta: string; date: string; start: string; end: string };
 
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dayName = (day: string) => DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
@@ -416,7 +427,7 @@ export function SessionDialog({ edit, onClose }: { edit: SessionEdit | null; onC
   const remove = (scope: 'one' | 'series') => {
     if (!edit || pending) return;
     startTransition(async () => {
-      const r = await hideSession({ courseId: edit.courseId, sessionType: edit.sessionType, date: edit.date, start: edit.start, scope });
+      const r = await hideSession({ ...edit.session, scope });
       if (!r.ok) {
         setFailed(true);
         return;
@@ -453,7 +464,7 @@ export function SessionDialog({ edit, onClose }: { edit: SessionEdit | null; onC
         </p>
         {confirmSeries && edit ? (
           <p role="alert" className="text-sm font-medium">
-            להסיר את כל המפגשים של יום {dayName(edit.date)} ב־<span dir="ltr">{edit.start}</span>, גם בשבועות הבאים?
+            להסיר את כל המפגשים של יום {dayName(edit.session.date)} ב־<span dir="ltr">{edit.session.start}</span>, גם בשבועות הבאים?
           </p>
         ) : null}
         {failed ? (

@@ -439,14 +439,14 @@ isOneToOne: false
                   ]
                 },"session_hides": {
                   Row: {
-                    "course_id": string,"created_at": string,"id": string,"on_date": string | null,"session_type": string,"start_time": string,"user_id": string,"weekday": number
+                    "course_id": string,"created_at": string,"id": string,"new_date": string | null,"new_end_time": string | null,"new_start_time": string | null,"on_date": string | null,"session_type": string,"start_time": string,"user_id": string,"weekday": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "course_id": string,"created_at"?: string,"id"?: string,"on_date"?: string | null,"session_type": string,"start_time": string,"user_id"?: string,"weekday": number
+                    "course_id": string,"created_at"?: string,"id"?: string,"new_date"?: string | null,"new_end_time"?: string | null,"new_start_time"?: string | null,"on_date"?: string | null,"session_type": string,"start_time": string,"user_id"?: string,"weekday": number
                   }
                   Update: {
-                    "course_id"?: string,"created_at"?: string,"id"?: string,"on_date"?: string | null,"session_type"?: string,"start_time"?: string,"user_id"?: string,"weekday"?: number
+                    "course_id"?: string,"created_at"?: string,"id"?: string,"new_date"?: string | null,"new_end_time"?: string | null,"new_start_time"?: string | null,"on_date"?: string | null,"session_type"?: string,"start_time"?: string,"user_id"?: string,"weekday"?: number
                   }
                   Relationships: [
                     {

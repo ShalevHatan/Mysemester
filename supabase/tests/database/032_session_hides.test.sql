@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
@@ -22,6 +22,8 @@ select column_privs_are('public', 'session_hides', 'course_id', 'authenticated',
   'a removal is added, never edited');
 select column_privs_are('public', 'session_hides', 'user_id', 'authenticated', array['SELECT'],
   'user_id is never written by the student');
+select column_privs_are('public', 'session_hides', 'new_date', 'authenticated', array['INSERT', 'SELECT'],
+  'where a moved meeting is now is added with its rule, never edited');
 
 -- constraints (superuser) ------------------------------------------------------------
 select throws_ok(
@@ -36,6 +38,28 @@ select throws_ok(
   $$insert into public.session_hides (user_id, course_id, session_type, weekday, start_time)
     values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000b', 'lecture', 2, '10:00')$$,
   '23503', null, 'composite FK refuses another user''s course');
+
+-- A moved meeting (20261228000000): one meeting, a whole new place, in its own week.
+select throws_ok(
+  $$insert into public.session_hides (user_id, course_id, session_type, weekday, start_time, on_date, new_date)
+    values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'lecture', 2, '10:00', '2026-12-08', '2026-12-10')$$,
+  '23514', null, 'a new place is whole: a day and both hours');
+select throws_ok(
+  $$insert into public.session_hides (user_id, course_id, session_type, weekday, start_time, new_date, new_start_time, new_end_time)
+    values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'lecture', 2, '10:00', '2026-12-10', '14:00', '16:00')$$,
+  '23514', null, 'a series never moves, only one meeting');
+select throws_ok(
+  $$insert into public.session_hides (user_id, course_id, session_type, weekday, start_time, on_date, new_date, new_start_time, new_end_time)
+    values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'lecture', 2, '10:00', '2026-12-08', '2026-12-13', '14:00', '16:00')$$,
+  '23514', null, 'a meeting stays in its week: not the Sunday after');
+select throws_ok(
+  $$insert into public.session_hides (user_id, course_id, session_type, weekday, start_time, on_date, new_date, new_start_time, new_end_time)
+    values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'lecture', 2, '10:00', '2026-12-08', '2026-12-05', '14:00', '16:00')$$,
+  '23514', null, 'nor the Saturday before');
+select throws_ok(
+  $$insert into public.session_hides (user_id, course_id, session_type, weekday, start_time, on_date, new_date, new_start_time, new_end_time)
+    values ('00000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', 'lecture', 2, '10:00', '2026-12-08', '2026-12-10', '16:00', '14:00')$$,
+  '23514', null, 'a new place ends after it starts');
 
 -- Impersonate A ------------------------------------------------------------------------
 set local role authenticated;
@@ -57,6 +81,16 @@ select is((select count(*)::int from public.session_hides), 2, 'A sees only own 
 select throws_ok(
   $$update public.session_hides set weekday = 3 where course_id = 'c0000000-0000-0000-0000-00000000000a'$$,
   '42501', null, 'a removal cannot be edited');
+
+-- A move is a rule like a removal: added by the student, replaced and never edited.
+select lives_ok(
+  $$insert into public.session_hides (course_id, session_type, weekday, start_time, on_date, new_date, new_start_time, new_end_time)
+    values ('c0000000-0000-0000-0000-0000000000a3', 'lecture', 2, '10:00', '2026-12-08', '2026-12-12', '14:00', '16:00')$$,
+  'A moves one meeting to the Saturday of its week');
+select throws_ok(
+  $$update public.session_hides set new_date = '2026-12-09' where course_id = 'c0000000-0000-0000-0000-0000000000a3'$$,
+  '42501', null, 'a move cannot be edited');
+delete from public.session_hides where course_id = 'c0000000-0000-0000-0000-0000000000a3';
 
 -- A cannot touch B's row.
 delete from public.session_hides where id = 'd1000000-0000-0000-0000-00000000000b';
