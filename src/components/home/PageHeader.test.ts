@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Onboarding } from './Onboarding';
 import { PreConnectionBanner } from './PreConnectionBanner';
-import { PageHeader, currentTermLabel } from './PageHeader';
+import { PageHeader } from './PageHeader';
 
 describe('PageHeader', () => {
   it('titles the page "השבוע שלי", with no logo and no semester: the top bar names the semester', () => {
@@ -23,21 +23,6 @@ describe('PageHeader', () => {
     const html = renderToStaticMarkup(createElement(PageHeader, {}));
     expect(html).toMatch(/<a href="\/calendar"[^>]*>לתכנון השבוע<\/a>/);
     expect(html).not.toContain('בקרוב');
-  });
-});
-
-describe('currentTermLabel', () => {
-  const terms = [
-    { label: 'סמסטר א׳', starts_on: '2026-10-18', ends_on: '2027-01-29' },
-    { label: 'סמסטר ב׳', starts_on: '2027-03-07', ends_on: '2027-06-25' },
-  ];
-  it('is the term that contains today in Jerusalem', () => {
-    expect(currentTermLabel(terms, Date.parse('2026-12-01T12:00:00Z'))).toBe('סמסטר א׳');
-    // 23:30 UTC on 6.3 is already 7.3 in Jerusalem.
-    expect(currentTermLabel(terms, Date.parse('2027-03-06T23:30:00Z'))).toBe('סמסטר ב׳');
-  });
-  it('is null between terms', () => {
-    expect(currentTermLabel(terms, Date.parse('2027-02-15T12:00:00Z'))).toBeNull();
   });
 });
 

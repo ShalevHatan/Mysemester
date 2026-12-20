@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 
-export { currentTermLabel, type TermLike } from '@/domain/term';
-
 /** The tasks card on the home page (page.tsx); its groups are `#tasks-<group>`. */
 export const TASKS_ANCHOR = 'tasks';
 
