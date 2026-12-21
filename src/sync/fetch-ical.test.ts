@@ -5,6 +5,7 @@ const url = new URL(
   "https://moodle27.braude.ac.il/calendar/export_execute.php?userid=1&authtoken=abc&preset_what=all&preset_time=custom",
 );
 
+/** A Response, in short. */
 const res = (body: BodyInit | null, init: ResponseInit) => new Response(body, init);
 const cal = { "content-type": "text/calendar; charset=utf-8" };
 

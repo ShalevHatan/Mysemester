@@ -25,6 +25,7 @@ test.afterAll(async () => {
   await Promise.all([student, other].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: TestUser) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
@@ -33,10 +34,13 @@ async function signIn(page: Page, user: TestUser) {
   await expect(page).toHaveURL('/');
 }
 
+/** Text made safe to put inside a RegExp. */
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The option that plans study for the course itself (not one of its assignments). */
 const courseTarget = () => new RegExp(`^${esc(seed.courseName)}$`);
+/** The week grid. */
 const grid = (page: Page) => page.getByRole('region', { name: 'היומן השבועי' });
+/** "2026-12-01" -> "1.12". */
 const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);
   return `${d}.${m}`;
@@ -44,11 +48,13 @@ const shortDate = (day: string) => {
 /** The header cell of a day in the week grid ("למידה: N ש׳"). */
 const dayTotal = (page: Page, day: string) => grid(page).locator(`[data-day="${day}"]`).getByText(/^למידה: /);
 
+/** Opens the seeded week. */
 async function openWeek(page: Page) {
   await page.goto(`/calendar?week=${seed.days[0]}`);
   await expect(page.getByRole('heading', { level: 1, name: 'יומן' })).toBeVisible();
 }
 
+/** Fills the study-time form; `target` picks what to work on by its option's text. */
 async function fill(dialog: Locator, values: { target?: RegExp; day: string; hours: string; minutes?: string; start?: string }) {
   if (values.target) {
     const select = dialog.getByLabel('על מה לעבוד');
@@ -61,6 +67,7 @@ async function fill(dialog: Locator, values: { target?: RegExp; day: string; hou
   if (values.start !== undefined) await dialog.getByLabel('שעת התחלה (לא חובה)').selectOption(values.start);
 }
 
+/** "+ זמן למידה", filled and saved. Returns the dialog. */
 async function planStudy(page: Page, values: Parameters<typeof fill>[1]) {
   await page.getByRole('button', { name: '+ זמן למידה' }).click();
   const dialog = page.getByRole('dialog', { name: 'קבע זמן למידה' });
@@ -182,7 +189,9 @@ test('scenario 8: 90 minutes at a set time stay 90 after a private block; anothe
 const HOUR = 44;
 /** A range the way a screen reader hears it: "13:00–14:00" is "מ־13:00 עד 14:00". */
 const spoken = (range: string) => range.replace(/^(.+)–(.+)$/, 'מ־$1 עד $2');
+/** The seeded busy block ("רופא") at a given range and day, by its spoken name. */
 const doctor = (page: Page, range: string, day: string) => grid(page).getByRole('button', { name: new RegExp(`^רופא ${spoken(range)} ?, זמן תפוס, ${day}`) });
+/** The toast that shows `text`. */
 const toastOf = (page: Page, text: string | RegExp) => page.locator('[data-sonner-toast]').filter({ hasText: text });
 
 /** Presses the middle of `from`, moves `dy` pixels (into `day`'s column when given), and releases unless told not to. */

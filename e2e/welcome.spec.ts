@@ -24,12 +24,14 @@ test.afterAll(async () => {
   for (const u of [newcomer, halfway, skipper, connected]) if (u) await deleteTestUser(u.id);
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: TestUser) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
   await page.getByLabel('סיסמה').fill(user.password);
   await page.getByRole('button', { name: 'כניסה', exact: true }).click();
 }
+/** The guide's current step. */
 const guide = (page: Page) => page.getByRole('region', { name: /^צעד \d מתוך 2/ });
 
 test('a first sign-in lands on the guide: step 1 links to the Moodle export page and takes the link', async ({ page }) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveCallback } from './callback';
 
+/** A query string as URLSearchParams. */
 const params = (qs: string) => new URLSearchParams(qs);
 
 describe('resolveCallback', () => {

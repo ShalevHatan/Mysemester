@@ -31,6 +31,7 @@ test.afterAll(async () => {
   if (student) await deleteTestUser(student.id);
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(student.email);

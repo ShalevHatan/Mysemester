@@ -5,6 +5,7 @@ import { readUsers, type Credentials } from './credentials';
 
 const { a: userA, b: userB } = readUsers();
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: Credentials) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);

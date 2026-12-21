@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CourseState } from '@/domain/course-state';
 import { filterCounts, isFiltered, matches, NO_FILTER, parseFilter, writeFilter } from './courses-filter';
 
+/** A row with only what the filter reads. */
 const row = (state: CourseState, examThisMonth = false) => ({ state, examThisMonth });
 const ROWS = [
   row('דורש תשומת לב', true),
@@ -9,6 +10,7 @@ const ROWS = [
   row('בקצב', true),
   row('בקצב'),
 ];
+/** A query string as URLSearchParams. */
 const params = (q: string) => new URLSearchParams(q);
 
 describe('parseFilter', () => {

@@ -27,6 +27,7 @@ test.afterAll(async () => {
   if (userC) await deleteTestUser(userC.id);
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: Credentials) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
@@ -35,6 +36,7 @@ async function signIn(page: Page, user: Credentials) {
   await expect(page).toHaveURL('/');
 }
 
+/** The Yedion's section of the sources page. */
 const yedionSection = (page: Page) => page.getByRole('region', { name: 'ידיעון (תחנת המידע)' });
 
 test('an http Yedion link shows the Yedion message and saves nothing', async ({ page }) => {

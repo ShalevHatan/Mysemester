@@ -13,6 +13,7 @@ test.beforeAll(async () => {
   await seedMoodleSource(userA.id);
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: Credentials) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);

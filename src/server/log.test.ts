@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { logEvent } from "./log";
 
+/** What `fn` wrote to stdout. */
 function capture(fn: () => void): string {
   const spy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   try {

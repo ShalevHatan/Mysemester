@@ -12,6 +12,7 @@ let courseId: string;
 let itemId: string;
 const NOW = Date.now();
 
+/** A stand-in for the push sender: records what it was asked to send and answers `result`. */
 function recorder(result: 'ok' | 'gone' | 'failed' = 'ok') {
   const sent: { sub: PushSubscriptionRow; payload: PushPayload }[] = [];
   const send: SendPush = async (sub, payload) => {
@@ -20,6 +21,7 @@ function recorder(result: 'ok' | 'gone' | 'failed' = 'ok') {
   };
   return { sent, send };
 }
+/** Only the pushes to this test's user. */
 const mine = <T extends { sub: PushSubscriptionRow }>(sent: T[]) => sent.filter((s) => s.sub.user_id === user.id);
 
 beforeAll(async () => {

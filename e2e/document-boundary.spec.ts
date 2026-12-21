@@ -24,6 +24,7 @@ test.afterAll(async () => {
   await Promise.all([userA, userB].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: TestUser) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
@@ -44,6 +45,7 @@ async function markDocument(page: Page) {
     (window as Marked).__sameDocument = true;
   });
 }
+/** Whether the page is still the document that was marked: no full load has happened since. */
 const sameDocument = (page: Page) => page.evaluate(() => (window as Marked).__sameDocument === true);
 
 /** The marked document has been replaced by a new one. */
@@ -73,8 +75,10 @@ async function moveInside(page: Page, path: string) {
   await expect(page).toHaveURL(path);
 }
 
+/** A task of the first student, as the page shows it. */
 const firstStudentsTask = (page: Page) => page.getByRole('main').getByText(itemsA.overdue, { exact: true }).first();
 
+/** Neither the first student's email nor their task is anywhere on the page. */
 async function expectNothingOfTheFirstStudent(page: Page) {
   await expect(page.getByText(userA.email)).toHaveCount(0);
   await expect(page.getByText(itemsA.overdue)).toHaveCount(0);

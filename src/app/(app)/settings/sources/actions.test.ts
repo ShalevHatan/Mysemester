@@ -57,6 +57,7 @@ const YEDION =
 const A = '00000000-0000-4000-8000-000000000001';
 const B = '00000000-0000-4000-8000-000000000002';
 
+/** The connect form with a link in it. */
 const form = (url: string) => {
   const f = new FormData();
   f.set('url', url);

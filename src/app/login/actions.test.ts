@@ -11,6 +11,7 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
 const { signInWithPassword } = await import('./actions');
 
+/** The sign-in form, filled. */
 function form(email: string, password: string): FormData {
   const data = new FormData();
   data.set('email', email);

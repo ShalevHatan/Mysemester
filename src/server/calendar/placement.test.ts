@@ -31,9 +31,11 @@ vi.mock('@/server/calendar/load-week', () => ({ loadCalendarInput }));
 const { blockSlots, findConflicts } = await import('./placement');
 
 const client = {} as never;
+/** Sets what the calendar holds when the code under test reads it. */
 const has = (input: Partial<CalendarInput>) => {
   loaded = { input: { ...empty, ...input }, failed: false };
 };
+/** A slot on the test day, unless another day is given. */
 const slot = (start: string, end: string, date = DAY) => ({ date, start, end });
 
 beforeEach(() => {

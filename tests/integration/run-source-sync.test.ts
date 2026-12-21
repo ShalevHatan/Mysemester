@@ -9,12 +9,15 @@ const FIXTURE = readFileSync('fixtures/moodle/2026-11-29.ics', 'utf8');
 const TOKEN = 'tok3nSECRETdeadbeef';
 const URL_TEXT = `https://moodle27.braude.ac.il/calendar/export_execute.php?userid=9876543210&authtoken=${TOKEN}&preset_what=all&preset_time=recentupcoming`;
 
+/** A calendar reply, as Moodle sends one. */
 const ics = (body: string) =>
   new Response(body, { status: 200, headers: { 'content-type': 'text/calendar; charset=utf-8' } });
+/** A fetch that always answers with the fixture. */
 const okFetch = (async () => ics(FIXTURE)) as unknown as typeof fetch;
 
 const admin = createAdminClient();
 
+/** A Moodle source of the user with a sealed link; `aadOverride` seals it under another aad. */
 async function seedSource(user: TestUser, aadOverride?: string): Promise<string> {
   const { data, error } = await user.client
     .from('calendar_sources')
@@ -35,6 +38,7 @@ async function seedSource(user: TestUser, aadOverride?: string): Promise<string>
   return data.id;
 }
 
+/** The source's sync state, read with the admin client. */
 async function source(id: string) {
   const { data } = await admin
     .from('calendar_sources')
@@ -44,6 +48,7 @@ async function source(id: string) {
   return data!;
 }
 
+/** How many rows the user has in a table. */
 async function count(table: 'assignments' | 'courses', userId: string): Promise<number> {
   const { count: n, error } = await admin
     .from(table)

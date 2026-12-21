@@ -23,6 +23,7 @@ test.afterAll(async () => {
   if (student) await deleteTestUser(student.id);
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(student.email);
@@ -31,6 +32,7 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL('/');
 }
 
+/** Opens the course's record from the courses table. */
 async function openRecord(page: Page) {
   await page.goto('/courses');
   await page.getByRole('table', { name: 'כל הקורסים' }).getByRole('link', { name: courseName }).click();

@@ -10,6 +10,7 @@ vi.mock('@/server/supabase/server', () => ({
 vi.mock('@/lib/env', () => ({ publicEnv: { siteUrl: 'https://app.example' } }));
 
 const { GET } = await import('./route');
+/** Calls the route with a query string. */
 const call = (qs: string) => GET(new NextRequest(`https://app.example/auth/callback?${qs}`));
 
 describe('GET /auth/callback', () => {

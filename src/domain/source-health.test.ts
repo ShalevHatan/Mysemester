@@ -4,6 +4,7 @@ import { isEmptyExport, sourceHealth, SYNC_EVERY_MS, type SourceRow } from './so
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
 
+/** A source row with defaults; each test overrides what it is about. */
 const row = (over: Partial<SourceRow> = {}): SourceRow => ({
   created_at: '2026-11-01T08:00:00Z',
   status: 'active',
@@ -11,6 +12,7 @@ const row = (over: Partial<SourceRow> = {}): SourceRow => ({
   last_error_code: null,
   ...over,
 });
+/** A source whose last success was at `at`, with an error code when one is given. */
 const synced = (at: string | null, code: string | null = null) => row({ last_success_at: at, last_error_code: code });
 
 describe('sourceHealth', () => {

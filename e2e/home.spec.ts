@@ -23,6 +23,7 @@ test.afterAll(async () => {
   await Promise.all([student, newcomer].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: TestUser) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
@@ -31,9 +32,13 @@ async function signIn(page: Page, user: TestUser) {
   await expect(page).toHaveURL('/');
 }
 
+/** The "מה על הפרק" card. */
 const card = (page: Page) => page.getByRole('region', { name: 'מה על הפרק' });
+/** One of its groups, by name. */
 const group = (page: Page, name: string) => card(page).getByRole('region', { name, exact: true });
+/** An item's done box. */
 const box = (page: Page, title: string) => page.getByRole('checkbox', { name: `סימון השלמה: ${title}` });
+/** "הושלמו (N)", which opens the done list. */
 const doneButton = (page: Page) => card(page).getByRole('button', { name: /^הושלמו \(\d+\)$/ });
 
 /** Every CSS transition (entry stagger, popover) has finished, so axe sees settled colors. */
@@ -53,6 +58,7 @@ async function openPreConnection(page: Page) {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** Opens the done list if it is closed. */
 async function expandDone(page: Page) {
   const button = doneButton(page);
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
@@ -214,6 +220,7 @@ test('leaving the page during the fade still saves the check', async ({ page }) 
   await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'true');
 });
 
+/** The courses region, and its "מבחן בחודש הקרוב" chip. */
 const courses = (page: Page) => page.getByRole('region', { name: /^כל הקורסים/ });
 const examChip = (page: Page) => courses(page).getByRole('button', { name: /^מבחן בחודש הקרוב \d+$/ });
 

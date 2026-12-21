@@ -5,6 +5,7 @@ import type { Database } from '@/lib/supabase/database.types';
 
 const NO_SESSION = { persistSession: false, autoRefreshToken: false } as const;
 
+/** The variable, or an error that says how to start the test stack. */
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -19,6 +20,7 @@ function url(): string {
   return requireEnv('NEXT_PUBLIC_SUPABASE_URL');
 }
 
+/** A client with the secret key: it bypasses row security, to seed rows and read them back. */
 function adminClient(): SupabaseClient<Database> {
   return createClient<Database>(url(), requireEnv('SUPABASE_SECRET_KEY'), { auth: NO_SESSION });
 }
@@ -67,6 +69,7 @@ export async function createTestUser(label: string, { welcomed = true }: { welco
   return { id: data.user.id, email, password, client };
 }
 
+/** Deletes a user made by createTestUser. */
 export async function deleteTestUser(id: string): Promise<void> {
   const { error } = await adminClient().auth.admin.deleteUser(id);
   if (error) throw new Error(`deleteTestUser failed: ${error.message}`);

@@ -21,12 +21,14 @@ export const YEDION_SEED_URL = `https://${YEDION_SEED_HOST}/yedion/fireflyweb.as
 const YEDION_FIXTURE_DAY = Date.parse('2026-12-01T00:00:00Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The variable, or an error that says how to start the test stack. */
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing ${name}. Run: npm run db:test:start && npm run db:test:env`);
   return value;
 }
 
+/** Seals a link the way the app does (AES-256-GCM, bound to `aad`), so the sync can open it. */
 function seal(plain: string, aad: string) {
   const key = Buffer.from(requireEnv('ICAL_TOKEN_KEY'), 'base64');
   const iv = randomBytes(12);

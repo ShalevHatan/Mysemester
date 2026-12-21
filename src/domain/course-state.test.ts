@@ -4,6 +4,7 @@ import { courseState, nearestExam, nextDue } from './course-state';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
 let n = 0;
+/** An item with defaults; each test overrides what it is about. */
 function item(over: Partial<HomeItem>): HomeItem {
   n += 1;
   return {

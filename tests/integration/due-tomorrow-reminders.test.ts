@@ -14,6 +14,7 @@ const DUE = '2027-01-14T21:59:00Z'; // Thursday 23:59 in Jerusalem
 const BEFORE = Date.parse('2027-01-13T05:29:00Z'); // Wednesday 07:29
 const AFTER = Date.parse('2027-01-13T05:37:00Z'); // Wednesday 07:37, the first cron run after 07:30
 
+/** A stand-in for the push sender: records what it was asked to send and answers 'ok'. */
 function recorder() {
   const sent: { sub: PushSubscriptionRow; payload: PushPayload }[] = [];
   const send: SendPush = async (sub, payload) => {

@@ -3,6 +3,7 @@ import type { HomeItem } from './assignment-status';
 import { courseSummaries, daysUntilText, examLabel, searchSummaries, sortSummaries, type SummaryInput } from './course-summary';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z'); // Wednesday 12:00 in Jerusalem
+/** An item with defaults; each test overrides what it is about. */
 const item = (over: Partial<HomeItem> & { course_id: string }): HomeItem & { course_id: string } => ({
   id: Math.random().toString(36).slice(2),
   title: 'מטלה',

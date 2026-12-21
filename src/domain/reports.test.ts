@@ -3,6 +3,7 @@ import type { HomeItem } from './assignment-status';
 import { courseReport, examLineText, type ReportInput } from './reports';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z'); // Wednesday 12:00 in Jerusalem
+/** An item with defaults; each test overrides what it is about. */
 const item = (over: Partial<HomeItem>): HomeItem & { course_id: string } => ({
   id: Math.random().toString(36).slice(2),
   course_id: 'c',
@@ -17,7 +18,9 @@ const item = (over: Partial<HomeItem>): HomeItem & { course_id: string } => ({
   removed_at: null,
   ...over,
 });
+/** `done` practice sheets, all of them done. */
 const sheets = (done: number) => Array.from({ length: done }, (_, i) => ({ id: `s${i}`, label: `דף ${i + 1}`, topic: null, done_at: '2026-11-30T10:00:00Z' }));
+/** The input of an empty course; each test adds what it is about. */
 const input = (over: Partial<ReportInput>): ReportInput => ({
   course: { id: 'c', name: 'קורס', code: null },
   items: [],

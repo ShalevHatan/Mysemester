@@ -5,6 +5,7 @@ import { displayStatus, homeGroups, type HomeItem } from './assignment-status';
 const NOW = new Date('2026-12-02T10:00:00Z');
 
 let n = 0;
+/** An item with defaults; each test overrides what it is about. */
 function item(over: Partial<HomeItem>): HomeItem {
   n += 1;
   return {
@@ -21,6 +22,7 @@ function item(over: Partial<HomeItem>): HomeItem {
     ...over,
   };
 }
+/** The ids, in order. */
 const ids = (xs: HomeItem[]) => xs.map((x) => x.id);
 
 describe('displayStatus', () => {

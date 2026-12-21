@@ -5,6 +5,7 @@ import { sourceHealth } from './source-health';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z'); // Wednesday 12:00 in Jerusalem
 
+/** An item with defaults; each test overrides what it is about. */
 const item = (over: Partial<HomeItem> & { id: string; course_id: string }): HomeItem => ({
   title: 'מטלה',
   kind: 'assignment',
@@ -23,6 +24,7 @@ const COURSES = [
   { id: 'b', name: 'בינה מלאכותית', code: null, color: '#222222', moodle_url: null },
 ];
 
+/** A plan that loaded, with the courses and nothing on the calendar. */
 const emptyPlan = (courses = COURSES): HomeInput['plan'] => ({
   failed: false,
   input: {

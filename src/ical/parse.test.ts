@@ -8,8 +8,10 @@ const withGood = (dtstart: string) =>
     `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:good\r\nDTSTART:20261129T215900Z\r\nEND:VEVENT\r\n` +
       `BEGIN:VEVENT\r\nUID:odd\r\n${dtstart}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`,
   )
+/** The good event came through, and the odd one alone was dropped. */
 const droppedAlone = (r: ReturnType<typeof parseICalDetailed>) => r.dropped === 1 && r.events.length === 1 && r.events[0].uid === 'good'
 
+/** A calendar with one event made of these lines. */
 const wrap = (body: string) =>
   `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n${body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
 

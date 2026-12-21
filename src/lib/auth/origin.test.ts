@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isSameOriginRequest } from './origin';
 
 const SITE = 'https://app.example';
+/** Headers, in short. */
 const h = (init: Record<string, string>) => new Headers(init);
 
 describe('isSameOriginRequest', () => {

@@ -23,6 +23,7 @@ test.afterAll(async () => {
   if (student) await deleteTestUser(student.id);
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(student.email);
@@ -31,7 +32,9 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL('/');
 }
 
+/** A column of the board, by the start of its name. */
 const column = (page: Page, name: string) => page.getByRole('region', { name: new RegExp(`^${name}`) });
+/** An item's card on the board. */
 const card = (page: Page, title: string) => page.locator('[data-card]').filter({ hasText: title });
 
 test('scenario 3 and "חדש": a moved date and a new item are tagged on the home page once, then cleared', async ({ page }) => {

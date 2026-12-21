@@ -18,6 +18,7 @@ const YEDION_URL = `https://info.braude.ac.il/yedion/fireflyweb.aspx?prgname=Pub
 const MOODLE_URL =
   'https://moodle27.braude.ac.il/calendar/export_execute.php?userid=1&authtoken=yedmoodletoken0&preset_what=all&preset_time=recentupcoming';
 
+/** A fetch that answers with this calendar. */
 const respond = (body: string) =>
   (async () =>
     new Response(body, {
@@ -49,6 +50,7 @@ async function connect(user: TestUser, kind: 'moodle' | 'yedion'): Promise<strin
   return id;
 }
 
+/** How many rows the user has in a table. */
 async function count(
   table: 'class_sessions' | 'exams' | 'calendar_markers' | 'terms' | 'courses' | 'course_aliases',
   userId: string,

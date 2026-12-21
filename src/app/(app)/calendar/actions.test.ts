@@ -41,6 +41,7 @@ const actions = await import('./actions');
 
 const REFRESHED = [['/calendar'], ['/']];
 const FAILED = { ok: false, failed: true };
+/** The log call a refused or failed write makes, with its code. */
 const logged = (code: string) => ['calendar.write', { userId: USER, status: 'error', code }];
 
 beforeEach(() => {

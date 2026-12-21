@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zonedLocalToUtc } from '@/ical/zoned-time'
 
+/** A wall-clock time, in short. */
 const L = (y: number, mo: number, d: number, h: number, mi: number, s = 0) => ({ y, mo, d, h, mi, s })
 
 describe('zonedLocalToUtc', () => {

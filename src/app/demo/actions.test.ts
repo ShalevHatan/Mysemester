@@ -23,11 +23,13 @@ vi.mock('next/navigation', () => ({
 
 const { startDemo } = await import('./actions');
 
+/** The demo form, with a Turnstile token when one is given. */
 function form(token?: string): FormData {
   const data = new FormData();
   if (token !== undefined) data.set('cf-turnstile-response', token);
   return data;
 }
+/** Runs the action; a redirect comes back as the path it led to. */
 const run = (data: FormData) => startDemo(data).catch((e: unknown) => (e instanceof Redirect ? e.to : Promise.reject(e)));
 
 describe('startDemo', () => {

@@ -30,6 +30,7 @@ test.afterAll(async () => {
   await Promise.all([student, ready].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: TestUser) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
@@ -38,6 +39,7 @@ async function signIn(page: Page, user: TestUser) {
   await expect(page).toHaveURL('/');
 }
 
+/** The reminders button; its name carries the count. */
 const bell = (page: Page) => page.getByRole('button', { name: /^תזכורות:/ });
 
 test('scenario 9: one reminder per overdue open item, stable across refresh; done or snoozed removes it', async ({ page }) => {

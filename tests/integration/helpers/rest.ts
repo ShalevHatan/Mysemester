@@ -27,4 +27,5 @@ export async function rest(path: string, opts: Options = {}): Promise<Reply> {
 /** The same request with the service role (bypasses row security): seeding and checking only. */
 export const admin = (path: string, opts: Omit<Options, 'token' | 'key'> = {}) => rest(path, { ...opts, key: SECRET, token: SECRET });
 
+/** The reply's rows; a body that is not a list has none. */
 export const rows = (r: Reply): unknown[] => (Array.isArray(r.body) ? r.body : []);

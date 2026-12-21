@@ -5,6 +5,7 @@ import { settle } from './settle';
 
 const { a: user } = readUsers();
 
+/** Signs in through the password form. */
 async function signIn(page: Page) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);
@@ -13,6 +14,7 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL('/');
 }
 
+/** The canvas theme the document carries (`data-canvas` on <html>), or null. */
 const canvas = (page: Page) => page.evaluate(() => document.documentElement.dataset.canvas ?? null);
 
 test('a student picks a canvas color in the settings, and it stays after a reload and on the sign-in page', async ({ page }) => {

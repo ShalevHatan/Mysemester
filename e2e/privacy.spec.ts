@@ -22,6 +22,7 @@ test.afterAll(async () => {
   await Promise.allSettled([leaving, lost].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
+/** Signs in through the password form. */
 async function signIn(page: Page, user: TestUser) {
   await page.goto('/login/password');
   await page.getByLabel('מייל').fill(user.email);

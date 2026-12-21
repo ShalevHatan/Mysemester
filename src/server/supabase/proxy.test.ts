@@ -35,6 +35,7 @@ vi.mock('@supabase/ssr', () => ({
 
 const { updateSession } = await import('./proxy');
 
+/** Sends a request for `path` through the proxy. */
 const visit = (path: string, init?: ConstructorParameters<typeof NextRequest>[1]) => updateSession(new NextRequest(`http://localhost:3000${path}`, init));
 /** Where the proxy sends the request inside the app, when not to the page asked for. */
 const rewrittenTo = (response: Response) => response.headers.get('x-middleware-rewrite');

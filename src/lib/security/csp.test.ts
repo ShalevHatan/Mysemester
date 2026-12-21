@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCsp, SECURITY_HEADERS } from './csp';
 
+/** The policy as a map: each directive's name to its values. */
 const parse = (csp: string) =>
   Object.fromEntries(csp.split(';').map((d) => d.trim()).filter(Boolean).map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { activityText, actorText, type ActivityRow } from './activity';
 
+/** An activity row with defaults; each test overrides what it is about. */
 const row = (over: Partial<ActivityRow>): ActivityRow => ({
   id: '1',
   course_id: 'c',

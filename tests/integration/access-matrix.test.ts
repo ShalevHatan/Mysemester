@@ -20,6 +20,7 @@ const TABLES = [
 ] as const;
 // Tables that belong to no student: the owner's dashboard counts (ADR-0019). Nobody reads or writes them through the API.
 const SHARED_TABLES = ['demo_daily'] as const;
+/** The column that names a row's owner: `id` in profiles, `user_id` everywhere else. */
 const ownerColumn = (table: string) => (table === 'profiles' ? 'id' : 'user_id');
 
 // A column the student may update on their own rows (from the column grants): the write aimed
@@ -43,6 +44,7 @@ const SERVICE_FUNCTIONS = ['admin_stats', 'admin_users', 'apply_moodle_sync', 'a
 
 type Seeded = { courseId: string; assignmentId: string; noteId: string; sheetId: string; sourceId: string; blockId: string };
 
+/** A row in each of the student's tables, for the other student to aim at. */
 async function seed(userId: string): Promise<Seeded> {
   const insert = async (table: string, body: Record<string, unknown>): Promise<{ id: string }> => {
     const r = await admin(table, { method: 'POST', body: { user_id: userId, ...body } });
@@ -73,6 +75,7 @@ async function seed(userId: string): Promise<Seeded> {
   return { courseId: course.id, assignmentId: assignment.id, noteId: note.id, sheetId: sheet.id, sourceId: source.id, blockId: block.id };
 }
 
+/** The student's rows per table, as text, to compare before and after. */
 async function snapshot(userId: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const table of TABLES) {
