@@ -163,6 +163,8 @@ test('the health address answers a signed-out monitor with one word, never with 
   expect([200, 503]).toContain(response.status());
   expect(response.headers()['cache-control']).toBe('no-store');
   expect(['ok', 'late']).toContain(await response.text());
+  // The version rides in a header, so the one-word body the monitor compares stays as it is.
+  expect(response.headers()['x-version']).toMatch(/^(dev|[0-9a-f]{7})$/);
 });
 
 test('the owner dashboard is a plain 404 for anyone but the owner', async ({ page, context, request }) => {
