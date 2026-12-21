@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { seedHomeItems } from '../tests/integration/helpers/home-items';
 import { seedFailedMoodleSource, seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
 import { settle } from './settle';
+import { signIn } from './sign-in';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -22,14 +23,6 @@ test.afterAll(async () => {
   await Promise.allSettled([leaving, lost].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
-/** Signs in through the password form. */
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-}
-
 test('the privacy policy is public, in Hebrew, and linked from the login page', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('link', { name: 'מדיניות הפרטיות' }).click();
@@ -46,7 +39,7 @@ test('the privacy policy is public, in Hebrew, and linked from the login page', 
 });
 
 test('lost access to Moodle shows an explanation, and the app keeps working', async ({ page }) => {
-  await signIn(page, lost);
+  await signIn(page, lost, { home: false });
   await expect(page).toHaveURL('/');
   const banner = page.getByRole('status').filter({ hasText: 'הסנכרון עם המודל נכשל' });
   await expect(banner).toBeVisible();
@@ -55,7 +48,7 @@ test('lost access to Moodle shows an explanation, and the app keeps working', as
 });
 
 test('deleting the account asks for "מחק", removes everything, and signs out', async ({ page }) => {
-  await signIn(page, leaving);
+  await signIn(page, leaving, { home: false });
   await expect(page).toHaveURL('/');
   await page.goto('/settings/account');
   await page.getByRole('button', { name: 'מחיקת החשבון' }).click();
@@ -71,6 +64,6 @@ test('deleting the account asks for "מחק", removes everything, and signs out'
   await expect(page.getByRole('status').filter({ hasText: 'החשבון וכל הנתונים שבו נמחקו.' })).toBeVisible();
 
   // The same credentials no longer sign in.
-  await signIn(page, leaving);
+  await signIn(page, leaving, { home: false });
   await expect(page).toHaveURL(/\/login/);
 });

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 // Moving through next/link, or through a redirect() from a Server Action, changes the screen
 // inside one document, and Next keeps the last screens in that document, hidden, so returning to
@@ -23,15 +24,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await Promise.all([userA, userB].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
-
-/** Signs in through the password form. */
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 /** The screen's data has arrived: no visible "טוען…" line (earlier screens stay in the document, hidden). */
 async function ready(page: Page) {

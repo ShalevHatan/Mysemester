@@ -3,6 +3,7 @@ import { seedCalendar } from '../tests/integration/helpers/calendar';
 import { seedHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 // Stage 12: the security headers, the nonce-based Content Security Policy on every page, the
 // hardened auth cookies and the Origin check on sign-out.
@@ -18,15 +19,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (user) await deleteTestUser(user.id);
 });
-
-/** Signs in through the password form. */
-async function signIn(page: Page) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 /** Collects what the browser blocked: CSP console errors and securitypolicyviolation events. */
 async function watchCsp(page: Page): Promise<string[]> {
@@ -114,7 +106,7 @@ test('no page breaks the policy: signed out, the demo, and every signed-in page'
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
   }
-  await signIn(page);
+  await signIn(page, user);
   // The sign-in form is a Server Action: it only works once the page's scripts ran.
   for (const path of ['/', '/calendar', '/assignments', '/courses', '/exams', '/activity', '/settings', '/settings/sources', '/settings/notifications', '/settings/account', '/no-such-page']) {
     await page.goto(path);
@@ -134,7 +126,7 @@ test('no page breaks the policy: signed out, the demo, and every signed-in page'
 });
 
 test('the auth cookies are httpOnly and SameSite=Lax, so page scripts cannot read them', async ({ page, context }) => {
-  await signIn(page);
+  await signIn(page, user);
   const auth = (await context.cookies()).filter((c) => c.name.startsWith('sb-'));
   expect(auth.length).toBeGreaterThan(0);
   for (const cookie of auth) {
@@ -145,7 +137,7 @@ test('the auth cookies are httpOnly and SameSite=Lax, so page scripts cannot rea
 });
 
 test('a sign-out request from another origin is refused and the session survives', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, user);
   const forged = await page.request.post('/auth/signout', { headers: { origin: 'https://evil.example' }, maxRedirects: 0 });
   expect(forged.status()).toBe(403);
   await page.goto('/');
@@ -180,7 +172,7 @@ test('the owner dashboard is a plain 404 for anyone but the owner', async ({ pag
   expect(signedOut.headers()['location']).toContain('/login');
 
   // Signed in as a student (OWNER_USER_ID is never this test user): the page does not admit it exists.
-  await signIn(page);
+  await signIn(page, user);
   const response = await page.goto('/admin');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'הדף הזה לא נמצא' })).toBeVisible();

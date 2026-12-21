@@ -7,6 +7,7 @@ import { jerusalemDay } from '../src/domain/jerusalem-day';
 import { seedCalendar, seedClassSeries, seedExam, type SeededCalendar } from '../tests/integration/helpers/calendar';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 // Acceptance scenarios 6 (weekly planning), 7 (calendar and availability) and 8 (study summary).
 test.describe.configure({ mode: 'serial' });
@@ -24,15 +25,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await Promise.all([student, other].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
-
-/** Signs in through the password form. */
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 /** Text made safe to put inside a RegExp. */
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

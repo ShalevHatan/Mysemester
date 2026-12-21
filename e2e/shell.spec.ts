@@ -1,18 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
-import { expect, test, type Page } from '@playwright/test';
-import { readUsers, type Credentials } from './credentials';
+import { expect, test } from '@playwright/test';
+import { readUsers } from './credentials';
+import { signIn } from './sign-in';
 
 const { a: userA, b: userB } = readUsers();
-
-/** Signs in through the password form. */
-async function signIn(page: Page, user: Credentials) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 test('an anonymous visit to / lands on /login', async ({ page }) => {
   await page.goto('/');

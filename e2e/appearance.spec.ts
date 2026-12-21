@@ -2,23 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readUsers } from './credentials';
 import { settle } from './settle';
+import { signIn } from './sign-in';
 
 const { a: user } = readUsers();
-
-/** Signs in through the password form. */
-async function signIn(page: Page) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 /** The canvas theme the document carries (`data-canvas` on <html>), or null. */
 const canvas = (page: Page) => page.evaluate(() => document.documentElement.dataset.canvas ?? null);
 
 test('a student picks a canvas color in the settings, and it stays after a reload and on the sign-in page', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, user);
   await page.goto('/settings/appearance');
   const group = page.getByRole('radiogroup', { name: 'צבע הרקע' });
   await expect(group.getByRole('radio')).toHaveCount(3);
@@ -75,7 +67,7 @@ for (const theme of ['black', 'pink'] as const) {
       for (const path of ['/', '/calendar', '/calendar?view=month', '/courses', '/assignments', '/exams', '/activity', '/settings/appearance', '/settings/sources']) {
         test(`${path} has no axe violations on the ${theme} canvas at ${width}px`, async ({ page, context, baseURL }) => {
           await context.addCookies([{ name: 'canvas', value: theme, url: baseURL! }]);
-          await signIn(page);
+          await signIn(page, user);
           await page.goto(path);
           await expect(page).toHaveTitle(/הסמסטר שלי/);
           await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);

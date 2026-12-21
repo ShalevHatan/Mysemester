@@ -5,6 +5,7 @@ import { seedExamReadiness, seedPracticeTotals } from '../tests/integration/help
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
 import { settle } from './settle';
+import { signIn } from './sign-in';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -29,15 +30,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await Promise.all([student, ready].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
-
-/** Signs in through the password form. */
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 /** The reminders button; its name carries the count. */
 const bell = (page: Page) => page.getByRole('button', { name: /^תזכורות:/ });

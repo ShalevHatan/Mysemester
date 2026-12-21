@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 // Own users: a seeded student whose items the tests change in order, and one with nothing at all.
 test.describe.configure({ mode: 'serial' });
@@ -22,15 +23,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await Promise.all([student, newcomer].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
-
-/** Signs in through the password form. */
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 /** The "מה על הפרק" card. */
 const card = (page: Page) => page.getByRole('region', { name: 'מה על הפרק' });

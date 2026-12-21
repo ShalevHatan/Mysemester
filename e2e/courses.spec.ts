@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { formatDue } from '../src/domain/format-due';
 import { seedCalendar, seedExam } from '../tests/integration/helpers/calendar';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource, seedYedionSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -31,18 +32,9 @@ test.afterAll(async () => {
   if (student) await deleteTestUser(student.id);
 });
 
-/** Signs in through the password form. */
-async function signIn(page: Page) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(student.email);
-  await page.getByLabel('סיסמה').fill(student.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
-
 
 test('the courses table searches live, sorts with aria-sort, and filters by state with counts', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, student);
   await page.getByRole('navigation').getByRole('link', { name: 'קורסים', exact: true }).first().click();
   await expect(page).toHaveURL('/courses');
   const table = page.getByRole('table', { name: 'כל הקורסים' });
@@ -70,7 +62,7 @@ test('the courses table searches live, sorts with aria-sort, and filters by stat
 });
 
 test('the course record: every cube on one screen, the exam cell, Moodle link editing, the tasks list, and marking the next item done', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, student);
   await page.goto('/courses');
   await page.getByRole('table', { name: 'כל הקורסים' }).getByRole('link', { name: firstCourse }).click();
   await expect(page.getByRole('heading', { level: 1, name: firstCourse })).toBeVisible();
@@ -131,7 +123,7 @@ test('the course record: every cube on one screen, the exam cell, Moodle link ed
 });
 
 test('a course that is not there is a real 404, as a page and as a report; a course that is there still opens', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, student);
   // A well-formed id no course has, and one that is not an id at all.
   for (const path of ['/courses/3f0c8d2e-1b7a-4c55-9e0f-6a2d4b8c1e90', '/reports/3f0c8d2e-1b7a-4c55-9e0f-6a2d4b8c1e90', '/courses/no-such-course', '/reports/no-such-course']) {
     const response = await page.goto(path);
@@ -149,7 +141,7 @@ test('a course that is not there is a real 404, as a page and as a report; a cou
 });
 
 test('the exams page lists upcoming exams with days until each, from the Yedion', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, student);
   await page.goto('/exams');
   await expect(page.getByRole('heading', { level: 1, name: 'מבחנים' })).toBeVisible();
   const upcoming = page.getByRole('region', { name: /מבחנים קרובים/ });
@@ -164,7 +156,7 @@ for (const [path, width] of [
 ] as const) {
   test(`${path} has no axe violations at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await signIn(page);
+    await signIn(page, student);
     await page.goto(path);
     await settle(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -174,7 +166,7 @@ for (const [path, width] of [
 for (const width of [1280, 375]) {
   test(`the course record has no axe violations at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await signIn(page);
+    await signIn(page, student);
     await page.goto('/courses');
     await page.getByRole(width < 768 ? 'list' : 'table', { name: 'כל הקורסים' }).getByRole('link', { name: firstCourse }).click();
     // The record's own heading (the courses page's heading stays visible until it arrives).
