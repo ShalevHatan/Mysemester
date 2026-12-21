@@ -64,25 +64,31 @@ test('scenario 9: one reminder per overdue open item, stable across refresh; don
   await expect(bell(page)).toHaveAccessibleName('תזכורות: אין');
 });
 
-test('scenario 10: course and semester reports agree; the summary is 4 sheets done; an empty course says so', async ({ page }) => {
-  await signIn(page, student);
-  await page.goto('/reports');
-  const report = page.getByRole('region', { name: /^דוח מסכם/ });
-  await expect(report.getByText('4 תרגולים שנעשו')).toBeVisible();
-  const row = (name: string) => report.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
-  await expect(row(totals.a)).toContainText('תרגול אחד שנעשה');
-  await expect(row(totals.b)).toContainText('3 תרגולים שנעשו');
-  await expect(row(totals.b).getByRole('list', { name: 'התרגולים שנעשו' }).getByRole('listitem')).toHaveCount(3);
-  await expect(row(totals.empty)).toContainText('טרם נרשמו תרגולים');
-  await expect(report.getByText(/סנכרון אחרון מ/)).toBeVisible();
+/** The report is opened the way a student does: from the course's own page. */
+async function openCourseReport(page: Page, name: string) {
+  await page.goto('/courses');
+  await page.getByRole('table', { name: 'כל הקורסים' }).getByRole('link', { name }).click();
+  await page.getByRole('link', { name: 'הפק דוח קורס' }).click();
+  const report = page.getByRole('region', { name: new RegExp(`^דוח קורס: ${name}`) });
+  await expect(report).toBeVisible();
+  return report;
+}
 
-  await row(totals.b).getByRole('link', { name: totals.b }).click();
-  const course = page.getByRole('region', { name: new RegExp(`^דוח קורס: ${totals.b}`) });
+test('scenario 10: each course report counts its own practice; an empty course says so; there is no reports screen', async ({ page }) => {
+  await signIn(page, student);
+  await expect(page.getByRole('navigation', { name: 'ראשי' }).getByRole('link', { name: 'דוחות' })).toHaveCount(0);
+  expect((await page.goto('/reports'))?.status()).toBe(404);
+
+  await expect((await openCourseReport(page, totals.a)).getByText('תרגול אחד שנעשה').first()).toBeVisible();
+  await expect((await openCourseReport(page, totals.empty)).getByText('טרם נרשמו תרגולים').first()).toBeVisible();
+
+  const course = await openCourseReport(page, totals.b);
   await expect(course.getByText('3 תרגולים שנעשו').first()).toBeVisible();
+  await expect(course.getByText(/סנכרון אחרון מ/)).toBeVisible();
   // The report also names them.
   await expect(course.getByRole('list', { name: 'התרגולים שנעשו' }).getByRole('listitem')).toHaveText(['דף 1', 'דף 2', 'דף 3'], { ignoreCase: true, useInnerText: true });
 
-  // Both print in Hebrew without the app's shell.
+  // It prints in Hebrew without the app's shell.
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('navigation', { name: 'ראשי' })).toBeHidden();
   await expect(course).toBeVisible();
@@ -95,13 +101,14 @@ test('scenario 12: three sheets done and an exam in five days are both in the co
   await expect(page.getByText('3 תרגולים שנעשו, 5 ימים למועד א׳')).toBeVisible();
 });
 
-test('reports and notification settings have no axe violations', async ({ page }) => {
+test('a course report and notification settings have no axe violations', async ({ page }) => {
   await signIn(page, student);
-  for (const path of ['/reports', '/settings/notifications']) {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await settle(page);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  }
+  await openCourseReport(page, totals.b);
+  await settle(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto('/settings/notifications');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await settle(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await expect(page.getByText(/הפעל התראות במכשיר הזה|הדפדפן הזה לא תומך|חסומות/)).toBeVisible();
 });

@@ -72,17 +72,3 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     examLine: examLineText(sheetsDone, nextExam),
   };
 }
-
-export type TermTotals = { sheetsDone: number; overdueOpen: number; openItems: number; plannedMinutes: number; practice: string };
-
-/** The semester summary: the practice done is summed over the courses. */
-export function termTotals(reports: CourseReport[]): TermTotals {
-  const sheetsDone = reports.reduce((s, r) => s + r.sheetsDone, 0);
-  return {
-    sheetsDone,
-    overdueOpen: reports.reduce((s, r) => s + r.overdueOpen.length, 0),
-    openItems: reports.reduce((s, r) => s + r.byStatus.not_started + r.byStatus.in_progress, 0),
-    plannedMinutes: reports.reduce((s, r) => s + r.plannedMinutes, 0),
-    practice: practiceText(sheetsDone),
-  };
-}

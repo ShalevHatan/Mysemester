@@ -9,7 +9,7 @@ test.skip(!process.env.PERF, 'performance measurement runs on demand (PERF=1)');
 /** The screens a student opens most, each with the locator that shows its data has arrived. */
 const ROUTES: { path: string; ready: (page: Page) => Promise<void> }[] = [
   { path: '/', ready: (page) => page.getByRole('region', { name: 'מה על הפרק' }).waitFor() },
-  ...['/calendar', '/courses', '/assignments', '/reports'].map((path) => ({
+  ...['/calendar', '/courses', '/assignments'].map((path) => ({
     path,
     // Every page streams its data in place of a "טוען…" line (its <Suspense> fallback).
     ready: async (page: Page) => {

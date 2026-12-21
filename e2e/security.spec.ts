@@ -115,7 +115,7 @@ test('no page breaks the policy: signed out, the demo, and every signed-in page'
   }
   await signIn(page);
   // The sign-in form is a Server Action: it only works once the page's scripts ran.
-  for (const path of ['/', '/calendar', '/assignments', '/courses', '/exams', '/reports', '/activity', '/settings', '/settings/sources', '/settings/notifications', '/settings/account', '/no-such-page']) {
+  for (const path of ['/', '/calendar', '/assignments', '/courses', '/exams', '/activity', '/settings', '/settings/sources', '/settings/notifications', '/settings/account', '/no-such-page']) {
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
     await page.waitForLoadState('networkidle');
