@@ -18,7 +18,9 @@ const STATUS: Record<string, string> = {
   not_relevant: 'לא רלוונטי',
 };
 
+/** The value when it is text, else null. */
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
+/** A text field of `details`, or null: `details` is free-form JSON, so nothing about it is assumed. */
 const field = (details: unknown, key: string) => (details && typeof details === 'object' ? str((details as Record<string, unknown>)[key]) : null);
 
 /** One activity entry as a sentence: what happened, to what, and the old and new values. */

@@ -94,9 +94,12 @@ export type CalendarWeek = {
 const SESSION_TYPE: Record<string, string> = { lecture: 'הרצאה', tutorial: 'תרגול', unknown: 'שיעור' };
 const EXAM_KIND: Record<string, string> = { midterm: 'בוחן אמצע', moed_a: 'מועד א׳', moed_b: 'מועד ב׳', other: 'מבחן' };
 
+/** An instant as its Jerusalem date and time. */
 const local = (iso: string) => toLocalFields(iso);
+/** 0 (Sunday) to 6. Read at noon UTC, so the day never slips. */
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+/** "2026-12-01" -> "1.12". */
 const dayMonth = (day: string) => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}`;
 
 /** The student's rules that name this session: its own meeting, or its whole weekly series. */

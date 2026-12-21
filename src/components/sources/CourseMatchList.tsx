@@ -59,6 +59,7 @@ export function CourseMatchList({ pending, waiting, options }: { pending: Pendin
   );
 }
 
+/** One unmatched course: join it to a Moodle course, or keep it separate. */
 function MatchRow({ course, options }: { course: PendingCourse; options: MatchOption[] }) {
   const [into, setInto] = useState('');
   const [busy, start] = useTransition();

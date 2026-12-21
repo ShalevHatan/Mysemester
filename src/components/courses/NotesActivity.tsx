@@ -168,6 +168,7 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
   );
 }
 
+/** One activity entry: what happened, when and by whom. */
 const activityRow = (r: ActivityRow, courseNames?: Map<string, string>) => (
   <li key={r.id} className="flex flex-col gap-0.5 py-2">
     <span>

@@ -1,5 +1,6 @@
 import type { AdminUser } from '@/server/admin/stats';
 
+/** An instant as an Israeli date ("1.12.26"), and as an Israel day ("YYYY-MM-DD"). */
 const date = (iso: string) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit', timeZone: 'Asia/Jerusalem' }).format(new Date(iso));
 const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(iso));
 

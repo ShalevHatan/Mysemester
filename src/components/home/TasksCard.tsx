@@ -40,6 +40,7 @@ const LEAVE_MS = 200;
 const OPEN_BOXES = '[data-open-tasks] [role="checkbox"]';
 const DONE_BOXES = '[data-done-list] [role="checkbox"]';
 
+/** The link to the sources page, for a student with no Moodle connected. */
 const connectLink = (
   <Link href="/settings/sources" className="font-medium text-accent underline underline-offset-4">
     חבר את המודל

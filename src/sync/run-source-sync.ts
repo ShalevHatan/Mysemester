@@ -51,6 +51,7 @@ const COUNT_KEYS: Record<SourceKind, readonly string[]> = {
   ],
 };
 
+/** The counts the database reported, kept to the keys this kind is known to have; a missing or non-numeric one is 0. */
 function toCounts(kind: SourceKind, raw: Json): Record<string, number> {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const counts: Record<string, number> = {};

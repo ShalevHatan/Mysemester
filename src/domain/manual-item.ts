@@ -29,6 +29,7 @@ export function cleanTopic(value: unknown): string | null | undefined {
   return topic.length === 0 ? null : topic;
 }
 
+/** The date's parts, or null when it is not a real calendar day. */
 function validDate(date: string): { y: number; mo: number; d: number } | null {
   const m = DATE.exec(date);
   if (!m) return null;

@@ -7,8 +7,10 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 import { failure, refuse, studentWrite, type WriteResult } from '@/server/write/student-write';
 
 const B64URL = /^[A-Za-z0-9_-]+=*$/;
+/** A base64url text, the form a push key comes in. */
 const isKey = (v: unknown): v is string => typeof v === 'string' && B64URL.test(v);
 
+/** The notifications page shows the subscribed devices. */
 function refresh() {
   revalidatePath('/settings/notifications');
 }

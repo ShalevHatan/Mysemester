@@ -8,6 +8,7 @@ export type VisitDay = { day: string; users: number; demo: number };
 const H = 200;
 const PAD = { top: 16, right: 12, bottom: 28, left: 28 };
 
+/** "2026-12-01" -> "1.12". */
 const dayLabel = (day: string) => new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 
 /**

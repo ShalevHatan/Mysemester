@@ -17,6 +17,7 @@ import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventCo
 const FIRST_HOUR = 6;
 const LAST_HOUR = 24;
 const HOUR_PX = 44;
+/** Minutes from the top of the grid (06:00), kept inside it: an earlier time is drawn at the top. */
 const gridMinutes = (time: string) => Math.min(Math.max(toMinutes(time), FIRST_HOUR * 60), LAST_HOUR * 60) - FIRST_HOUR * 60;
 
 const GRID_PX = (LAST_HOUR - FIRST_HOUR) * HOUR_PX;
@@ -495,6 +496,7 @@ export function CalendarView({
   );
 }
 
+/** Study time with no hour, as a button under its day. */
 function UntimedChip({ item, onOpen, compact = false }: { item: UntimedStudy; onOpen: () => void; compact?: boolean }) {
   return (
     <button

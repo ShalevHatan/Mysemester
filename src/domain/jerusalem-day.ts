@@ -13,6 +13,7 @@ export function jerusalemDay(iso: string | Date): string {
   return localDate.format(typeof iso === 'string' ? new Date(iso) : iso);
 }
 
+/** A day as the UTC midnight that opens it, for day arithmetic; utcMsToDay is the way back. */
 function dayToUtcMs(day: string): number {
   const [y, m, d] = day.split('-').map(Number);
   return Date.UTC(y, m - 1, d);

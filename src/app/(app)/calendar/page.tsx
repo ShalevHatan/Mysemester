@@ -14,6 +14,7 @@ export const metadata: Metadata = { title: 'יומן' };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/** The calendar itself: the month view for `?view=month`, the week otherwise. */
 async function Calendar({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireUser();
   const today = jerusalemDay(new Date());

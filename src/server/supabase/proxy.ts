@@ -13,6 +13,7 @@ const VISIT_COOKIE = 'visit_day';
 // and robots.txt by crawlers.
 export const PUBLIC_PATHS = ['/login', '/privacy', '/demo', '/auth/callback', '/api/cron/sync', '/api/cron/reminders', '/api/cron/demo-cleanup', '/api/health', '/sw.js', '/manifest.webmanifest', '/robots.txt', '/icon.png', '/apple-icon.png'];
 
+/** A path that needs no session: a public path itself, or anything under it. */
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

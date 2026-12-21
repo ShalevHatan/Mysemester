@@ -1,5 +1,6 @@
 'use client';
 
+/** The chip's look: chosen, empty (nothing to show), or plain. */
 function chipClasses(on: boolean, empty: boolean) {
   const base = 'pressable inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm';
   if (on) return `${base} border-accent bg-accent-bg font-semibold text-accent`;

@@ -3,6 +3,7 @@ export type LocalDateTime = { y: number; mo: number; d: number; h: number; mi: n
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
+/** One formatter per zone, made once and kept. */
 function formatter(timeZone: string): Intl.DateTimeFormat {
   let f = formatters.get(timeZone)
   if (!f) {
@@ -30,6 +31,7 @@ function wallClockMs(utcMs: number, timeZone: string): number {
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
 }
 
+/** How far the zone's clock is ahead of UTC at that instant, in ms. */
 function offsetMs(utcMs: number, timeZone: string): number {
   return wallClockMs(utcMs, timeZone) - Math.floor(utcMs / 1000) * 1000
 }

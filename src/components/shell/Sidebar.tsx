@@ -43,6 +43,7 @@ function NavItems({ pathname }: { pathname: string | null }) {
   );
 }
 
+/** The item list with the current path: the part that waits inside <Suspense>. */
 function CurrentNavItems() {
   return <NavItems pathname={usePathname()} />;
 }

@@ -42,6 +42,7 @@ export type TaskRowProps = {
   menuExtra?: (close: () => void) => ReactNode;
 };
 
+/** The node with a space before it. */
 const spaced = (node: ReactNode) => (
   <>
     {' '}

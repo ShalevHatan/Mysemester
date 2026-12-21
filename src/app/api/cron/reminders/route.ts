@@ -6,6 +6,7 @@ import { deliverReminders, type SendPush } from './deliver';
 
 export const maxDuration = 300;
 
+/** Whether the Authorization header is `Bearer <CRON_SECRET>`, compared in constant time. With no secret set, nobody gets in. */
 function authorized(header: string | null): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret || !header) return false;

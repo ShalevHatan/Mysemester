@@ -67,6 +67,11 @@ export async function deliverReminders(
   return tally;
 }
 
+/**
+ * One user's reminders to each of their devices: claim the delivery, send, and on a failed send
+ * give the claim back. The push itself names no course and no item: it only says something needs
+ * attention, and a tap opens the course's tasks.
+ */
 async function deliverToUser(
   db: SupabaseClient<Database>,
   now: number,

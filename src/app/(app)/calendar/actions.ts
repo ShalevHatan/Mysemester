@@ -26,6 +26,7 @@ const EVENT = 'calendar.write';
 /** What the screen gets when a write fails ("לא הצלחנו לשמור"). */
 const FAILED: CalendarFailure = { failed: true };
 
+/** A calendar change shows on the home page too (the week card). */
 function refresh() {
   revalidatePath('/calendar');
   revalidatePath('/');

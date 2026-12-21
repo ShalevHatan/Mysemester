@@ -21,6 +21,7 @@ export const NO_FILTER: CoursesFilter = { state: 'all', examMonth: false };
 
 type Filterable = { state: CourseState; examThisMonth: boolean };
 
+/** The URL is client input: only a known key passes. */
 const isStateKey = (v: string | null): v is StateKey => STATE_FILTERS.some((f) => f.key === v);
 
 /**

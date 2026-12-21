@@ -9,6 +9,7 @@ import { startDemo } from './actions';
 
 export const metadata: Metadata = { title: 'חשבון הדגמה' };
 
+/** Why the demo did not open, from `?error=`; nothing when there is no error. */
 async function DemoError({ searchParams }: { searchParams: PageProps<'/demo'>['searchParams'] }) {
   const { error } = await searchParams;
   return error ? (

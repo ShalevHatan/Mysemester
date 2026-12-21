@@ -4,6 +4,7 @@ import { isUuid } from './uuid';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** A real calendar day: "2026-02-30" has the right shape and is still refused. */
 const validDate = (d: string) => {
   if (!DATE.test(d)) return false;
   const [y, m, day] = d.split('-').map(Number);

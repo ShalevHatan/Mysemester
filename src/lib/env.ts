@@ -72,6 +72,7 @@ export function parsePublicEnv(raw: Record<string, string | undefined>): PublicE
   };
 }
 
+/** The public settings of this process, checked. */
 function readPublicEnv(): PublicEnv {
   // Next inlines NEXT_PUBLIC_* at build time only for literal `process.env.NAME` reads,
   // so each key is spelled out here instead of passing process.env wholesale.

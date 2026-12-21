@@ -45,7 +45,9 @@ const EXAM_RE = /^מבחן מועד (\d+) (הרצאה|בחינות אמצע) - (
 // instead of scanning to the end of the text (quadratic time on a hostile export).
 const TEMPLATE_RE = /\{\{[^{}]*\}\}/g
 
+/** The text without the Yedion's `{{...}}` placeholders. */
 const clean = (s: string) => s.replace(TEMPLATE_RE, '').trim()
+/** A course by its name as written, with the key it is matched by. */
 const ref = (name: string): CourseRef => ({ name, nameKey: normalizeCourseName(name) })
 
 const localDateFmt = new Intl.DateTimeFormat('en-CA', {
@@ -54,6 +56,7 @@ const localDateFmt = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 })
+/** The Jerusalem day of an instant, "YYYY-MM-DD". */
 const localDate = (iso: string) => localDateFmt.format(new Date(iso))
 
 type SessionPart = { e: IcalEvent; type: 'lecture' | 'tutorial' | 'unknown'; summary: string; cancelled: boolean }

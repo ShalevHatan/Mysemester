@@ -42,6 +42,7 @@ export type HomeGroups = {
   preConnection: HomeItem[];
 };
 
+/** `now` in milliseconds, whichever form it came in. */
 function toMs(now: Date | number): number {
   return typeof now === 'number' ? now : now.getTime();
 }
@@ -63,6 +64,7 @@ export function displayStatus(item: HomeItem, now: Date | number): DisplayStatus
   return item.status === 'in_progress' ? 'בעבודה' : 'לא התחלתי';
 }
 
+/** Earliest due first. */
 const byDue = (a: HomeItem, b: HomeItem) => Date.parse(a.due_at) - Date.parse(b.due_at);
 
 /**

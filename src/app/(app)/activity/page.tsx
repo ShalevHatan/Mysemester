@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 
 export const metadata: Metadata = { title: 'פעילות אחרונה' };
 
+/** The list itself: the last 150 entries, read at request time while the page's frame already shows (Suspense). */
 async function Activity() {
   await requireUser();
   const supabase = await createSupabaseServerClient();

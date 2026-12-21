@@ -10,6 +10,7 @@ import { formatHours } from '@/domain/calendar';
 import { weekPlan, type CalendarWeek, type PlanDay, type PlanRow } from '@/domain/calendar-view';
 
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+/** The Hebrew weekday name of a day, and the day as "1.12". */
 const dayName = (day: string) => DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
 const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);

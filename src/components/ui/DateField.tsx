@@ -20,6 +20,7 @@ const KEYS: Record<string, (day: string) => string> = {
 };
 
 const MONTH_STEP = buttonClasses('ghost', 'w-11 px-0 text-foreground');
+/** For useSyncExternalStore: a value that never changes has nothing to subscribe to. */
 const noSubscribe = () => () => {};
 
 /** One month, Sunday first. Arrows move by day and week, PageUp and PageDown by month. */

@@ -9,6 +9,7 @@ type Turnstile = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
   remove: (id: string) => void;
 };
+/** Cloudflare's script, once it has loaded. */
 const turnstile = (): Turnstile | undefined => (window as unknown as { turnstile?: Turnstile }).turnstile;
 
 /**

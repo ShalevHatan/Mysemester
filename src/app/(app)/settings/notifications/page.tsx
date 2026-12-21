@@ -9,6 +9,7 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 
 export const metadata: Metadata = { title: 'תזכורות והתראות' };
 
+/** The reminder switches and the account's subscribed devices. */
 async function Settings() {
   const claims = await requireUser();
   const demo = claims.is_anonymous === true;

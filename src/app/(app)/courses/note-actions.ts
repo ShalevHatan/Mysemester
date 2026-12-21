@@ -10,6 +10,7 @@ export type NoteResult = WriteResult<{ error: string }>;
 const FAILED = 'לא הצלחנו לשמור. ההערה נשארה, נסה שוב.';
 const EMPTY = 'ההערה ריקה.';
 
+/** The note's text, trimmed; null when it is empty or longer than MAX_NOTE. */
 function clean(body: unknown): string | null {
   const b = typeof body === 'string' ? body.trim() : '';
   return b.length >= 1 && b.length <= MAX_NOTE ? b : null;

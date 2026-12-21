@@ -12,6 +12,7 @@ const urlBase64ToUint8Array = (b64: string) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
 
+/** An iPhone or iPad (by the user agent), and whether the app runs installed from the home screen and not in a browser tab. */
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 

@@ -27,6 +27,7 @@ import type { StudyTarget } from '@/domain/calendar-view';
 
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
 
+/** "2026-12-01" -> "1.12". */
 const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);
   return `${d}.${m}`;
@@ -415,6 +416,7 @@ export function OccurrenceDialog({ edit, onClose }: { edit: OccurrenceEdit | nul
 export type SessionEdit = { session: SessionMeeting; title: string; meta: string; date: string; start: string; end: string };
 
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+/** The Hebrew weekday name of a day. */
 const dayName = (day: string) => DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
 
 /**

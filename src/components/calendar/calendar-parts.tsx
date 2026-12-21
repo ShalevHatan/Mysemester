@@ -27,6 +27,7 @@ export const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);
   return `${d}.${m}`;
 };
+/** 0 (Sunday) to 6. Read at noon UTC, so the day never slips. */
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 /** The Hebrew weekday of a day: its name ("ראשון") or its letter ("א׳"). */
 export const dayName = (day: string) => DAY_NAMES[weekday(day)];
