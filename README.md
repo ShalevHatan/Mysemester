@@ -16,7 +16,7 @@ I'm a fourth-year software engineering student, and my deadlines lived in three 
 - **Automatic sync:** assignments and quizzes from Moodle, classes and exams from the college calendar, both through private iCal links.
 - **Course page:** days until the exam, open tasks and practice sheets in one list, notes and an activity log.
 - **Weekly calendar:** classes, exams, planned study time and recurring busy blocks, with overlap checks.
-- **Reminders and reports:** reminders only when something is falling behind (in the app and by Web Push), and printable course and semester reports.
+- **Reminders and reports:** reminders only when something is falling behind (in the app and by Web Push), and a printable report for each course.
 - **Privacy:** full account deletion, and a demo account with made-up data that deletes itself after 2 hours (5 at a time).
 
 <table><tr>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HomeItem } from './assignment-status';
-import { courseReport, examLineText, termTotals, type ReportInput } from './reports';
+import { courseReport, examLineText, type ReportInput } from './reports';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z'); // Wednesday 12:00 in Jerusalem
 const item = (over: Partial<HomeItem>): HomeItem & { course_id: string } => ({
@@ -77,20 +77,5 @@ describe('courseReport', () => {
     expect(examLineText(2, null)).toBe('2 תרגולים שנעשו, אין מועד מבחן קרוב ידוע');
     expect(examLineText(0, null)).toBe('טרם נרשמו תרגולים, אין מועד מבחן קרוב ידוע');
     expect(examLineText(0, { label: 'מועד א׳', days: 1 })).toBe('טרם נרשמו תרגולים, יום אחד למועד א׳');
-  });
-});
-
-describe('termTotals (scenario 10)', () => {
-  it('1 and 3 make 4; an empty course adds nothing', () => {
-    const reports = [
-      courseReport(input({ course: { id: 'a', name: 'א', code: null }, sheets: sheets(1) }), NOW),
-      courseReport(input({ course: { id: 'b', name: 'ב', code: null }, sheets: sheets(3) }), NOW),
-      courseReport(input({ course: { id: 'e', name: 'ריק', code: null } }), NOW),
-    ];
-    expect(termTotals(reports).practice).toBe('4 תרגולים שנעשו');
-  });
-
-  it('with no sheets at all: "טרם נרשמו תרגולים"', () => {
-    expect(termTotals([courseReport(input({}), NOW)]).practice).toBe('טרם נרשמו תרגולים');
   });
 });

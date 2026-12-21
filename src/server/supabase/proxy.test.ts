@@ -108,8 +108,8 @@ describe('updateSession: a course page and a course report, for a course that is
     expect(db.courseLookups).toEqual([]);
   });
 
-  it.each(['/courses', '/reports', '/reports?term=none'])('%s, the list itself, is left alone', async (path) => {
-    const response = await visit(path);
+  it('/courses, the list itself, is left alone', async () => {
+    const response = await visit('/courses');
     expect(response.status).toBe(200);
     expect(db.courseLookups).toEqual([]);
   });

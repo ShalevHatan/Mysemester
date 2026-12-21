@@ -70,7 +70,7 @@ for (const theme of ['black', 'pink'] as const) {
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       });
 
-      for (const path of ['/', '/calendar', '/calendar?view=month', '/courses', '/assignments', '/exams', '/reports', '/activity', '/settings/appearance', '/settings/sources']) {
+      for (const path of ['/', '/calendar', '/calendar?view=month', '/courses', '/assignments', '/exams', '/activity', '/settings/appearance', '/settings/sources']) {
         test(`${path} has no axe violations on the ${theme} canvas at ${width}px`, async ({ page, context, baseURL }) => {
           await context.addCookies([{ name: 'canvas', value: theme, url: baseURL! }]);
           await signIn(page);
