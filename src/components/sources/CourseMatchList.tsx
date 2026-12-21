@@ -7,6 +7,7 @@ import { useAnnounce } from './SourcesAnnouncer';
 import { buttonClasses } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 
+/** A Yedion course waiting to be matched, and a Moodle course it can join. */
 export type PendingCourse = { courseId: string; name: string };
 export type MatchOption = { id: string; name: string };
 
@@ -58,6 +59,7 @@ export function CourseMatchList({ pending, waiting, options }: { pending: Pendin
   );
 }
 
+/** One unmatched course: join it to a Moodle course, or keep it separate. */
 function MatchRow({ course, options }: { course: PendingCourse; options: MatchOption[] }) {
   const [into, setInto] = useState('');
   const [busy, start] = useTransition();

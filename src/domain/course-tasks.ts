@@ -3,6 +3,7 @@ import { displayStatus, isDone, type DisplayStatus, type HomeItem } from './assi
 /** One row of a course's "משימות": a Moodle or manual item, a quiz, or a task the student set. */
 export type CourseTask<I extends HomeItem> = { type: 'assignment' | 'quiz' | 'task'; id: string; item: I; status: DisplayStatus };
 
+/** A course's rows, open and done apart; see courseTasks. */
 export type CourseTasks<I extends HomeItem> = {
   open: CourseTask<I>[];
   done: CourseTask<I>[];

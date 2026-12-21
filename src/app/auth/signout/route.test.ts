@@ -5,6 +5,7 @@ vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async (
 vi.mock('@/lib/env', () => ({ publicEnv: { siteUrl: 'https://app.example' } }));
 
 const { POST } = await import('./route');
+/** Posts to the route with the given headers. */
 const post = (headers: Record<string, string>) => POST(new Request('https://app.example/auth/signout', { method: 'POST', headers }));
 
 describe('POST /auth/signout', () => {

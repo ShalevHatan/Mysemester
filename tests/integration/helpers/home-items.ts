@@ -7,12 +7,14 @@ import type { Database } from '@/lib/supabase/database.types';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
+/** The variable, or an error that says how to start the test stack. */
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing ${name}. Run: npm run db:test:start && npm run db:test:env`);
   return value;
 }
 
+/** A client with the secret key: it bypasses row security, to seed rows and read them back. */
 function admin() {
   return createClient<Database>(requireEnv('NEXT_PUBLIC_SUPABASE_URL'), requireEnv('SUPABASE_SECRET_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },

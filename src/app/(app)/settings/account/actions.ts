@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 
 const CONFIRM = 'מחק';
 
+/** The form's state between submits (useActionState). */
 export type DeleteState = { error: string | null };
 
 /**

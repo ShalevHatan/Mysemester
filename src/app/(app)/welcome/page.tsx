@@ -58,6 +58,7 @@ function Step({ n, kind, skip }: { n: 1 | 2; kind: 'moodle' | 'yedion'; skip: Re
 
 const SKIP = 'inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4';
 
+/** The first sign-in guide; a demo account is sent home. */
 async function Guide({ searchParams }: { searchParams: Search }) {
   const claims = await requireUser();
   // A demo account has made-up data and never connects real sources.

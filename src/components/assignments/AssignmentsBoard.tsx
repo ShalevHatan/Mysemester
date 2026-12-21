@@ -18,6 +18,7 @@ const COLUMNS: { status: TaskStatus; title: string }[] = [
 ];
 const LABEL: Record<TaskStatus, string> = { not_started: 'לא התחלתי', in_progress: 'בעבודה', done: 'סומנה כהושלמה' };
 
+/** The board column an item sits in; "לא רלוונטי" counts as done. */
 const columnOf = (i: HomeItem): TaskStatus => (i.status === 'done' || i.status === 'not_relevant' ? 'done' : i.status === 'in_progress' ? 'in_progress' : 'not_started');
 
 /**

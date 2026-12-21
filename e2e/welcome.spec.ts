@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { settle } from './settle';
 import { seedMoodleSource, seedYedionSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 let newcomer: TestUser;
 let halfway: TestUser;
@@ -24,16 +25,11 @@ test.afterAll(async () => {
   for (const u of [newcomer, halfway, skipper, connected]) if (u) await deleteTestUser(u.id);
 });
 
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-}
+/** The guide's current step. */
 const guide = (page: Page) => page.getByRole('region', { name: /^צעד \d מתוך 2/ });
 
 test('a first sign-in lands on the guide: step 1 links to the Moodle export page and takes the link', async ({ page }) => {
-  await signIn(page, newcomer);
+  await signIn(page, newcomer, { home: false });
   await expect(page).toHaveURL('/welcome');
   await expect(page.getByRole('heading', { level: 1, name: 'מחברים את הסמסטר שלך' })).toBeVisible();
   await expect(guide(page)).toContainText('צעד 1 מתוך 2');
@@ -57,7 +53,7 @@ test('a first sign-in lands on the guide: step 1 links to the Moodle export page
 test('an arrow walks the student through step 1: open the page, come back, paste, send', async ({ page, context }) => {
   // The outside page is never loaded: the guide only needs the tab to open.
   await context.route('https://moodle27.braude.ac.il/**', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
-  await signIn(page, newcomer);
+  await signIn(page, newcomer, { home: false });
   const now = guide(page).locator('[aria-current="step"]');
   const open = guide(page).getByRole('link', { name: /פתח את דף הייצוא במודל/ });
   const stage = guide(page).locator('[data-stage]');
@@ -93,7 +89,7 @@ test('an arrow walks the student through step 1: open the page, come back, paste
 });
 
 test('"דלג בינתיים" twice reaches the home page, and the guide does not come back', async ({ page }) => {
-  await signIn(page, skipper);
+  await signIn(page, skipper, { home: false });
   await expect(page).toHaveURL('/welcome');
   await guide(page).getByRole('link', { name: 'דלג בינתיים' }).click();
   await expect(guide(page)).toContainText('צעד 2 מתוך 2');
@@ -108,14 +104,14 @@ test('"דלג בינתיים" twice reaches the home page, and the guide does no
 });
 
 test('with Moodle connected the guide opens on step 2; with both, it says so and leads home', async ({ page }) => {
-  await signIn(page, halfway);
+  await signIn(page, halfway, { home: false });
   await expect(page).toHaveURL('/');
   await page.goto('/welcome');
   await expect(guide(page)).toContainText('צעד 2 מתוך 2');
   await expect(guide(page).getByLabel('קישור היומן מתחנת המידע')).toBeVisible();
 
   await page.context().clearCookies();
-  await signIn(page, connected);
+  await signIn(page, connected, { home: false });
   await expect(page).toHaveURL('/');
   await page.goto('/welcome');
   await expect(page.getByText('הכול מחובר')).toBeVisible();
@@ -125,7 +121,7 @@ test('with Moodle connected the guide opens on step 2; with both, it says so and
 for (const width of [1280, 375]) {
   test(`the guide has no axe violations at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await signIn(page, newcomer);
+    await signIn(page, newcomer, { home: false });
     await expect(guide(page)).toBeVisible();
     await settle(page);
     const { violations } = await new AxeBuilder({ page }).analyze();

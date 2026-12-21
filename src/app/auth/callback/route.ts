@@ -4,6 +4,10 @@ import { publicEnv } from '@/lib/env';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
+/**
+ * Where the sign-in provider sends the student back: exchanges the code for a session and goes on
+ * to the page they asked for, or back to /login with an error code.
+ */
 export async function GET(request: NextRequest) {
   const to = (path: string) => NextResponse.redirect(new URL(path, publicEnv.siteUrl));
 

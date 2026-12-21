@@ -6,6 +6,7 @@ import { failure, refuse, studentWrite, type WriteResult } from '@/server/write/
 
 const STATUSES = ['not_started', 'in_progress', 'done'] as const;
 export type AssignmentStatus = (typeof STATUSES)[number];
+/** Client input: only a status from the list passes. */
 const isStatus = (v: unknown): v is AssignmentStatus => (STATUSES as readonly unknown[]).includes(v);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

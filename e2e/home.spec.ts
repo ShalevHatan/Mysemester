@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { seedHomeItems, type SeededHomeItems } from '../tests/integration/helpers/home-items';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
+import { signIn } from './sign-in';
 
 // Own users: a seeded student whose items the tests change in order, and one with nothing at all.
 test.describe.configure({ mode: 'serial' });
@@ -23,17 +24,13 @@ test.afterAll(async () => {
   await Promise.all([student, newcomer].filter(Boolean).map((u) => deleteTestUser(u.id)));
 });
 
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
-
+/** The "מה על הפרק" card. */
 const card = (page: Page) => page.getByRole('region', { name: 'מה על הפרק' });
+/** One of its groups, by name. */
 const group = (page: Page, name: string) => card(page).getByRole('region', { name, exact: true });
+/** An item's done box. */
 const box = (page: Page, title: string) => page.getByRole('checkbox', { name: `סימון השלמה: ${title}` });
+/** "הושלמו (N)", which opens the done list. */
 const doneButton = (page: Page) => card(page).getByRole('button', { name: /^הושלמו \(\d+\)$/ });
 
 /** Every CSS transition (entry stagger, popover) has finished, so axe sees settled colors. */
@@ -53,6 +50,7 @@ async function openPreConnection(page: Page) {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** Opens the done list if it is closed. */
 async function expandDone(page: Page) {
   const button = doneButton(page);
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
@@ -214,6 +212,7 @@ test('leaving the page during the fade still saves the check', async ({ page }) 
   await expect(box(page, items.preConnection)).toHaveAttribute('aria-checked', 'true');
 });
 
+/** The courses region, and its "מבחן בחודש הקרוב" chip. */
 const courses = (page: Page) => page.getByRole('region', { name: /^כל הקורסים/ });
 const examChip = (page: Page) => courses(page).getByRole('button', { name: /^מבחן בחודש הקרוב \d+$/ });
 

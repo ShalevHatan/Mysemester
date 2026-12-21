@@ -14,6 +14,7 @@ vi.mock('@/app/(app)/settings/sources/actions', () => ({
 
 const { SourcesList } = await import('./SourcesList');
 
+/** A healthy connected source on the given host. */
 const connected = (urlHost: string): SourceView => ({
   id: 's1',
   urlHost,
@@ -38,6 +39,7 @@ const FAILED = 'לא הצלחנו לטעון את המקורות. נסה לרע�
 type Read = SourceView | null | 'failed';
 const read = (r: Read = null) => (r === 'failed' ? { failed: true, source: null } : { failed: false, source: r });
 
+/** The list as static HTML; a source left out is not connected. */
 const render = (sources: { moodle?: Read; yedion?: Read }, matches = NO_MATCHES) =>
   renderToStaticMarkup(createElement(SourcesList, { moodle: read(sources.moodle), yedion: read(sources.yedion), matches }));
 

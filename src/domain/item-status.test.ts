@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { HomeItem } from './assignment-status';
 import { statusBeforeDone, unseenIds, withStatus } from './item-status';
 
+/** An item with defaults; each test overrides what it is about. */
 const item = (over: Partial<HomeItem> & { id: string }): HomeItem => ({
   course_id: 'c1',
   title: 'מטלה',

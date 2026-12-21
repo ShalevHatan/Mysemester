@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lastPractice, practiceLog } from './practice-log';
 
+/** A practice sheet, done or not. */
 const sheet = (id: string, done_at: string | null) => ({ id, done_at });
 
 describe('practiceLog', () => {

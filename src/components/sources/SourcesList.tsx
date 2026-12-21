@@ -14,6 +14,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
+/** "איך מוצאים את הקישור": the steps for copying the calendar links. */
 function Instructions() {
   return (
     <section aria-labelledby="how-title" className="flex flex-col gap-3">

@@ -9,9 +9,11 @@ import { Icon } from '@/components/ui/Icon';
 import { DAY_LETTERS, DAY_NAMES, MONTH_NAMES, spokenRange } from '@/domain/calendar';
 import type { CalendarEvent, HiddenSession } from '@/domain/calendar-view';
 
+/** A course and its color, for the calendar's legend. */
 export type CourseLegend = { id: string; name: string; color: string };
 
 export { DAY_LETTERS, DAY_NAMES, MONTH_NAMES };
+/** Each kind of event in a word, for its spoken name (eventLabel). */
 export const KIND_LABEL: Record<CalendarEvent['kind'], string> = {
   session: 'שיעור',
   exam: 'מבחן',
@@ -20,11 +22,14 @@ export const KIND_LABEL: Record<CalendarEvent['kind'], string> = {
   due: 'מועד',
 };
 
+/** "2026-12-01" -> "1.12". */
 export const shortDate = (day: string) => {
   const [, m, d] = day.split('-').map(Number);
   return `${d}.${m}`;
 };
+/** 0 (Sunday) to 6. Read at noon UTC, so the day never slips. */
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
+/** The Hebrew weekday of a day: its name ("ראשון") or its letter ("א׳"). */
 export const dayName = (day: string) => DAY_NAMES[weekday(day)];
 export const dayLetter = (day: string) => DAY_LETTERS[weekday(day)];
 
@@ -50,6 +55,7 @@ export const CAL_SURFACE = 'bg-[color:color-mix(in_srgb,var(--color-accent)_9%,w
 export const CAL_DIM = 'bg-[color:color-mix(in_srgb,var(--color-accent)_18%,white)]';
 export const CAL_HEAD = 'bg-accent text-white';
 
+/** Hands the course's color to EVENT_TONE's classes (the `--ev` variable). No course: the grey of a control's border. */
 export const eventColor = (color: string | null) => ({ '--ev': color ?? 'var(--color-control-border)' }) as CSSProperties;
 
 /** "הגשה" or "בוחן": the first part of a due marker's meta. */
@@ -61,6 +67,7 @@ export const eventLabel = (e: CalendarEvent) =>
     ? `${e.title}, ${e.meta}, ${dayName(e.date)} ${shortDate(e.date)}${e.allDay ? '' : ` ${e.start}`}${e.done ? ', בוצע' : ''}`
     : `${e.title} ${spokenRange(e.start, e.end)}, ${KIND_LABEL[e.kind]}, ${dayName(e.date)} ${shortDate(e.date)}. ${e.meta}`;
 
+/** The flag that marks a due date in the month view. */
 export function FlagIcon({ className = 'size-3' }: { className?: string }) {
   return (
     <Icon name="flag" className={className} />

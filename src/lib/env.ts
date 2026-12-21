@@ -1,3 +1,4 @@
+/** The NEXT_PUBLIC_ settings, checked. Nothing here is secret: all of it reaches the browser. */
 export type PublicEnv = {
   supabaseUrl: string;
   supabasePublishableKey: string;
@@ -37,6 +38,7 @@ function httpOrigin(value: string): string | null {
 const TURNSTILE_KEY = /^[0-9A-Za-z_-]{10,100}$/;
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
 
+/** Checks the public variables and throws one EnvError that names every missing or invalid one. */
 export function parsePublicEnv(raw: Record<string, string | undefined>): PublicEnv {
   const urlKey = 'NEXT_PUBLIC_SUPABASE_URL';
   const keyKey = 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY';
@@ -70,6 +72,7 @@ export function parsePublicEnv(raw: Record<string, string | undefined>): PublicE
   };
 }
 
+/** The public settings of this process, checked. */
 function readPublicEnv(): PublicEnv {
   // Next inlines NEXT_PUBLIC_* at build time only for literal `process.env.NAME` reads,
   // so each key is spelled out here instead of passing process.env wholesale.
@@ -89,6 +92,7 @@ function readPublicEnv(): PublicEnv {
 let cached: PublicEnv | undefined;
 const field = <K extends keyof PublicEnv>(key: K): PublicEnv[K] => (cached ??= readPublicEnv())[key];
 
+/** The checked settings; reading a field is what triggers the check. */
 export const publicEnv: PublicEnv = {
   get supabaseUrl() { return field('supabaseUrl'); },
   get supabasePublishableKey() { return field('supabasePublishableKey'); },

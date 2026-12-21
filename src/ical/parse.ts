@@ -1,5 +1,6 @@
 import { zonedLocalToUtc } from '@/ical/zoned-time'
 
+/** A VEVENT, with the fields the app reads. */
 export type IcalEvent = {
   uid: string
   summary: string
@@ -32,6 +33,7 @@ export class NotACalendarError extends Error {
 
 type Line = { name: string; params: string; value: string }
 
+/** The text as logical lines: a line that starts with a space or a tab continues the one before it (iCalendar folding). */
 function unfold(text: string): string[] {
   const out: string[] = []
   for (const raw of text.split(/\r\n|\n|\r/)) {
@@ -44,6 +46,7 @@ function unfold(text: string): string[] {
   return out
 }
 
+/** `NAME;PARAMS:value` taken apart, name and params in capitals. Null for a line with no name. */
 function parseLine(line: string): Line | null {
   const colon = line.indexOf(':')
   if (colon <= 0) return null
@@ -54,6 +57,7 @@ function parseLine(line: string): Line | null {
   return { name, params, value: line.slice(colon + 1) }
 }
 
+/** Undoes iCalendar's escapes: backslash-n is a line break; a backslash before `\`, `;` or `,` leaves the character itself. */
 function unescapeText(s: string): string {
   return s.replace(/\\([\\;,nN])/g, (_, c: string) =>
     c === 'n' || c === 'N' ? '\n' : c,
@@ -80,6 +84,11 @@ function splitList(s: string): string[] {
   return parts.map(unescapeText).filter((p) => p !== '')
 }
 
+/**
+ * A date-time line as ISO UTC. Read: a UTC time (ends in Z), or a local time with
+ * TZID=Asia/Jerusalem. Anything else (another zone, a date with no time, a date that does not
+ * exist) throws UnsupportedDateError.
+ */
 function parseDate(l: Line): string {
   const tzid = /(?:^|;)TZID=([^;]*)/.exec(l.params)?.[1]
   if (tzid !== undefined && tzid !== 'ASIA/JERUSALEM') {
@@ -107,6 +116,7 @@ function parseDate(l: Line): string {
   return date.toISOString()
 }
 
+/** The events only; parseICalDetailed also says how many were dropped. */
 export function parseICal(text: string): IcalEvent[] {
   return parseICalDetailed(text).events
 }
@@ -161,6 +171,7 @@ export function parseICalDetailed(text: string): {
   return { events, dropped }
 }
 
+/** parseDate, with null for a missing line or a date the parser does not read. */
 function tryParseDate(l: Line | undefined): string | null {
   if (!l) return null
   try {
@@ -171,6 +182,7 @@ function tryParseDate(l: Line | undefined): string | null {
   }
 }
 
+/** The event of one VEVENT's lines, or null when it has no UID or no readable start. */
 function build(lines: Line[]): IcalEvent | null {
   const get = (n: string) => lines.find((l) => l.name === n)
   const uid = get('UID')?.value.trim()

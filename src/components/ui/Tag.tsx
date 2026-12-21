@@ -10,6 +10,7 @@ const TONES: Record<TagTone, string> = {
   accent: 'bg-accent-bg text-accent',
 };
 
+/** A small rounded label for a status or a kind. */
 export function Tag({ tone = 'neutral', className = '', children }: { tone?: TagTone; className?: string; children: ReactNode }) {
   return (
     <span

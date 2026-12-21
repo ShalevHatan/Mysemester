@@ -1,6 +1,7 @@
 import 'server-only';
 import { validateMoodleUrl, validateYedionUrl } from '@/sync/source-url';
 
+/** Why a download failed. A redirect is `auth_or_moved`: redirects are never followed. */
 export type FetchIcalCode =
   | 'network'
   | 'timeout'
@@ -13,10 +14,12 @@ export type FetchIcalCode =
 
 export type FetchIcalResult = { ok: true; body: string } | { ok: false; code: FetchIcalCode };
 
+/** The content types accepted as a calendar. */
 export const MOODLE_MEDIA_TYPES = ['text/calendar'] as const;
 // Cloud experiment: Yedion answers 200 text/calendar (Content-Disposition: attachment), no redirect.
 export const YEDION_MEDIA_TYPES = ['text/calendar'] as const;
 
+/** The limits, and a fetch that tests replace. Defaults: 10 seconds, 1 MB, Moodle's content types. */
 export type FetchIcalOpts = {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
@@ -26,6 +29,10 @@ export type FetchIcalOpts = {
 
 const fail = (code: FetchIcalCode): FetchIcalResult => ({ ok: false, code });
 
+/**
+ * Downloads a calendar export. The URL is checked again and rebuilt here, a redirect is refused,
+ * and the body is cut off at `maxBytes`. Every failure comes back as a code; nothing is thrown.
+ */
 export async function fetchIcal(url: URL, opts: FetchIcalOpts = {}): Promise<FetchIcalResult> {
   const { fetchImpl = fetch, timeoutMs = 10_000, maxBytes = 1_000_000, allowedMediaTypes = MOODLE_MEDIA_TYPES } = opts;
 

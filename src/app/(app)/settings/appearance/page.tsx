@@ -8,6 +8,7 @@ import { requireUser } from '@/server/auth/require-user';
 
 export const metadata: Metadata = { title: 'מראה' };
 
+/** The background color choice, read from this device's cookie. */
 async function Settings() {
   await requireUser();
   const current = parseCanvasTheme((await cookies()).get(CANVAS_COOKIE)?.value);

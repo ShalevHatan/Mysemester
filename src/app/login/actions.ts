@@ -6,8 +6,10 @@ import type { LoginErrorCode } from '@/lib/auth/messages';
 import { logEvent } from '@/server/log';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
+/** The form's state between submits (useActionState). */
 export type PasswordLoginState = { error: LoginErrorCode | null };
 
+/** Starts the Google sign-in: the browser goes to Google and comes back at /auth/callback. */
 export async function signInWithGoogle(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -22,6 +24,7 @@ export async function signInWithGoogle(): Promise<void> {
   redirect(data.url);
 }
 
+/** Email and password sign-in, for local work and CI only: refused unless enablePasswordLogin is on. */
 export async function signInWithPassword(
   _prev: PasswordLoginState,
   formData: FormData,

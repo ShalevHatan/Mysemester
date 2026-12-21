@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Checkbox } from './Checkbox';
 
 const noop = () => {};
+/** The checkbox as static HTML. */
 const render = (checked: boolean, extra: Record<string, unknown> = {}) =>
   renderToStaticMarkup(createElement(Checkbox, { checked, label: 'סמן כהושלם: מטלה 1', onCheckedChange: noop, ...extra }));
 

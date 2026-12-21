@@ -6,12 +6,14 @@ const root = join(import.meta.dirname, '..', '..', '..');
 const css = readFileSync(join(root, 'src', 'app', 'globals.css'), 'utf8');
 const checkbox = readFileSync(join(import.meta.dirname, 'Checkbox.tsx'), 'utf8');
 
+/** The value of a CSS custom property in the stylesheet; a missing one fails the test. */
 const token = (name: string) => {
   const match = css.match(new RegExp(`--${name}:\\s*([^;]+);`));
   if (!match) throw new Error(`missing token --${name}`);
   return match[1].trim();
 };
 
+/** Relative luminance of a #rrggbb color (WCAG). */
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -19,11 +21,14 @@ const luminance = (hex: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+/** The WCAG contrast ratio of two colors. */
 const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+/** "200ms" -> 200. */
 const ms = (value: string) => Number(value.replace('ms', ''));
+/** Every #rrggbb in a value. */
 const hexes = (value: string) => [...value.matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
 
 /** The declarations of the first rule whose selector is exactly `selector`. */
@@ -36,6 +41,7 @@ const block = (selector: string) => {
 /** A white wash of the given alpha over an opaque color. */
 const whiteOver = (hex: string, alpha: number) =>
   `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - alpha) + 255 * alpha).toString(16).padStart(2, '0')).join('')}`;
+/** The alpha of an rgba() value. */
 const alphaOf = (rgba: string) => Number(rgba.match(/,\s*([\d.]+)\)$/)?.[1]);
 
 describe('design tokens', () => {

@@ -4,13 +4,17 @@ import { isPushServiceUrl } from '@/lib/push/endpoint';
 import type { Database } from '@/lib/supabase/database.types';
 import { loadReminderInput } from '@/server/reminders/load';
 
+/** A device that asked for pushes, as stored: its Web Push endpoint and keys. */
 export type PushSubscriptionRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
+/** What one push shows, and the page a tap opens. */
 export type PushPayload = { title: string; body: string; url: string; tag: string };
 /** Sends one push; resolves to 'ok', 'gone' (the subscription expired: 404/410) or 'failed'. */
 export type SendPush = (sub: PushSubscriptionRow, payload: PushPayload) => Promise<'ok' | 'gone' | 'failed'>;
 
+/** The counts a delivery run reports. `deferred`: users left for the next run (see `stopAt`). */
 export type DeliveryTally = { users: number; sent: number; gone: number; failed: number; skipped: number; deferred: number };
 
+/** How a run is bounded in time. */
 export type DeliveryOptions = {
   /** Where in the user list this run starts, so a slow run does not always leave the same users out. */
   startAt?: number;
@@ -63,6 +67,11 @@ export async function deliverReminders(
   return tally;
 }
 
+/**
+ * One user's reminders to each of their devices: claim the delivery, send, and on a failed send
+ * give the claim back. The push itself names no course and no item: it only says something needs
+ * attention, and a tap opens the course's tasks.
+ */
 async function deliverToUser(
   db: SupabaseClient<Database>,
   now: number,

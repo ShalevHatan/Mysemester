@@ -3,6 +3,7 @@ import { isSameOriginRequest } from '@/lib/auth/origin';
 import { publicEnv } from '@/lib/env';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
+/** Signs the student out, on this device or on all of them, and sends them to /login. */
 export async function POST(request: Request) {
   // Another site must not be able to sign the student out (logout CSRF).
   if (!isSameOriginRequest(request.headers, publicEnv.siteUrl)) return new NextResponse(null, { status: 403 });

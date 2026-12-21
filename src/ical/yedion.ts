@@ -1,8 +1,10 @@
 import { normalizeCourseName, splitLecturer } from '@/domain/course-name'
 import { parseICalDetailed, type IcalEvent } from '@/ical/parse'
 
+/** A course as the Yedion names it. `nameKey` is the normalized name that courses are matched by. */
 export type CourseRef = { name: string; nameKey: string }
 
+/** What a Yedion export holds: class sessions, exams, holiday and term markers, and the terms' dates. */
 export type YedionPayload = {
   sessions: {
     sourceUid: string
@@ -43,7 +45,9 @@ const EXAM_RE = /^מבחן מועד (\d+) (הרצאה|בחינות אמצע) - (
 // instead of scanning to the end of the text (quadratic time on a hostile export).
 const TEMPLATE_RE = /\{\{[^{}]*\}\}/g
 
+/** The text without the Yedion's `{{...}}` placeholders. */
 const clean = (s: string) => s.replace(TEMPLATE_RE, '').trim()
+/** A course by its name as written, with the key it is matched by. */
 const ref = (name: string): CourseRef => ({ name, nameKey: normalizeCourseName(name) })
 
 const localDateFmt = new Intl.DateTimeFormat('en-CA', {
@@ -52,10 +56,12 @@ const localDateFmt = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 })
+/** The Jerusalem day of an instant, "YYYY-MM-DD". */
 const localDate = (iso: string) => localDateFmt.format(new Date(iso))
 
 type SessionPart = { e: IcalEvent; type: 'lecture' | 'tutorial' | 'unknown'; summary: string; cancelled: boolean }
 
+/** A whole Yedion export, sorted by each event's description and summary. `skipped` counts the events it could not use. */
 export function mapYedionCalendar(text: string): YedionPayload {
   const { events, dropped } = parseICalDetailed(text)
   const out: YedionPayload = { sessions: [], exams: [], markers: [], terms: [], skipped: dropped }

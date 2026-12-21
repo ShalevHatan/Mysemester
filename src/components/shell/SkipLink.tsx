@@ -1,3 +1,4 @@
+/** "דלג לתוכן": seen only when the keyboard focuses it; jumps past the navigation to #main. */
 export function SkipLink() {
   return (
     <nav aria-label="דילוג">

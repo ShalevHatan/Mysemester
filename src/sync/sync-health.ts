@@ -2,6 +2,7 @@ import 'server-only';
 import { SYNC_EVERY_MS, type SourceKind } from '@/domain/source-health';
 import { createAdminClient } from '@/server/supabase/admin';
 
+/** A source's kind, when it was connected and when a sync last tried it. */
 export type AttemptRow = { kind: string; created_at: string; last_attempt_at: string | null };
 
 /** A source not tried for this many rounds of its pace means the scheduled sync is not keeping up. */

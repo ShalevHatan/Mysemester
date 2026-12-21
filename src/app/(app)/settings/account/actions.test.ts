@@ -17,6 +17,7 @@ vi.mock('@/server/supabase/server', () => ({ createSupabaseServerClient: async (
 
 const { deleteAccount } = await import('./actions');
 
+/** The form with the confirmation word typed. */
 const confirmed = () => {
   const f = new FormData();
   f.set('confirm', 'מחק');

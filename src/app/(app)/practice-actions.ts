@@ -32,6 +32,7 @@ export async function addSheet(courseId: string, label: string, clientRequestId:
   });
 }
 
+/** Deletes a practice record. */
 export async function deleteSheet(id: string): Promise<WriteResult> {
   return studentWrite({
     event: 'home.sheet',

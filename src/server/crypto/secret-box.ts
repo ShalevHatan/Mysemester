@@ -1,6 +1,7 @@
 import 'server-only';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
+/** An encrypted secret as stored, with the version of the key that sealed it. */
 export type SealedSecret = {
   ciphertext: string;
   iv: string;
@@ -12,10 +13,12 @@ const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
+/** AES-256 takes a 32-byte key. */
 function assertKey(key: Buffer): void {
   if (key.length !== KEY_BYTES) throw new Error('secret-box: key must be 32 bytes');
 }
 
+/** Without `aad` the ciphertext is not bound to its row, so an empty one is refused. */
 function assertAad(aad: string): void {
   if (!aad) throw new Error('secret-box: aad is required');
 }

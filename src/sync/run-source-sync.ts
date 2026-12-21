@@ -10,8 +10,10 @@ import { courseColor } from '@/sync/course-color';
 import { fetchIcal, MOODLE_MEDIA_TYPES, YEDION_MEDIA_TYPES } from '@/sync/fetch-ical';
 import { type SourceKind, validateSourceUrl } from '@/sync/source-url';
 
+/** How a sync ended. `skipped_locked`: it never started (already running, too soon, the host is busy, or the source is disabled). */
 export type SyncOutcome = 'success' | 'error' | 'skipped_locked';
 export type SyncResult = { outcome: SyncOutcome; code?: string; counts?: Record<string, number> };
+/** What a caller or a test may replace. */
 export type SyncDeps = {
   fetchImpl?: typeof fetch;
   now?: () => Date;
@@ -49,6 +51,7 @@ const COUNT_KEYS: Record<SourceKind, readonly string[]> = {
   ],
 };
 
+/** The counts the database reported, kept to the keys this kind is known to have; a missing or non-numeric one is 0. */
 function toCounts(kind: SourceKind, raw: Json): Record<string, number> {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const counts: Record<string, number> = {};

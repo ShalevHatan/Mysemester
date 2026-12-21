@@ -10,6 +10,7 @@ import { Select, TimeSelect } from '@/components/ui/Select';
 import { toast } from '@/components/ui/Toaster';
 import { MAX_TITLE, MAX_TOPIC, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
 
+/** A course the item can belong to. */
 export type ManualCourse = { id: string; name: string };
 /** An existing manual item, for "עריכת פריט". */
 export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string; dueHasTime?: boolean; topic?: string | null };
@@ -17,6 +18,7 @@ export type ManualItemValue = { id: string; kind: string; title: string; courseI
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
 const LAST_MINUTE = ['23:59'];
 
+/** The form for a new item; the course is filled in only when there is just one. */
 const emptyForm = (courses: ManualCourse[]): ManualItemInput => ({
   // No type until the student picks one: a task or an assignment.
   kind: '',
@@ -28,6 +30,7 @@ const emptyForm = (courses: ManualCourse[]): ManualItemInput => ({
   topic: '',
 });
 
+/** The form filled from an existing item, its due instant back as a Jerusalem date and time. */
 const fromItem = (item: ManualItemValue): ManualItemInput => ({
   kind: item.kind,
   title: item.title,

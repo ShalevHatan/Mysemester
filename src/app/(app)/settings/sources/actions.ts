@@ -10,6 +10,7 @@ import { runSourceSync } from '@/sync/run-source-sync';
 import { type SourceKind, validateSourceUrl } from '@/sync/source-url';
 import { isUuid } from '@/domain/uuid';
 
+/** The form's state between submits (useActionState). */
 export type ConnectState = { error: SourceErrorCode | null };
 
 // Server-enforced cooldown between user-started syncs of one source (claim_source_sync).

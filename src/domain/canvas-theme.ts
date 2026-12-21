@@ -4,6 +4,7 @@ export type CanvasTheme = (typeof CANVAS_THEMES)[number];
 
 export const DEFAULT_CANVAS_THEME: CanvasTheme = 'mint';
 
+/** The themes' names as the student sees them. */
 export const CANVAS_THEME_LABEL: Record<CanvasTheme, string> = {
   mint: 'ירקרק',
   pink: 'ורוד',

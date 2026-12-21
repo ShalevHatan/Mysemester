@@ -50,6 +50,7 @@ async function loadSource(supabase: Supabase, kind: 'moodle' | 'yedion'): Promis
   return { failed: false, source: view };
 }
 
+/** The two sources and the courses waiting to be matched; a demo account gets a note instead. */
 async function Sources() {
   // Request-time data: the session and the student's rows.
   const claims = await requireUser();

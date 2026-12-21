@@ -32,6 +32,7 @@ type Timing = {
   jsKb: number;
 };
 
+/** The page's timings and script weight, read in the browser from the Performance API. */
 function measure(page: Page): Promise<Timing> {
   return page.evaluate(
     () =>

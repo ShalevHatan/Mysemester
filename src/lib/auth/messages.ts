@@ -1,3 +1,4 @@
+/** Why a sign-in failed; the value travels in `?error=`. */
 export type LoginErrorCode = 'access_denied' | 'exchange_failed' | 'invalid_credentials' | 'unknown';
 
 const MESSAGES: Record<LoginErrorCode, string> = {

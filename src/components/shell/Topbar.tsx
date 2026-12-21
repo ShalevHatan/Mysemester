@@ -46,6 +46,10 @@ async function Reminders() {
   return reminders ? <ReminderCenter reminders={reminders} /> : null;
 }
 
+/**
+ * The bar above the signed-in pages: today's date with the semester, and the reminders. Each one
+ * loads on its own (Suspense), so neither holds the page back. Left out of print.
+ */
 export function Topbar() {
   return (
     <header className="material-heavy flex min-h-12 items-center justify-between gap-4 rounded-[18px] px-4 py-0.5 print:hidden">

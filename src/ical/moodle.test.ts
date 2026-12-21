@@ -15,6 +15,7 @@ const text = readFileSync(
   'utf8',
 )
 
+/** A Moodle event with defaults; each test overrides what it is about. */
 const ev = (over: Partial<IcalEvent>): IcalEvent => ({
   uid: 'u@m',
   summary: 'תאריך הגשה בוחן 3',

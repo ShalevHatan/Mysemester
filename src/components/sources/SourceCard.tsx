@@ -8,6 +8,7 @@ import { CARD_HEADING_ID, YEDION_HEADING_ID } from './heading-ids';
 
 export type SourceKindView = 'moodle' | 'yedion';
 
+/** A connected source as its card shows it. */
 export type SourceView = {
   id: string;
   urlHost: string;
@@ -38,12 +39,17 @@ const COPY = {
   },
 } as const;
 
+/** Each source's title, and the id of its card's heading (focus is moved there after an action). */
 export const SOURCE_TITLE: Record<SourceKindView, string> = { moodle: COPY.moodle.title, yedion: COPY.yedion.title };
 export const SOURCE_HEADING_ID: Record<SourceKindView, string> = {
   moodle: COPY.moodle.headingId,
   yedion: COPY.yedion.headingId,
 };
 
+/**
+ * A connected source: its state, its last sync and any error, with "רענן עכשיו", disconnect and a form
+ * to replace the link (open from the start when the link stopped working).
+ */
 export function SourceCard({ kind, source }: { kind: SourceKindView; source: SourceView }) {
   const { lastSuccessAt, lastErrorCode, totals } = source;
   const copy = COPY[kind];

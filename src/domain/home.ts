@@ -46,6 +46,7 @@ export type HomeHeader = {
   quickAdd: { courses: { id: string; name: string }[]; targets: StudyTarget[] } | null;
 };
 
+/** What the home page shows: one of three modes. */
 export type HomeView =
   /** A first sign-in with nothing connected: go to the guide (/welcome). */
   | { mode: 'guide' }

@@ -1,3 +1,4 @@
+/** The two sources a student connects: Moodle (assignments and quizzes) and the Yedion (classes and exams). */
 export type SourceKind = 'moodle' | 'yedion';
 
 const HOUR_MS = 60 * 60 * 1000;

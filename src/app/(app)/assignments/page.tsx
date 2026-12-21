@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: 'מטלות' };
 /** Two weeks of done items: enough to undo, not the whole semester. */
 const DONE_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
+/** The board's data, read once per request. */
 async function loadBoard() {
   await requireUser();
   const now = Date.now();
@@ -32,6 +33,7 @@ async function loadBoard() {
   return { now, moodle, courses, items };
 }
 
+/** The assignments board, or an error line when its data did not load. */
 async function Board() {
   const { now, moodle, courses, items } = await loadBoard();
   if (courses.error || items.error) {

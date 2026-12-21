@@ -15,6 +15,7 @@ function deferredSave() {
   return { save, calls };
 }
 
+/** Lets the pending promises run. */
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('createStatusQueue', () => {

@@ -34,6 +34,7 @@ function LastPractice({ row }: { row: CourseSummary }) {
   );
 }
 
+/** The exam cell: the next exam, when it is and how far off. */
 function Exam({ row }: { row: CourseSummary }) {
   if (!row.exam) return <span className="text-text-muted">אין מועד ידוע</span>;
   return (
@@ -46,6 +47,7 @@ function Exam({ row }: { row: CourseSummary }) {
   );
 }
 
+/** The cell of the next open submission; an overdue one is marked. */
 function Next({ row }: { row: CourseSummary }) {
   if (!row.next) return <span className="text-text-muted">אין הגשות פתוחות</span>;
   return (
@@ -59,6 +61,7 @@ function Next({ row }: { row: CourseSummary }) {
   );
 }
 
+/** The course's name as a link to its record, with its code under it. */
 const CourseName = ({ row }: { row: CourseSummary }) => (
   <span className="flex flex-col">
     <Link href={`/courses/${row.id}`} className="text-card underline decoration-separator decoration-2 underline-offset-4 hover:decoration-current">

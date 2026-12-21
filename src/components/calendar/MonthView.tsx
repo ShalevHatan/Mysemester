@@ -28,10 +28,12 @@ import {
 const CELL_EVENTS = 3;
 /** What a full day cell shows first: due dates and exams, then classes, study time and busy blocks. */
 const RANK: Record<CalendarEvent['kind'], number> = { due: 0, exam: 0, session: 1, study: 2, block: 3 };
+/** By rank, then by start. */
 const byImportance = (a: CalendarEvent, b: CalendarEvent) => RANK[a.kind] - RANK[b.kind] || a.start.localeCompare(b.start);
 
 const NAV = 'pressable inline-flex min-h-11 items-center rounded-[10px] px-3 font-medium text-accent hover:bg-fill aria-[current=page]:text-text-muted';
 const monthHref = (month: string) => `/calendar?view=month&month=${month}`;
+/** "2026-12-07" -> 7. */
 const dayNumber = (day: string) => Number(day.slice(8));
 
 /**

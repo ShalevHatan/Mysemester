@@ -8,6 +8,7 @@ import { toast } from '@/components/ui/Toaster';
 import { activityText, actorText, type ActivityRow } from '@/domain/activity';
 import { formatDue } from '@/domain/format-due';
 
+/** A note as stored. */
 export type NoteRow = { id: string; body: string; created_at: string; updated_at: string };
 
 /** Asks the notes cube to focus its field ("רשום הערה" in the header). */
@@ -167,6 +168,7 @@ export function NotesPanel({ courseId, notes }: { courseId: string; notes: NoteR
   );
 }
 
+/** One activity entry: what happened, when and by whom. */
 const activityRow = (r: ActivityRow, courseNames?: Map<string, string>) => (
   <li key={r.id} className="flex flex-col gap-0.5 py-2">
     <span>

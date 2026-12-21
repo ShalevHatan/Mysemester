@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { settle } from './settle';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { seedFailedMoodleSource, seedMoodleSource } from '../tests/integration/helpers/sources';
-import { readUsers, type Credentials } from './credentials';
+import { readUsers } from './credentials';
+import { signIn } from './sign-in';
 
 const { a: userA, b: userB } = readUsers();
 
@@ -12,14 +13,6 @@ test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
   await seedMoodleSource(userA.id);
 });
-
-async function signIn(page: Page, user: Credentials) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
 
 test('pasting a non-Moodle link shows the Hebrew message and saves nothing', async ({ page }) => {
   await signIn(page, userB);

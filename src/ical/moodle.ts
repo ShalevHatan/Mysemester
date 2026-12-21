@@ -1,5 +1,6 @@
 import { parseICalDetailed, type IcalEvent } from '@/ical/parse'
 
+/** An event of the Moodle export that the app keeps: an assignment's due time, or a quiz closing or opening. */
 export type MoodleItem = {
   sourceUid: string
   kind: 'assignment' | 'quiz_close' | 'quiz_open'
@@ -38,6 +39,7 @@ export function normalizeMoodleUrl(value: string | null | undefined): string | n
   return u.origin === MOODLE_ORIGIN && u.username === '' && u.password === '' ? u.href : null
 }
 
+/** Whether a link may be stored and shown as a Moodle link; see normalizeMoodleUrl. */
 export function isMoodleUrl(value: string | null | undefined): value is string {
   return normalizeMoodleUrl(value) !== null
 }
@@ -64,6 +66,10 @@ export function moodleCourseUrl(shortname: string): string | null {
   return `${MOODLE_ORIGIN}/course/view.php?name=${encodeURIComponent(s)}`
 }
 
+/**
+ * One Moodle event as an item, or null when it is not one the app keeps: its category must name a
+ * course and its summary must be one of Moodle's Hebrew phrases (SUMMARY_PATTERNS).
+ */
 export function mapMoodleEvent(e: IcalEvent): MoodleItem | null {
   const category = (e.categories[0] ?? '').trim()
   const cat = COURSE_RE.exec(category)
@@ -88,6 +94,7 @@ export function mapMoodleEvent(e: IcalEvent): MoodleItem | null {
   return null
 }
 
+/** A whole Moodle export. `skipped` counts the events the parser dropped and those that are not items. */
 export function mapMoodleCalendar(text: string): {
   items: MoodleItem[]
   skipped: number

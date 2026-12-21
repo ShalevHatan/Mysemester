@@ -30,6 +30,7 @@ const ACTIVITY_SHOWN = 8;
 /** The tasks cube: reminders link here (`/courses/<id>#tasks`). */
 const TASKS_ANCHOR = 'tasks';
 
+/** The course's record: its summary, notes and activity, read together. */
 async function Record({ params }: { params: Params }) {
   await requireUser();
   const { id } = await params;

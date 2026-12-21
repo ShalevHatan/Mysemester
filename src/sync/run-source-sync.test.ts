@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // path is reachable only with a fake client: a minimal chainable stand-in.
 const calls: string[] = [];
 const state = { sourceUpdateFails: false };
+/**
+ * A stand-in for a Supabase query: every builder method returns it, asking for one row gives
+ * `result`, and awaiting it gives `awaited()`.
+ */
 function query(result: unknown, awaited: () => unknown = () => ({ error: null })) {
   const q: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'update', 'insert']) q[m] = () => q;

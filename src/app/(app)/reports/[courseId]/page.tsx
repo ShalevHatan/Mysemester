@@ -18,6 +18,7 @@ export const metadata: Metadata = { title: 'דוח קורס' };
 
 type Params = Promise<{ courseId: string }>;
 
+/** One course's report, or an error line when it could not be made. */
 async function CourseReportView({ params }: { params: Params }) {
   await requireUser();
   const { courseId } = await params;

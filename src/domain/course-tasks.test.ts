@@ -4,6 +4,7 @@ import { courseTasks } from './course-tasks';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z');
 
+/** An item with defaults; each test overrides what it is about. */
 const item = (id: string, due: string, over: Partial<HomeItem> = {}): HomeItem => ({
   id,
   course_id: 'c1',

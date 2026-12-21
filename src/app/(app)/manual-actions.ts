@@ -54,6 +54,7 @@ export async function updateManualItem(id: string, input: ManualItemInput): Prom
   });
 }
 
+/** Deletes an item the student added by hand. */
 export async function deleteManualItem(id: string): Promise<ManualResult> {
   return studentWrite({
     event: 'home.manual',

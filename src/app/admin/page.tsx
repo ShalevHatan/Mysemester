@@ -36,6 +36,7 @@ function ago(iso: string | null, now: number): string {
   return 'עכשיו';
 }
 
+/** A greeting by the hour in Jerusalem. */
 function greeting(now: Date): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Jerusalem' }).format(now));
   if (hour < 5) return 'לילה טוב';

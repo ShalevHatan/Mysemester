@@ -80,6 +80,7 @@ const YEDION_MESSAGES: Record<string, string> = {
   unrecognized: 'לא הצלחנו לקרוא אף אירוע ביומן מהידיעון, ולכן לא עדכנו כלום. ננסה שוב אוטומטית.',
 };
 
+/** A sync error code as a Hebrew sentence for the student; a code with no sentence of its own gets a general one. */
 export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'moodle'): string {
   const table = kind === 'yedion' ? YEDION_MESSAGES : MESSAGES;
   return Object.hasOwn(table, code) ? table[code] : 'הסנכרון נכשל. ננסה שוב אוטומטית.';
@@ -88,6 +89,7 @@ export function sourceErrorMessage(code: string, kind: 'moodle' | 'yedion' = 'mo
 /** Skips that mean no sync happened for a reason the student should hear about. */
 export const REPORTED_SKIPS = new Set(['cooldown', 'host_busy']);
 
+/** As much of a sync's result as the screen needs. */
 export type SyncResultView = { sourceId: string; outcome: string; code?: string; kind?: 'moodle' | 'yedion' };
 
 /** The one line shown after "רענן עכשיו": the first problem, or success, or nothing to refresh. */

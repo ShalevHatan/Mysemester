@@ -17,6 +17,7 @@ const moodle = (lastSuccessAt: string | null, lastErrorCode: string | null = nul
   sourceHealth('moodle', { created_at: '2026-11-01T08:00:00Z', status: 'active', last_success_at: lastSuccessAt, last_error_code: lastErrorCode }, NOW);
 const fresh = moodle('2026-12-01T11:00:00Z');
 
+/** An item with defaults; each test overrides what it is about. */
 const item = (over: Partial<HomeItem> = {}): HomeItem => ({
   id: 'i1',
   course_id: 'c1',
@@ -38,6 +39,7 @@ const week = item({ id: 'w1', title: 'השבוע 1', due_at: '2026-12-04T21:59:0
 const done = item({ id: 'd1', title: 'הושלמה 1', status: 'done' });
 const pre = item({ id: 'p1', title: 'לפני 1', due_at: '2026-11-20T10:00:00Z', pre_connection: true });
 
+/** The card as static HTML, with the default lists unless told otherwise. */
 const render = (p: Partial<Props> = {}) =>
   renderToStaticMarkup(
     createElement(TasksCard, {

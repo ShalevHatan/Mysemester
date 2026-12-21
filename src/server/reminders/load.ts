@@ -7,6 +7,7 @@ import { loadSourceHealth } from '@/server/sources/health';
 /** The student's RLS client, or the delivery job's admin client with an explicit userId. */
 type Client = SupabaseClient<Database>;
 
+/** `stale`: the reminder comes from Moodle and the last Moodle sync is old, so it may no longer be true. */
 export type ReminderView = Reminder & { stale: boolean };
 
 /** Everything the reminders need, read through whichever client is given (RLS for the student). */

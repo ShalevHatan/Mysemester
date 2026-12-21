@@ -3,7 +3,8 @@ import { settle } from './settle';
 import { expect, test, type Page } from '@playwright/test';
 import { seedMoodleSource, seedYedionSource } from '../tests/integration/helpers/sources';
 import { createTestUser, deleteTestUser, type TestUser } from '../tests/integration/helpers/users';
-import { readUsers, type Credentials } from './credentials';
+import { readUsers } from './credentials';
+import { signIn } from './sign-in';
 
 const { b: userB } = readUsers();
 const YEDION_LABEL = 'קישור היומן מתחנת המידע';
@@ -27,14 +28,7 @@ test.afterAll(async () => {
   if (userC) await deleteTestUser(userC.id);
 });
 
-async function signIn(page: Page, user: Credentials) {
-  await page.goto('/login/password');
-  await page.getByLabel('מייל').fill(user.email);
-  await page.getByLabel('סיסמה').fill(user.password);
-  await page.getByRole('button', { name: 'כניסה', exact: true }).click();
-  await expect(page).toHaveURL('/');
-}
-
+/** The Yedion's section of the sources page. */
 const yedionSection = (page: Page) => page.getByRole('region', { name: 'ידיעון (תחנת המידע)' });
 
 test('an http Yedion link shows the Yedion message and saves nothing', async ({ page }) => {

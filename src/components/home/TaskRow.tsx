@@ -8,6 +8,7 @@ import type { ItemFlags } from '@/domain/item-flags';
 import type { TaskStatus } from './status-queue';
 import { Icon } from '@/components/ui/Icon';
 
+/** What a task row needs of its course. */
 export type TaskCourse = { id: string; name: string; color: string; moodle_url: string | null };
 
 const STATUS_LABEL: Record<'not_started' | 'in_progress', string> = {
@@ -41,6 +42,7 @@ export type TaskRowProps = {
   menuExtra?: (close: () => void) => ReactNode;
 };
 
+/** The node with a space before it. */
 const spaced = (node: ReactNode) => (
   <>
     {' '}

@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'קורסים' };
 
+/** The courses table, or an error line when it did not load. */
 async function Courses() {
   await requireUser();
   const supabase = await createSupabaseServerClient();

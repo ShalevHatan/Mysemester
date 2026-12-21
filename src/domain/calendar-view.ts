@@ -1,8 +1,10 @@
 import { allocationSlot, dailyPlannedLoad, expandBlocks, hhmm, toMinutes, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
 import { toLocalFields } from './manual-item';
 
+/** What a calendar event is: a class session, an exam, busy time, study time or a due date. */
 export type CalendarEventKind = 'session' | 'exam' | 'block' | 'study' | 'due';
 
+/** One thing drawn on the calendar, in Jerusalem wall-clock time. */
 export type CalendarEvent = LocalSlot & {
   id: string;
   kind: CalendarEventKind;
@@ -32,8 +34,10 @@ export type CalendarEvent = LocalSlot & {
   session?: { courseId: string; sessionType: string; date: string; start: string };
 };
 
+/** Study time planned for a day with no hour: listed under the day, not drawn on the grid. */
 export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null; course: string | null; task: string; note: string | null };
 
+/** The rows the calendar is built from, as read from the database. */
 export type CalendarInput = {
   courses: { id: string; name: string; color: string }[];
   sessions: { id: string; course_id: string; starts_at: string; ends_at: string; session_type: string; room: string | null; cancelled: boolean }[];
@@ -78,6 +82,7 @@ export type SessionHide = {
 /** A removed session (or series) as the "הוסרו מהיומן" list shows it. */
 export type HiddenSession = { id: string; label: string; color: string | null };
 
+/** A stretch of days ready to draw, and what falls on them. */
 export type CalendarWeek = {
   days: string[];
   events: CalendarEvent[];
@@ -89,9 +94,12 @@ export type CalendarWeek = {
 const SESSION_TYPE: Record<string, string> = { lecture: 'הרצאה', tutorial: 'תרגול', unknown: 'שיעור' };
 const EXAM_KIND: Record<string, string> = { midterm: 'בוחן אמצע', moed_a: 'מועד א׳', moed_b: 'מועד ב׳', other: 'מבחן' };
 
+/** An instant as its Jerusalem date and time. */
 const local = (iso: string) => toLocalFields(iso);
+/** 0 (Sunday) to 6. Read at noon UTC, so the day never slips. */
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+/** "2026-12-01" -> "1.12". */
 const dayMonth = (day: string) => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}`;
 
 /** The student's rules that name this session: its own meeting, or its whole weekly series. */
@@ -295,6 +303,7 @@ export function studyTargets(input: Pick<CalendarInput, 'courses' | 'assignments
 
 /** A session of the week card; `title` and `note` are what its edit dialog shows. */
 export type PlanRow = { id: string; allocationId: string; start: string | null; end: string | null; minutes: number; task: string; title: string; note: string | null; continued: boolean };
+/** A course's sessions on one day of the week card, and the day itself; `minutes` is the total. */
 export type PlanCourse = { name: string; color: string | null; minutes: number; rows: PlanRow[] };
 export type PlanDay = { day: string; minutes: number; courses: PlanCourse[] };
 

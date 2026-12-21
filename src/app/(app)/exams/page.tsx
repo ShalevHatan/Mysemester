@@ -10,6 +10,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'מבחנים' };
 
+/** The exams list, earliest first. */
 async function Exams() {
   await requireUser();
   const supabase = await createSupabaseServerClient();
