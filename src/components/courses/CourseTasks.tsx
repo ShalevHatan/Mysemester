@@ -7,6 +7,7 @@ import { FilterChip } from '@/components/ui/FilterChip';
 import { Tag } from '@/components/ui/Tag';
 import type { DisplayStatus } from '@/domain/assignment-status';
 
+/** A row of the course's tasks, with its texts ready to show. */
 export type TaskRow = {
   type: 'assignment' | 'quiz' | 'task';
   id: string;

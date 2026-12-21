@@ -21,6 +21,7 @@ function refresh({ courseId }: { courseId: string }) {
   revalidatePath('/activity');
 }
 
+/** Adds a note to a course. `clientRequestId` makes a request that is sent twice save once. */
 export async function addNote(courseId: string, body: string, clientRequestId: string): Promise<NoteResult> {
   return studentWrite({
     event: 'note.write',
@@ -41,6 +42,7 @@ export async function addNote(courseId: string, body: string, clientRequestId: s
   });
 }
 
+/** Replaces a note's text; fails when the note is no longer there. */
 export async function updateNote(id: string, courseId: string, body: string): Promise<NoteResult> {
   return studentWrite({
     event: 'note.write',
@@ -57,6 +59,7 @@ export async function updateNote(id: string, courseId: string, body: string): Pr
   });
 }
 
+/** Deletes a note. */
 export async function deleteNote(id: string, courseId: string): Promise<NoteResult> {
   return studentWrite({
     event: 'note.write',

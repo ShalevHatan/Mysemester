@@ -7,6 +7,7 @@ import { useAnnounce } from './SourcesAnnouncer';
 import { buttonClasses } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 
+/** A Yedion course waiting to be matched, and a Moodle course it can join. */
 export type PendingCourse = { courseId: string; name: string };
 export type MatchOption = { id: string; name: string };
 

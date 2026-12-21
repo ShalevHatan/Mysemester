@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { SYNC_EVERY_MS, type SourceKind } from '@/domain/source-health';
 import type { Database } from '@/lib/supabase/database.types';
 
+/** The most sources one scheduled run takes. */
 export const CRON_BATCH = 20;
 
 /**

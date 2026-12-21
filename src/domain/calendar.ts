@@ -4,6 +4,7 @@ import { daysBetween, weekStart } from './jerusalem-day';
 /** A wall-clock time slot on a Jerusalem day. `end` may be "24:00" (until midnight). */
 export type LocalSlot = { date: string; start: string; end: string };
 
+/** Busy time as stored: one slot, or a weekly series from `start_date` until `repeat_until`. */
 export type BlockRow = {
   id: string;
   title: string;
@@ -14,6 +15,7 @@ export type BlockRow = {
   repeat_until: string | null;
 };
 
+/** A change to one occurrence of a weekly block (named by `original_date`): cancelled, or moved to a new day and hours. */
 export type ExceptionRow = {
   block_id: string;
   original_date: string;
@@ -23,6 +25,7 @@ export type ExceptionRow = {
   new_end_time: string | null;
 };
 
+/** A block on one concrete day, after the exceptions were applied. */
 export type Occurrence = LocalSlot & {
   blockId: string;
   title: string;
@@ -46,12 +49,14 @@ export function toMinutes(time: string): number {
   return h * 60 + m;
 }
 
+/** 990 -> "16:30". The reverse of toMinutes. */
 export function fromMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+/** The day `n` days after `day` ("YYYY-MM-DD"; `n` may be negative). Counted in UTC, so a clock change never shifts it. */
 export function addDays(day: string, n: number): string {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d) + n * DAY_MS).toISOString().slice(0, 10);
@@ -200,6 +205,7 @@ export function shiftMonth(day: string, n: number): string {
   return `${month}-${String(Math.min(Number(day.slice(8)), last)).padStart(2, '0')}`;
 }
 
+/** Hebrew names, counted from Sunday and from January. */
 export const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 export const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 export const MONTH_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];

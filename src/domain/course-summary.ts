@@ -4,6 +4,7 @@ import { daysBetween, jerusalemDay } from './jerusalem-day';
 import { normalizeCourseName } from './course-name';
 import { practiceLog } from './practice-log';
 
+/** The rows the courses table is built from. */
 export type SummaryInput = {
   courses: { id: string; name: string; code: string | null; color: string; moodle_url: string | null }[];
   items: (HomeItem & { course_id: string })[];
@@ -11,6 +12,7 @@ export type SummaryInput = {
   exams: { id: string; course_id: string; kind: string; moed: number | null; starts_at: string; location: string | null }[];
 };
 
+/** One row of the courses table. */
 export type CourseSummary = {
   id: string;
   name: string;
@@ -30,6 +32,7 @@ export type CourseSummary = {
   examThisMonth: boolean;
 };
 
+/** Exam kinds in Hebrew. Use examLabel: it also names a midterm's second sitting. */
 export const EXAM_LABEL: Record<string, string> = { midterm: 'בוחן אמצע', moed_a: 'מועד א׳', moed_b: 'מועד ב׳', other: 'מבחן' };
 
 /** "מועד א׳", or "בוחן אמצע — מועד ב׳" for a midterm's second sitting. */
@@ -80,6 +83,7 @@ export function courseSummaries(input: SummaryInput, now: number): CourseSummary
   });
 }
 
+/** The column the courses table is sorted by, and the direction. */
 export type SortKey = 'name' | 'state' | 'next' | 'open' | 'sheets' | 'exam';
 export type SortDir = 'ascending' | 'descending';
 

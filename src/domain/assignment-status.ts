@@ -1,5 +1,6 @@
 import { daysBetween, jerusalemDay, weekStart } from './jerusalem-day';
 
+/** An item of a course as the screens read it: an assignment, a quiz opening or closing, or the student's own task. */
 export type HomeItem = {
   id: string;
   course_id: string;
@@ -25,8 +26,10 @@ export type HomeItem = {
   due_changed_at?: string | null;
 };
 
+/** The status in the words the student sees; see displayStatus. */
 export type DisplayStatus = 'לא התחלתי' | 'בעבודה' | 'סומנה כהושלמה' | 'עבר המועד, לא סומנה';
 
+/** The lists of the home page, as homeGroups fills them. */
 export type HomeGroups = {
   overdue: HomeItem[];
   today: HomeItem[];
@@ -43,6 +46,7 @@ function toMs(now: Date | number): number {
   return typeof now === 'number' ? now : now.getTime();
 }
 
+/** Nothing left to do: done, or marked not relevant. */
 export function isDone(item: Pick<HomeItem, 'status'>): boolean {
   return item.status === 'done' || item.status === 'not_relevant';
 }

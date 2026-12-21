@@ -1,5 +1,6 @@
 import { formatDue } from './format-due';
 
+/** An entry of a course's activity log, as stored. What `details` holds depends on `kind` (see activityText). */
 export type ActivityRow = {
   id: string;
   course_id: string;

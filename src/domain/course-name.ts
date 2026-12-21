@@ -2,6 +2,7 @@ const BIDI_RE = /[‎‏‪-‮]/g
 // A title is written with the keyboard's quote marks, the Hebrew ones (׳ ״) or curly ones.
 const LECTURER_RE = /\s(?:גב['׳’]|מר|ד["״“”]ר|פרופ['׳’]ח|פרופ['׳’])\s/g
 
+/** The form course names are compared in: no direction marks, plain quote marks, single spaces, lowercase Latin letters. */
 export function normalizeCourseName(name: string): string {
   return name
     .replace(BIDI_RE, '')
@@ -12,6 +13,7 @@ export function normalizeCourseName(name: string): string {
     .replace(/[A-Z]/g, (c) => c.toLowerCase())
 }
 
+/** "אלגברה ד״ר כהן" -> the course and the lecturer (title kept), cut at the last title in the text. No title: no lecturer. */
 export function splitLecturer(text: string): { course: string; lecturer: string | null } {
   let last: RegExpExecArray | null = null
   for (const m of text.matchAll(LECTURER_RE)) last = m as RegExpExecArray

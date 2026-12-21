@@ -8,6 +8,7 @@ import { toast } from '@/components/ui/Toaster';
 import { MAX_TOPIC } from '@/domain/manual-item';
 import { FIELD } from '@/components/ui/field';
 
+/** A practice record, with its day ready to show. */
 export type PracticeEntry = { id: string; label: string; topic: string | null; /** "1.12" */ date: string };
 
 

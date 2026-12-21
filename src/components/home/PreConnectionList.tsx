@@ -8,6 +8,7 @@ export const PRE_CONNECTION_TITLE_ID = 'pre-connection-title';
 /** The banner asks the list to open (it is collapsed by default) before moving focus to it. */
 export const PRE_CONNECTION_OPEN_EVENT = 'pre-connection:open';
 
+/** The line that says how many items were already past due when the student connected. */
 export function preConnectionText(count: number): string {
   return count === 1
     ? 'לפני שחיברת: מטלה אחת שמועדה עבר. סמן מה כבר הגשת.'

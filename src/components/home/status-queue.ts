@@ -1,6 +1,7 @@
 import type { TaskStatus } from '@/domain/item-status';
 
 export type { TaskStatus };
+/** Saves one status on the server; resolves to whether it saved. */
 export type SaveStatus = (id: string, status: TaskStatus) => Promise<{ ok: boolean }>;
 
 type Entry = { latest: TaskStatus; sent?: TaskStatus; running: Promise<boolean> };

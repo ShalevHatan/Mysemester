@@ -1,3 +1,4 @@
+/** All the log needs of a practice sheet: when it was done (null: not yet). */
 export type PracticeRow = { done_at: string | null };
 
 /**

@@ -1,13 +1,16 @@
 import 'server-only';
 
+/** The only hosts a calendar link may point at: the server fetches nothing else. */
 export const MOODLE_HOSTS = ['moodle27.braude.ac.il'] as const;
 export const YEDION_HOSTS = ['info.braude.ac.il'] as const;
 const YEDION_PATH = '/yedion/fireflyweb.aspx';
 const ALLOWED_PATH = '/calendar/export_execute.php';
 const REQUIRED_PARAMS = ['userid', 'authtoken', 'preset_what', 'preset_time'] as const;
 
+/** The two sources a student connects. */
 export type SourceKind = 'moodle' | 'yedion';
 
+/** The link rebuilt in its canonical form, or why it was refused. */
 export type SourceUrlResult =
   | { ok: true; url: URL; host: string }
   | {
@@ -15,6 +18,7 @@ export type SourceUrlResult =
       reason: 'invalid' | 'not_https' | 'host_not_allowed' | 'path_not_allowed' | 'missing_params';
     };
 
+/** Accepts only Moodle's calendar export link on an allowed host, and returns it rebuilt with just its four parameters. */
 export function validateMoodleUrl(raw: string): SourceUrlResult {
   let url: URL;
   try {
@@ -44,6 +48,7 @@ export function validateMoodleUrl(raw: string): SourceUrlResult {
   return { ok: true, url: canonical, host };
 }
 
+/** Accepts only the Yedion's calendar link (prgname=PublicHours) on an allowed host, rebuilt with just its four parameters. */
 export function validateYedionUrl(raw: string): SourceUrlResult {
   let url: URL;
   try {
@@ -87,6 +92,7 @@ export function validateYedionUrl(raw: string): SourceUrlResult {
   return { ok: true, url: canonical, host };
 }
 
+/** The check that fits the kind of source. */
 export function validateSourceUrl(kind: SourceKind, raw: string): SourceUrlResult {
   return kind === 'yedion' ? validateYedionUrl(raw) : validateMoodleUrl(raw);
 }

@@ -2,6 +2,7 @@ import { isOverdue, type HomeItem } from './assignment-status';
 import { addDays, slotInstant } from './calendar';
 import { jerusalemDay } from './jerusalem-day';
 
+/** The reasons a reminder is made. The student turns each one on or off, under the label below. */
 export const REMINDER_TYPES = ['due_tomorrow', 'overdue_open', 'target_passed'] as const;
 export type ReminderType = (typeof REMINDER_TYPES)[number];
 export const REMINDER_TYPE_LABEL: Record<ReminderType, string> = {
@@ -10,6 +11,7 @@ export const REMINDER_TYPE_LABEL: Record<ReminderType, string> = {
   target_passed: 'יעד אישי שעבר',
 };
 
+/** The rows reminders are worked out from. */
 export type ReminderInput = {
   courses: { id: string; name: string }[];
   items: (HomeItem & { course_id: string; target_date?: string | null })[];
@@ -17,6 +19,7 @@ export type ReminderInput = {
   settings: { reminder_type: string; enabled: boolean }[];
 };
 
+/** One reminder, to show in the app or to push. */
 export type Reminder = {
   /** `reason:itemId:date` — one instance per item, reason and date (design §7). */
   key: string;

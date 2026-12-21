@@ -3,6 +3,7 @@ import { examLabel } from './course-summary';
 import { daysBetween, jerusalemDay } from './jerusalem-day';
 import { practiceLog } from './practice-log';
 
+/** The rows one course's report is built from. */
 export type ReportInput = {
   course: { id: string; name: string; code: string | null };
   items: (HomeItem & { course_id: string })[];
@@ -11,6 +12,7 @@ export type ReportInput = {
   allocations: { duration_minutes: number }[];
 };
 
+/** A course's report: the numbers and lists it prints. */
 export type CourseReport = {
   courseId: string;
   name: string;

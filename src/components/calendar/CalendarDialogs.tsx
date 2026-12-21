@@ -330,6 +330,7 @@ export function BlockDialog({ open, day, onClose }: { open: boolean; day: string
   );
 }
 
+/** The occurrence the dialog is open on. */
 export type OccurrenceEdit = { blockId: string; originalDate: string; title: string; date: string; start: string; end: string; repeats: boolean };
 
 /** Hidden where a mouse drags in the week grid (CalendarView); shown where nothing is dragged: a phone, a touch screen. */

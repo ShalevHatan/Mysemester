@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { CountUp } from './CountUp';
 import { Icon, type IconName } from '@/components/ui/Icon';
 
+/** One figure of the admin page. */
 export type Stat = {
   label: string;
   /** A count (animated) or a ready-made text such as "3 / 3" or "לפני 4 דק׳". */

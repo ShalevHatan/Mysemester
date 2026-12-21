@@ -8,6 +8,7 @@ import { FIELD } from '@/components/ui/field';
 
 const initial: PasswordLoginState = { error: null };
 
+/** The form of signInWithPassword. */
 export function PasswordForm() {
   const [state, action, pending] = useActionState(signInWithPassword, initial);
   const message = loginErrorMessage(state.error);

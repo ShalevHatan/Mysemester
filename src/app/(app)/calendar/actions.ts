@@ -19,6 +19,7 @@ export type { Conflict };
 
 /** Why a calendar write did not save: the form's errors, what is in the way, or a failure. */
 type CalendarFailure = { errors?: Record<string, string>; conflicts?: Conflict[]; failed?: boolean };
+/** What every calendar action answers. */
 export type CalendarResult = { ok: true; id?: string } | ({ ok: false } & CalendarFailure);
 
 const EVENT = 'calendar.write';
@@ -122,6 +123,7 @@ export async function updateAllocation(
   });
 }
 
+/** Takes one study time out of the plan. */
 export async function deleteAllocation(id: string): Promise<CalendarResult> {
   return studentWrite({
     event: EVENT,
@@ -258,6 +260,7 @@ export async function cancelOccurrence(blockId: string, originalDate: string): P
   });
 }
 
+/** Deletes busy time; for a weekly block, the whole series (one occurrence goes with cancelOccurrence). */
 export async function deleteBlock(blockId: string): Promise<CalendarResult> {
   return studentWrite({
     event: EVENT,
@@ -275,6 +278,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** One meeting of a class as the Yedion has it: its course and type, its day and its start. */
 export type SessionMeeting = { courseId: string; sessionType: string; date: string; start: string };
+/** `scope`: hide this one meeting, or its whole weekly series. */
 export type HideSessionInput = SessionMeeting & { scope: 'one' | 'series' };
 
 /** How a rule names the meeting: its weekly series (course, type, Jerusalem weekday and start) and its day. Null when it is not a meeting. */

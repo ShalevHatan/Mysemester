@@ -15,6 +15,10 @@ const COPY = {
   yedion: { label: 'קישור היומן מתחנת המידע', done: 'הידיעון חובר והסנכרון הושלם.' },
 } as const;
 
+/**
+ * The field a student pastes a calendar link into, to connect a source or to replace its link.
+ * Connecting also runs the first sync, and the result is announced at page level.
+ */
 export function ConnectForm({
   kind = 'moodle',
   submitLabel = 'חבר',

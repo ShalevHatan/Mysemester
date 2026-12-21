@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
+/** A day's visits: signed-in users, and the demo. */
 export type VisitDay = { day: string; users: number; demo: number };
 
 const H = 200;

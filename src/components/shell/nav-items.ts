@@ -2,6 +2,7 @@ import type { IconName } from "@/components/ui/Icon";
 
 export type NavItem = { label: string; href: string; available: boolean; icon: IconName };
 
+/** The pages of the navigation, in the order it lists them. */
 export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "בית", href: "/", available: true, icon: "home" },
   { label: "לוח שבועי", href: "/calendar", available: true, icon: "calendar" },

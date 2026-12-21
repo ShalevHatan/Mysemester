@@ -4,13 +4,17 @@ import { isPushServiceUrl } from '@/lib/push/endpoint';
 import type { Database } from '@/lib/supabase/database.types';
 import { loadReminderInput } from '@/server/reminders/load';
 
+/** A device that asked for pushes, as stored: its Web Push endpoint and keys. */
 export type PushSubscriptionRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
+/** What one push shows, and the page a tap opens. */
 export type PushPayload = { title: string; body: string; url: string; tag: string };
 /** Sends one push; resolves to 'ok', 'gone' (the subscription expired: 404/410) or 'failed'. */
 export type SendPush = (sub: PushSubscriptionRow, payload: PushPayload) => Promise<'ok' | 'gone' | 'failed'>;
 
+/** The counts a delivery run reports. `deferred`: users left for the next run (see `stopAt`). */
 export type DeliveryTally = { users: number; sent: number; gone: number; failed: number; skipped: number; deferred: number };
 
+/** How a run is bounded in time. */
 export type DeliveryOptions = {
   /** Where in the user list this run starts, so a slow run does not always leave the same users out. */
   startAt?: number;

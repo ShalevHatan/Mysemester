@@ -1,3 +1,4 @@
+/** A wall-clock date and time with no zone. `mo` is 1 to 12. */
 export type LocalDateTime = { y: number; mo: number; d: number; h: number; mi: number; s: number }
 
 const formatters = new Map<string, Intl.DateTimeFormat>()

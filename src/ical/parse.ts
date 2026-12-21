@@ -1,5 +1,6 @@
 import { zonedLocalToUtc } from '@/ical/zoned-time'
 
+/** A VEVENT, with the fields the app reads. */
 export type IcalEvent = {
   uid: string
   summary: string
@@ -107,6 +108,7 @@ function parseDate(l: Line): string {
   return date.toISOString()
 }
 
+/** The events only; parseICalDetailed also says how many were dropped. */
 export function parseICal(text: string): IcalEvent[] {
   return parseICalDetailed(text).events
 }

@@ -5,9 +5,11 @@ import { isUuid } from './uuid';
 export const MANUAL_KINDS = ['assignment', 'quiz_close', 'task'] as const;
 export type ManualKind = (typeof MANUAL_KINDS)[number];
 
+/** The "+ משימה / מטלה" form as the browser sends it (all text). */
 export type ManualItemInput = { kind: string; title: string; courseId: string; date: string; time: string; topic?: string };
 /** `dueHasTime` false: due on the day, with no hour (dueAt is then the end of that day). */
 export type ManualItem = { kind: ManualKind; title: string; courseId: string; dueAt: string; dueHasTime: boolean; topic: string | null };
+/** A Hebrew message for each field that was refused. */
 export type ManualItemErrors = Partial<Record<'kind' | 'title' | 'courseId' | 'date' | 'time' | 'topic', string>>;
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

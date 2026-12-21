@@ -4,6 +4,7 @@ import type { createSupabaseServerClient } from '@/server/supabase/server';
 
 type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
+/** Everything the report page prints. */
 export type ReportData = {
   /** When the report was made (the request's time). */
   generatedAt: string;

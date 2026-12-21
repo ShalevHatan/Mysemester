@@ -10,6 +10,7 @@ import { Select, TimeSelect } from '@/components/ui/Select';
 import { toast } from '@/components/ui/Toaster';
 import { MAX_TITLE, MAX_TOPIC, toLocalFields, type ManualItemErrors, type ManualItemInput } from '@/domain/manual-item';
 
+/** A course the item can belong to. */
 export type ManualCourse = { id: string; name: string };
 /** An existing manual item, for "עריכת פריט". */
 export type ManualItemValue = { id: string; kind: string; title: string; courseId: string; dueAt: string; dueHasTime?: boolean; topic?: string | null };

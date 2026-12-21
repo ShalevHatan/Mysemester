@@ -1,6 +1,7 @@
 import 'server-only';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
+/** An encrypted secret as stored, with the version of the key that sealed it. */
 export type SealedSecret = {
   ciphertext: string;
   iv: string;

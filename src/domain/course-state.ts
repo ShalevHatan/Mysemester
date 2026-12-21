@@ -1,6 +1,7 @@
 import { homeGroups, isDone, type HomeItem } from './assignment-status';
 import { daysBetween, jerusalemDay } from './jerusalem-day';
 
+/** How a course is doing, in the words the student sees. */
 export type CourseState = 'דורש תשומת לב' | 'בקצב';
 
 /** Attention if something is due today or overdue; else on pace. */

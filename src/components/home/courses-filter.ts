@@ -8,6 +8,7 @@ export const STATE_FILTERS = [
 ] as const;
 export type StateKey = (typeof STATE_FILTERS)[number]['key'];
 
+/** The course state each filter key stands for. */
 export const STATE_BY_KEY: Record<Exclude<StateKey, 'all'>, CourseState> = {
   attention: 'דורש תשומת לב',
   ontrack: 'בקצב',
@@ -42,8 +43,10 @@ export function writeFilter(params: URLSearchParams, filter: CoursesFilter): URL
   return next;
 }
 
+/** Whether the filter narrows anything down. */
 export const isFiltered = (filter: CoursesFilter) => filter.state !== 'all' || filter.examMonth;
 
+/** Whether a row passes both axes of the filter. */
 export function matches(row: Filterable, filter: CoursesFilter): boolean {
   if (filter.examMonth && !row.examThisMonth) return false;
   return filter.state === 'all' || row.state === STATE_BY_KEY[filter.state];

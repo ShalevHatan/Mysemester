@@ -16,7 +16,9 @@ export const CUBE_CELL = {
 /** The same cube for a phone card (an element of its own, not a table row). */
 export const CUBE_CARD =
   'on-light rounded-2xl border border-separator border-s-[6px] border-s-[color:var(--cube-color)] bg-white shadow-[0_4px_6px_-4px_rgb(16_60_80/0.22)]';
+/** The card look below the `lg` width only, for an element that is something else from there up. */
 export const CUBE_CARD_MAX_LG =
   'on-light max-lg:rounded-2xl max-lg:border max-lg:border-separator max-lg:border-s-[6px] max-lg:border-s-[color:var(--cube-color)] max-lg:bg-white max-lg:shadow-[0_4px_6px_-4px_rgb(16_60_80/0.22)]';
 
+/** Hands a course's color to the cube's edge (the `--cube-color` variable). */
 export const cubeColor = (color: string) => ({ '--cube-color': color }) as CSSProperties;

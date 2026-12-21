@@ -28,6 +28,7 @@ const ALLOWED = [
 ] as const;
 
 type AllowedKey = (typeof ALLOWED)[number];
+/** The only fields a log line may carry. */
 export type LogFields = Partial<Record<AllowedKey, string | number>>;
 
 // Any scheme (https, webcal, ...), plus the markers that survive a scheme-less paste: Moodle's

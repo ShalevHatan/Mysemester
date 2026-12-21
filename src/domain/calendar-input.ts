@@ -11,6 +11,7 @@ const validDate = (d: string) => {
   return p.getUTCFullYear() === y && p.getUTCMonth() === m - 1 && p.getUTCDate() === day;
 };
 
+/** What study time can be planned for: a whole course, one assignment or one practice sheet. */
 export const TARGET_KINDS = ['course', 'assignment', 'sheet'] as const;
 export type TargetKind = (typeof TARGET_KINDS)[number];
 export type Target = { kind: TargetKind; id: string };
@@ -20,8 +21,10 @@ type Result<T, K extends string> = { ok: true; value: T } | { ok: false; errors:
 /** What study time is for: studying, or catching up on a lecture. */
 export const ALLOCATION_KINDS = ['study', 'lecture'] as const;
 export type AllocationKind = (typeof ALLOCATION_KINDS)[number];
+/** The longest detail a study time may carry. */
 export const MAX_NOTE = 80;
 
+/** The "קבע זמן למידה" form as the browser sends it (all text), and what parseAllocation makes of it. */
 export type AllocationInput = { targetKind: string; targetId: string; day: string; hours: string; minutes: string; start: string; kind?: string; note?: string };
 export type Allocation = { target: Target; day: string; durationMinutes: number; startTime: string | null; kind: AllocationKind; note: string | null };
 type AllocationField = 'target' | 'day' | 'duration' | 'start' | 'kind' | 'note';
@@ -53,6 +56,7 @@ export function parseAllocation(input: AllocationInput): Result<Allocation, Allo
   };
 }
 
+/** The "חסום זמן אישי" form as the browser sends it, and what parseBlock makes of it. */
 export type BlockInput = { title: string; date: string; start: string; end: string; repeatsWeekly: boolean; repeatUntil: string };
 export type Block = { title: string; date: string; start: string; end: string; repeatsWeekly: boolean; repeatUntil: string | null };
 
