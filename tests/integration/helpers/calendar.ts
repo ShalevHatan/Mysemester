@@ -92,3 +92,42 @@ export async function seedClassSeries(userId: string, days: string[]): Promise<v
   );
   if (s.error) throw new Error(`seed class series: ${s.error.message}`);
 }
+
+/**
+ * Study time for the marking tests, replacing whatever the student had planned. Chosen so that
+ * what has started does not depend on the hour of the run: today at 00:00 ("סימון א") and today
+ * with no hour ("סימון ב") have always started; today at 23:30 ("סימון ג") has not, for a browser
+ * whose clock is set to midday; and tomorrow 09:00-10:00 ("תפוס מחר") is something to overlap.
+ */
+export async function seedStudyToday(userId: string, now: Date = new Date()): Promise<{ today: string; tomorrow: string; original: string }> {
+  const db = admin();
+  const course = await db.from('courses').select('id').eq('user_id', userId).order('name').limit(1).single();
+  if (course.error || !course.data) throw new Error(`seed study: no course (${course.error?.message})`);
+  const cleared = await db.from('study_allocations').delete().eq('user_id', userId);
+  if (cleared.error) throw new Error(`seed study: ${cleared.error.message}`);
+  const today = jerusalemDay(now);
+  const tomorrow = addDays(today, 1);
+  const row = { user_id: userId, course_id: course.data.id };
+  const made = await db
+    .from('study_allocations')
+    .insert([
+      { ...row, day: today, start_time: '00:00', duration_minutes: 60, note: 'סימון א' },
+      { ...row, day: today, start_time: null, duration_minutes: 30, note: 'סימון ב' },
+      { ...row, day: today, start_time: '23:30', duration_minutes: 15, note: 'סימון ג' },
+      { ...row, day: tomorrow, start_time: '09:00', duration_minutes: 60, note: 'תפוס מחר' },
+    ])
+    .select('id, note');
+  if (made.error || !made.data) throw new Error(`seed study: ${made.error?.message}`);
+  return { today, tomorrow, original: made.data.find((r) => r.note === 'סימון א')!.id };
+}
+
+/** The make-ups the student has now, and a way to mark one behind the app's back. */
+export async function makeups(userId: string): Promise<{ id: string; day: string; start_time: string | null }[]> {
+  const r = await admin().from('study_allocations').select('id, day, start_time').eq('user_id', userId).not('makeup_of', 'is', null);
+  if (r.error) throw new Error(`makeups: ${r.error.message}`);
+  return r.data;
+}
+export async function setOutcome(id: string, outcome: 'done' | 'missed' | null): Promise<void> {
+  const r = await admin().from('study_allocations').update({ outcome }).eq('id', id);
+  if (r.error) throw new Error(`set outcome: ${r.error.message}`);
+}

@@ -15,6 +15,9 @@ import {
   EVENT_TONE,
   eventColor,
   eventLabel,
+  eventTone,
+  OutcomeIcon,
+  outcomeWord,
   FlagIcon,
   HiddenSessions,
   Legend,
@@ -212,10 +215,12 @@ export function MonthView({
                       <li
                         key={e.id}
                         aria-label={eventLabel(e)}
-                        className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs leading-tight ${EVENT_TONE[e.kind]}`}
+                        title={outcomeWord(e.outcome) ?? undefined}
+                        className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs leading-tight ${eventTone(e)}`}
                         style={eventColor(e.color)}
                       >
                         {e.kind === 'due' ? <FlagIcon className="size-3 text-[color:var(--ev)]" /> : null}
+                        <OutcomeIcon outcome={e.outcome} />
                         {/* The flag already says "due"; the hour is in the label and in the week view. */}
                         {e.kind === 'due' ? null : <span className="shrink-0 tabular-nums text-text-muted">{e.start}</span>}
                         <span className={`truncate ${e.done ? 'text-text-muted line-through' : 'font-medium'}`}>

@@ -2,6 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { fromMinutes, toMinutes, weekDays, type LocalSlot } from '@/domain/calendar';
+import { calendarWeek, makeupDays, makeupSuggestions } from '@/domain/calendar-view';
+import { jerusalemDay } from '@/domain/jerusalem-day';
+import { loadCalendarInput } from '@/server/calendar/load-week';
 import {
   parseAllocation,
   parseBlock,
@@ -17,8 +20,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type { Conflict };
 
-/** Why a calendar write did not save: the form's errors, what is in the way, or a failure. */
-type CalendarFailure = { errors?: Record<string, string>; conflicts?: Conflict[]; failed?: boolean };
+/** Why a calendar write did not save: the form's errors, what is in the way, a make-up that is itself marked, or a failure. */
+type CalendarFailure = { errors?: Record<string, string>; conflicts?: Conflict[]; failed?: boolean; makeupMarked?: boolean };
 /** What every calendar action answers. */
 export type CalendarResult = { ok: true; id?: string } | ({ ok: false } & CalendarFailure);
 
@@ -116,6 +119,8 @@ export async function updateAllocation(
         .from('study_allocations')
         .update({ day, duration_minutes: durationMinutes, start_time: startTime, ...(noteSent ? { note } : {}) })
         .eq('id', allocationId)
+        // Marked study time is not edited until its mark is taken back.
+        .is('outcome', null)
         .select('id');
       return coded('alloc.update', res, { rowRequired: true });
     },
@@ -131,6 +136,99 @@ export async function deleteAllocation(id: string): Promise<CalendarResult> {
     input: () => (isUuid(id) ? id : rejected('alloc.delete', 'id')),
     write: async ({ supabase }, allocationId) => coded('alloc.delete', await supabase.from('study_allocations').delete().eq('id', allocationId)),
     refresh,
+    failed: FAILED,
+  });
+}
+
+// Marking study time that has started (ADR-0020) -----------------------------------------------
+
+/** How long a study time of the student is, or null when it is not there. */
+async function durationOf(supabase: Client, id: string): Promise<number | null> {
+  const row = await supabase.from('study_allocations').select('duration_minutes').eq('id', id).maybeSingle();
+  return row.data?.duration_minutes ?? null;
+}
+
+/** When missed study time is made up: a day, and an hour or '' for none. */
+export type MakeupInput = { day: string; start: string };
+
+/**
+ * "למדתי" / "לא הספקתי" on study time that has started. With 'missed' and `makeup`, the same
+ * length is planned again at that time, in the same database call as the mark (mark_allocation);
+ * `id` is then the make-up. A time that overlaps something is saved only with `force`: also a
+ * suggested one, which may have been taken since it was offered.
+ */
+export async function markAllocation(id: string, outcome: 'done' | 'missed', makeup: MakeupInput | null = null, force = false): Promise<CalendarResult> {
+  return studentWrite({
+    event: EVENT,
+    input: () => {
+      if (!isUuid(id)) return rejected('alloc.mark', 'id');
+      if ((outcome !== 'done' && outcome !== 'missed') || (makeup !== null && outcome !== 'missed')) return rejected('alloc.mark', 'outcome');
+      if (makeup !== null && (typeof makeup?.day !== 'string' || typeof makeup.start !== 'string')) return rejected('alloc.mark', 'makeup');
+      return { id, outcome, makeup };
+    },
+    write: async ({ supabase }, { id: allocationId, outcome: mark, makeup: to }) => {
+      let place: { p_makeup_day: string; p_makeup_start?: string } | null = null;
+      if (to) {
+        const duration = await durationOf(supabase, allocationId);
+        if (duration === null) return 'alloc.mark:not_found';
+        // The same checks as the study time form, with the length of the original.
+        const parsed = parseAllocation({ targetKind: 'course', targetId: allocationId, day: to.day, hours: '0', minutes: String(duration), start: to.start });
+        if (!parsed.ok) return refuse({ errors: parsed.errors });
+        const { day, startTime } = parsed.value;
+        if (day < jerusalemDay(new Date())) return refuse({ errors: { day: PAST_MAKEUP } });
+        if (startTime && !force) {
+          const slot = { date: day, start: startTime, end: fromMinutes(toMinutes(startTime) + duration) };
+          // The original is not in the way of its own make-up.
+          const refusal = await taken(supabase, 'alloc.mark', [slot], { allocationId });
+          if (refusal) return refusal;
+        }
+        place = { p_makeup_day: day, ...(startTime ? { p_makeup_start: startTime } : {}) };
+      }
+      const res = await supabase.rpc('mark_allocation', { p_id: allocationId, p_outcome: mark, ...place });
+      if (res.error?.code === 'SM004') return refuse({ errors: { day: PAST_MAKEUP } });
+      return coded('alloc.mark', res) ?? saved({ id: typeof res.data === 'string' ? res.data : undefined });
+    },
+    refresh,
+    failed: FAILED,
+  });
+}
+const PAST_MAKEUP = 'הזמן הזה כבר עבר. בחר זמן אחר';
+
+/** "בטל": takes a mark back, and with it the make-up. Refused (`makeupMarked`) while the make-up itself is marked. */
+export async function unmarkAllocation(id: string): Promise<CalendarResult> {
+  return studentWrite({
+    event: EVENT,
+    input: () => (isUuid(id) ? id : rejected('alloc.unmark', 'id')),
+    write: async ({ supabase }, allocationId) => {
+      const res = await supabase.rpc('unmark_allocation', { p_id: allocationId });
+      return res.error?.code === 'SM003' ? refuse({ makeupMarked: true }) : coded('alloc.unmark', res);
+    },
+    refresh,
+    failed: FAILED,
+  });
+}
+
+/** A free time to make up missed study: a day and the hour it starts. */
+export type MakeupSlot = { day: string; start: string };
+
+/**
+ * "מתי להשלים?": up to three free times in the coming seven days for the length of this study
+ * time (see makeupSuggestions). Worked out here, at the press: the screen that asks holds only
+ * its own days. A read, so nothing is refreshed.
+ */
+export async function suggestMakeup(id: string): Promise<{ ok: true; slots: MakeupSlot[] } | ({ ok: false } & CalendarFailure)> {
+  return studentWrite<string, CalendarFailure, { slots: MakeupSlot[] }>({
+    event: EVENT,
+    input: () => (isUuid(id) ? id : rejected('alloc.suggest', 'id')),
+    write: async ({ supabase }, allocationId) => {
+      const duration = await durationOf(supabase, allocationId);
+      if (duration === null) return 'alloc.suggest:not_found';
+      const today = jerusalemDay(new Date());
+      const days = makeupDays(today);
+      const { input, failed } = await loadCalendarInput(supabase, days[0], days[days.length - 1]);
+      if (failed) return 'alloc.suggest:load';
+      return saved({ slots: makeupSuggestions(calendarWeek(input, days, today), duration).map((s) => ({ day: s.date, start: s.start })) });
+    },
     failed: FAILED,
   });
 }

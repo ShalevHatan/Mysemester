@@ -148,6 +148,42 @@ export function allocationSlot(a: { day: string; start_time: string | null; dura
   return { date: a.day, start: hhmm(a.start_time), end: fromMinutes(Math.min(start + a.duration_minutes, 1440)) };
 }
 
+/** Study time has started: its day and hour in Jerusalem have come. With no hour it starts with its day. */
+export function hasStarted(a: { day: string; start: string | null }, now: Date): boolean {
+  return now.getTime() >= slotInstant(a.day, a.start ?? '00:00').getTime();
+}
+
+/** Where a make-up for missed study time is offered. The same for every student. */
+export const MAKEUP_EARLIEST_START = 8 * 60;
+export const MAKEUP_LATEST_END = 22 * 60 + 30;
+/** On a day with classes, the rest after the last one before more studying. */
+export const MAKEUP_REST_AFTER_CLASS = 150;
+export const MAKEUP_STEP = 15;
+export const MAKEUP_MAX_SUGGESTIONS = 3;
+
+/**
+ * Free time for `minutes` of study: on each of `days` in turn, the earliest start (on a quarter
+ * hour, from 08:00, ending by 22:30) that overlaps nothing in `busy`, and on a day with a class
+ * (`lastClassEnd`, by day) only from two and a half hours after it. One slot a day, from the first
+ * three days that have room. Touching a busy event is allowed, as in findOverlaps.
+ */
+export function freeSlots(days: string[], busy: LocalSlot[], lastClassEnd: Record<string, string>, minutes: number): LocalSlot[] {
+  const out: LocalSlot[] = [];
+  for (const date of days) {
+    if (out.length === MAKEUP_MAX_SUGGESTIONS) break;
+    const classEnd = lastClassEnd[date];
+    const earliest = classEnd ? Math.max(MAKEUP_EARLIEST_START, toMinutes(classEnd) + MAKEUP_REST_AFTER_CLASS) : MAKEUP_EARLIEST_START;
+    for (let start = Math.ceil(earliest / MAKEUP_STEP) * MAKEUP_STEP; start + minutes <= MAKEUP_LATEST_END; start += MAKEUP_STEP) {
+      const slot = { date, start: fromMinutes(start), end: fromMinutes(start + minutes) };
+      if (findOverlaps(slot, busy).length === 0) {
+        out.push(slot);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 const DRAG_STEP = 15;
 
 /**
@@ -162,15 +198,16 @@ export function draggedStart(start: number, duration: number, deltaMinutes: numb
 
 /**
  * Minutes planned for `day` (timed or not). Past days show the plan as it was; today and
- * later leave out time planned for a target that is already done.
+ * later leave out time planned for a target that is already done. Time marked "לא הספקתי" is out.
  */
 export function dailyPlannedLoad(
-  allocations: { day: string; duration_minutes: number; done: boolean }[],
+  allocations: { day: string; duration_minutes: number; done: boolean; outcome?: string | null }[],
   day: string,
   today: string,
 ): number {
   return allocations
-    .filter((a) => a.day === day && (day < today || !a.done))
+    // Missed time is never counted, on any day: its make-up is counted where it is.
+    .filter((a) => a.day === day && a.outcome !== 'missed' && (day < today || !a.done))
     .reduce((sum, a) => sum + a.duration_minutes, 0);
 }
 
@@ -185,6 +222,13 @@ export function formatHours(minutes: number): string {
 export function formatDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   return `${d}.${m}.${y}`;
+}
+
+/** A day and an optional hour in words: "חמישי 24.12, 14:15". */
+export function slotText(day: string, start: string | null): string {
+  const [, m, d] = day.split('-').map(Number);
+  const name = DAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()];
+  return `${name} ${d}.${m}${start ? `, ${start}` : ''}`;
 }
 
 /** A time range in words, for a screen reader: "מ־09:00 עד 10:30". One time when it has no length. */

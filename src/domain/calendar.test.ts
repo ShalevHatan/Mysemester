@@ -10,6 +10,9 @@ import {
   draggedStart,
   expandBlocks,
   findOverlaps,
+  freeSlots,
+  hasStarted,
+  slotText,
   slotInstant,
   monthDays,
   weekDays,
@@ -236,5 +239,92 @@ describe('shiftMonth', () => {
   it('stops at the last day of a shorter month', () => {
     expect(shiftMonth('2027-01-31', 1)).toBe('2027-02-28');
     expect(shiftMonth('2028-03-31', -1)).toBe('2028-02-29');
+  });
+});
+
+describe('dailyPlannedLoad and study time marked "לא הספקתי"', () => {
+  const allocations = [
+    { day: '2026-11-03', duration_minutes: 90, done: false },
+    { day: '2026-11-03', duration_minutes: 60, done: false, outcome: 'missed' },
+    { day: '2026-11-03', duration_minutes: 30, done: false, outcome: 'done' },
+  ];
+
+  it('never counts missed time, on a past day or a coming one: its make-up is counted where it is', () => {
+    expect(dailyPlannedLoad(allocations, '2026-11-03', '2026-11-05')).toBe(120);
+    expect(dailyPlannedLoad(allocations, '2026-11-03', '2026-11-03')).toBe(120);
+  });
+});
+
+describe('hasStarted', () => {
+  const at = (iso: string) => new Date(iso);
+
+  it('is false a minute before the hour and true exactly on it (Jerusalem, UTC+2 in December)', () => {
+    expect(hasStarted({ day: '2026-12-24', start: '14:15' }, at('2026-12-24T12:14:00Z'))).toBe(false);
+    expect(hasStarted({ day: '2026-12-24', start: '14:15' }, at('2026-12-24T12:15:00Z'))).toBe(true);
+  });
+
+  it('with no hour it starts with its day, at midnight in Jerusalem', () => {
+    expect(hasStarted({ day: '2026-12-24', start: null }, at('2026-12-23T21:59:00Z'))).toBe(false);
+    expect(hasStarted({ day: '2026-12-24', start: null }, at('2026-12-23T22:00:00Z'))).toBe(true);
+  });
+
+  it('follows the clock change: summer time from 26.3.2027, back on 31.10.2027', () => {
+    // 08:00 on the first summer-time day is 05:00 UTC, not 06:00.
+    expect(hasStarted({ day: '2027-03-26', start: '08:00' }, at('2027-03-26T04:59:00Z'))).toBe(false);
+    expect(hasStarted({ day: '2027-03-26', start: '08:00' }, at('2027-03-26T05:00:00Z'))).toBe(true);
+    // And 08:00 on the first winter-time day is 06:00 UTC again.
+    expect(hasStarted({ day: '2027-10-31', start: '08:00' }, at('2027-10-31T05:59:00Z'))).toBe(false);
+    expect(hasStarted({ day: '2027-10-31', start: '08:00' }, at('2027-10-31T06:00:00Z'))).toBe(true);
+  });
+});
+
+describe('freeSlots: where missed study time can be made up', () => {
+  const days = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
+  const slot = (date: string, start: string, end: string) => ({ date, start, end });
+
+  it('offers the earliest time of each of the first three days with room, from 08:00', () => {
+    expect(freeSlots(days, [], {}, 90)).toEqual([slot('2026-12-25', '08:00', '09:30'), slot('2026-12-26', '08:00', '09:30'), slot('2026-12-27', '08:00', '09:30')]);
+  });
+
+  it('touching is allowed: it starts the moment a busy event ends, and may end the moment the next starts', () => {
+    const busy = [slot('2026-12-25', '08:00', '09:00'), slot('2026-12-25', '10:00', '12:00')];
+    expect(freeSlots(days, busy, {}, 60)[0]).toEqual(slot('2026-12-25', '09:00', '10:00'));
+  });
+
+  it('starts on a quarter of an hour', () => {
+    expect(freeSlots(days, [slot('2026-12-25', '07:00', '08:10')], {}, 60)[0]).toEqual(slot('2026-12-25', '08:15', '09:15'));
+  });
+
+  it('may end at 22:30 exactly, and not a quarter later', () => {
+    const busy = [slot('2026-12-25', '08:00', '21:00')];
+    expect(freeSlots(days, busy, {}, 90)[0]).toEqual(slot('2026-12-25', '21:00', '22:30'));
+    expect(freeSlots(days, [slot('2026-12-25', '08:00', '21:15')], {}, 90)[0].date).toBe('2026-12-26');
+  });
+
+  it('on a day with a class it starts two and a half hours after the last class ends', () => {
+    const busy = [slot('2026-12-25', '10:00', '12:00')];
+    expect(freeSlots(days, busy, { '2026-12-25': '12:00' }, 60)[0]).toEqual(slot('2026-12-25', '14:30', '15:30'));
+    // The rest is rounded up to the quarter.
+    expect(freeSlots(days, [], { '2026-12-25': '12:10' }, 60)[0].start).toBe('14:45');
+  });
+
+  it('skips a day with no room for the length, and offers nothing when no day has room', () => {
+    const full = days.map((d) => slot(d, '08:00', '22:00'));
+    expect(freeSlots(days, [full[0]], {}, 60).map((s) => s.date)).toEqual(['2026-12-26', '2026-12-27', '2026-12-28']);
+    expect(freeSlots(days, full, {}, 60)).toEqual([]);
+    expect(freeSlots(days, [], {}, 15 * 60)).toEqual([]);
+  });
+
+  it('is in wall-clock time, so the days of a clock change are like any other', () => {
+    const spring = ['2027-03-26', '2027-03-27'];
+    expect(freeSlots(spring, [], {}, 60)).toEqual([slot('2027-03-26', '08:00', '09:00'), slot('2027-03-27', '08:00', '09:00')]);
+    expect(freeSlots(['2027-10-31'], [], {}, 60)).toEqual([slot('2027-10-31', '08:00', '09:00')]);
+  });
+});
+
+describe('slotText', () => {
+  it('names the weekday, the date and the hour: "חמישי 24.12, 14:15"', () => {
+    expect(slotText('2026-12-24', '14:15')).toBe('חמישי 24.12, 14:15');
+    expect(slotText('2026-12-24', null)).toBe('חמישי 24.12');
   });
 });

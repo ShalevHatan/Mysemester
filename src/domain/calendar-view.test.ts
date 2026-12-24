@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
+import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, makeupDays, makeupSuggestions, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
 import { monthDays, weekDays } from './calendar';
 
 const days = weekDays('2026-12-09');
@@ -282,5 +282,94 @@ describe('weekPlan', () => {
       ['17:00', '18:30', 'פרק 3', true],
       [null, null, 'פרק 4', false],
     ]);
+  });
+});
+
+describe('study time that was marked', () => {
+  const marked: CalendarInput = {
+    ...base,
+    allocations: [
+      { id: 'k1', day: '2026-12-08', duration_minutes: 90, start_time: '13:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, outcome: 'done' },
+      { id: 'k2', day: '2026-12-08', duration_minutes: 60, start_time: '15:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, outcome: 'missed' },
+      { id: 'k3', day: '2026-12-08', duration_minutes: 120, start_time: null, course_id: 'c1', assignment_id: null, practice_sheet_id: null, outcome: 'missed' },
+      { id: 'k4', day: '2026-12-08', duration_minutes: 60, start_time: '18:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null },
+    ],
+    // k2's make-up lies outside the week shown; k3 has none.
+    makeups: [{ makeup_of: 'k2', day: '2026-12-17', start_time: '14:15:00' }],
+  };
+  const week = calendarWeek(marked, days, '2026-12-09');
+  const study = (id: string) => week.events.find((e) => e.allocationId === id)!;
+
+  it('carries the mark, and says it in the words a screen reader hears', () => {
+    expect([study('k1').outcome, study('k2').outcome, study('k4').outcome]).toEqual(['done', 'missed', null]);
+    expect(study('k1').meta).toBe('זמן למידה · למדתי');
+    expect(study('k2').meta).toBe('זמן למידה · לא הספקתי');
+    expect(study('k4').meta).toBe('זמן למידה');
+    expect(week.untimed[0]).toMatchObject({ id: 'k3', outcome: 'missed', makeup: null });
+  });
+
+  it('reads where missed time went from the make-up itself, also outside the days shown', () => {
+    expect(study('k2').makeup).toEqual({ day: '2026-12-17', start: '14:15' });
+    expect(study('k1').makeup).toBeNull();
+  });
+
+  it('missed time is not in the way of anything', () => {
+    expect(busyEvents(week).map((e) => e.allocationId).filter(Boolean)).toEqual(['k1', 'k4']);
+  });
+
+  it('missed time is not in the day\'s total', () => {
+    expect(week.totals['2026-12-08']).toBe(150);
+  });
+
+  it('the week card counts what was learned out of everything the day shows, once something is marked', () => {
+    const [day] = weekPlan(week);
+    expect(day).toMatchObject({ minutes: 150, marked: true, learnedMinutes: 90, shownMinutes: 330 });
+    expect(day.courses[0].rows.map((r) => [r.allocationId, r.outcome])).toEqual([['k1', 'done'], ['k2', 'missed'], ['k4', null], ['k3', 'missed']]);
+    expect(day.courses[0].rows[1].makeup).toEqual({ day: '2026-12-17', start: '14:15' });
+    const [plain] = weekPlan(calendarWeek(base, days, '2026-12-07'));
+    expect(plain).toMatchObject({ marked: false });
+  });
+});
+
+describe('makeupSuggestions', () => {
+  it('looks from tomorrow through seven days ahead', () => {
+    expect(makeupDays('2026-12-24')).toEqual(['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']);
+  });
+
+  const ahead = makeupDays('2026-12-07');
+  const input: CalendarInput = {
+    ...base,
+    blocks: [],
+    allocations: [],
+    assignments: [],
+    sheets: [],
+    // Tuesday 8.12: a lecture 10:00-12:00. Wednesday 9.12: a cancelled one.
+  };
+  const suggest = (i: CalendarInput, minutes = 60) => makeupSuggestions(calendarWeek(i, ahead, '2026-12-07'), minutes).map((s) => `${s.date} ${s.start}`);
+
+  it('on a day with a class, only from two and a half hours after it; a cancelled class does not count', () => {
+    expect(suggest(input)).toEqual(['2026-12-08 14:30', '2026-12-09 08:00', '2026-12-10 08:00']);
+  });
+
+  it('a class the student removed does not count, and one they moved counts where it is now', () => {
+    const removed: SessionHide = { id: 'h1', course_id: 'c1', session_type: 'lecture', weekday: 2, start_time: '10:00:00', on_date: '2026-12-08' };
+    expect(suggest({ ...input, sessionHides: [removed] })[0]).toBe('2026-12-08 08:00');
+    const moved: SessionHide = { ...removed, new_date: '2026-12-10', new_start_time: '08:00:00', new_end_time: '10:00:00' };
+    expect(suggest({ ...input, sessionHides: [moved] })).toEqual(['2026-12-08 08:00', '2026-12-09 08:00', '2026-12-10 12:30']);
+  });
+
+  it('an exam with no end hour takes the rest of its day; other study time is busy, missed time is not', () => {
+    const i: CalendarInput = {
+      ...input,
+      sessions: [],
+      exams: [{ id: 'e1', course_id: 'c1', kind: 'moed_a', moed: 1, starts_at: '2026-12-08T07:00:00Z', ends_at: null, location: null }],
+      allocations: [
+        { id: 'k1', day: '2026-12-09', duration_minutes: 60, start_time: '08:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null },
+        { id: 'k2', day: '2026-12-10', duration_minutes: 60, start_time: '08:00:00', course_id: 'c1', assignment_id: null, practice_sheet_id: null, outcome: 'missed' },
+      ],
+    };
+    // 8.12: 08:00-09:00 is free before the 09:00 exam, and nothing after it.
+    expect(suggest(i, 60)).toEqual(['2026-12-08 08:00', '2026-12-09 09:00', '2026-12-10 08:00']);
+    expect(suggest(i, 90)[0]).toBe('2026-12-09 09:00');
   });
 });

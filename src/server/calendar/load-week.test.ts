@@ -15,6 +15,14 @@ describe('loadCalendarInput', () => {
   it('reads where a moved meeting is now, with its rule', async () => {
     const db = fakeSupabase();
     await loadCalendarInput(db.client as never, '2026-12-10', '2026-12-10');
-    expect(db.args('select').at(-1)).toEqual(['id, course_id, session_type, weekday, start_time, on_date, new_date, new_start_time, new_end_time']);
+    expect(db.args('select').at(-2)).toEqual(['id, course_id, session_type, weekday, start_time, on_date, new_date, new_start_time, new_end_time']);
+  });
+
+  it('reads every make-up of missed study time apart from the days asked: it may lie outside them', async () => {
+    const db = fakeSupabase();
+    await loadCalendarInput(db.client as never, '2026-12-10', '2026-12-10');
+    expect(db.args('select').at(-1)).toEqual(['makeup_of, day, start_time']);
+    expect(db.args('not')).toEqual([['makeup_of', 'is', null]]);
+    expect(db.args('select').some(([columns]) => String(columns).includes('note, outcome'))).toBe(true);
   });
 });

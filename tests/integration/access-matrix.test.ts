@@ -39,7 +39,7 @@ const UPDATABLE: Record<string, Record<string, unknown>> = {
 };
 
 // Functions a student may call, and the ones that are the sync's or internal.
-const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'course_words', 'create_manual_item', 'delete_manual_item', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'note_source_connect', 'put_source_secret', 'record_visit', 'update_manual_item'];
+const STUDENT_FUNCTIONS = ['confirm_course_separate', 'course_name_key', 'course_words', 'create_manual_item', 'delete_manual_item', 'mark_allocation', 'mark_welcome_seen', 'merge_courses', 'moodle_link', 'note_source_connect', 'put_source_secret', 'record_visit', 'unmark_allocation', 'update_manual_item'];
 const SERVICE_FUNCTIONS = ['admin_stats', 'admin_users', 'apply_moodle_sync', 'apply_yedion_sync', 'auto_match_courses', 'auto_match_user_courses', 'claim_source_sync', 'course_palette', 'demo_accounts_full', 'due_sources', 'log_activity', 'merge_courses_for'];
 
 type Seeded = { courseId: string; assignmentId: string; noteId: string; sheetId: string; sourceId: string; blockId: string };
@@ -186,6 +186,19 @@ describe('access matrix: nobody reaches another student\'s rows through the API'
     }
     expect(rows(await admin(`${table}?day=eq.2026-12-01`))).toEqual([{ day: '2026-12-01', entries: 1 }]);
     await admin(`${table}?day=eq.2026-12-01`, { method: 'DELETE' });
+  });
+
+  it('a student cannot mark or unmark the victim\'s study time, or plan a make-up for it', async () => {
+    // The seeded study time is of 2026-12-11: long started.
+    const [theirs] = rows(await admin(`study_allocations?user_id=eq.${victim.id}&select=id`)) as { id: string }[];
+    for (const actor of ACTORS) {
+      const mark = await rest('rpc/mark_allocation', { method: 'POST', token: tokens[actor], body: { p_id: theirs.id, p_outcome: 'done' } });
+      const unmark = await rest('rpc/unmark_allocation', { method: 'POST', token: tokens[actor], body: { p_id: theirs.id } });
+      expect([mark.status, unmark.status].every((status) => status >= 400), `${actor}: ${mark.status} ${unmark.status}`).toBe(true);
+    }
+    const makeup = await rest('study_allocations', { method: 'POST', token: tokens.student, body: { course_id: a.courseId, day: '2027-06-01', duration_minutes: 30, makeup_of: theirs.id } });
+    expect(makeup.status).toBeGreaterThanOrEqual(400);
+    expect(await snapshot(victim.id)).toEqual(before);
   });
 
   it('a student cannot insert into the victim\'s account, or hang a row of their own on the victim\'s rows', async () => {

@@ -465,17 +465,23 @@ isOneToOne: false
                   ]
                 },"study_allocations": {
                   Row: {
-                    "assignment_id": string | null,"client_request_id": string | null,"course_id": string | null,"created_at": string,"day": string,"duration_minutes": number,"id": string,"kind": string,"note": string | null,"practice_sheet_id": string | null,"start_time": string | null,"updated_at": string,"user_id": string
+                    "assignment_id": string | null,"client_request_id": string | null,"course_id": string | null,"created_at": string,"day": string,"duration_minutes": number,"id": string,"kind": string,"makeup_of": string | null,"note": string | null,"outcome": string | null,"practice_sheet_id": string | null,"start_time": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day": string,"duration_minutes": number,"id"?: string,"kind"?: string,"note"?: string | null,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day": string,"duration_minutes": number,"id"?: string,"kind"?: string,"makeup_of"?: string | null,"note"?: string | null,"outcome"?: string | null,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day"?: string,"duration_minutes"?: number,"id"?: string,"kind"?: string,"note"?: string | null,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "assignment_id"?: string | null,"client_request_id"?: string | null,"course_id"?: string | null,"created_at"?: string,"day"?: string,"duration_minutes"?: number,"id"?: string,"kind"?: string,"makeup_of"?: string | null,"note"?: string | null,"outcome"?: string | null,"practice_sheet_id"?: string | null,"start_time"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "study_allocations_makeup_fkey"
+      columns: ["user_id","makeup_of"]
+isOneToOne: true
+      referencedRelation: "study_allocations"
+      referencedColumns: ["user_id","id"]
+    },{
       foreignKeyName: "study_allocations_user_id_assignment_id_fkey"
       columns: ["user_id","assignment_id"]
 isOneToOne: false
@@ -651,6 +657,9 @@ isOneToOne: false
 "log_activity":
 { Args: { "p_course_id": string,"p_details": Json,"p_kind": string,"p_title": string,"p_user_id": string }; Returns: undefined
                            },
+"mark_allocation":
+{ Args: { "p_id": string,"p_makeup_day"?: string,"p_makeup_start"?: string,"p_outcome": string }; Returns: string
+                           },
 "mark_welcome_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -683,6 +692,9 @@ isOneToOne: false
                            },
 "trigger_sync":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"unmark_allocation":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "update_manual_item":
 { Args: { "p_course_id": string,"p_due_at": string,"p_due_has_time"?: boolean,"p_id": string,"p_kind": string,"p_title": string,"p_topic"?: string }; Returns: undefined

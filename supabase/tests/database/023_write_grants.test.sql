@@ -51,7 +51,7 @@ select results_eq(
     ('reminder_settings', 'enabled,reminder_type'),
     ('reminder_states', 'reminder_key,snooze_count,snoozed_until'),
     ('session_hides', 'course_id,new_date,new_end_time,new_start_time,on_date,session_type,start_time,weekday'),
-    ('study_allocations', 'assignment_id,client_request_id,course_id,day,duration_minutes,kind,note,practice_sheet_id,start_time'),
+    ('study_allocations', 'assignment_id,client_request_id,course_id,day,duration_minutes,kind,makeup_of,note,practice_sheet_id,start_time'),
     ('unavailable_blocks', 'client_request_id,end_time,repeat_until,repeats_weekly,start_date,start_time,title'),
     ('unavailable_exceptions', 'block_id,cancelled,new_date,new_end_time,new_start_time,original_date')$$,
   'authenticated inserts only the listed columns');
@@ -66,7 +66,7 @@ select results_eq(
     ('practice_sheets', 'done_at,label,sort,target_date'),
     ('reminder_settings', 'enabled'),
     ('reminder_states', 'snooze_count,snoozed_until'),
-    ('study_allocations', 'day,duration_minutes,note,start_time'),
+    ('study_allocations', 'day,duration_minutes,note,outcome,start_time'),
     ('unavailable_blocks', 'end_time,repeat_until,repeats_weekly,start_date,start_time,title'),
     ('unavailable_exceptions', 'cancelled,new_date,new_end_time,new_start_time')$$,
   'authenticated updates only the listed columns');

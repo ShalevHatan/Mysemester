@@ -61,6 +61,32 @@ describe('limits and functions under concurrent requests', () => {
     expect(rows(await admin(`assignments?user_id=eq.${student.id}&client_request_id=eq.${requestId}&select=id`))).toHaveLength(1);
   });
 
+  it('"לא הספקתי" sent many times at once, each with its own time, makes one make-up', async () => {
+    const created = await admin('study_allocations', { method: 'POST', body: { user_id: student.id, course_id: courses[0], day: '2026-12-01', duration_minutes: 60, start_time: '10:00' } });
+    const { id } = rows(created)[0] as { id: string };
+    const replies = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        rest('rpc/mark_allocation', { method: 'POST', token, body: { p_id: id, p_outcome: 'missed', p_makeup_day: '2099-01-01', p_makeup_start: `${String(8 + i).padStart(2, '0')}:00` } }),
+      ),
+    );
+    expect(new Set(statuses(replies))).toEqual(new Set([200]));
+    // Every call answers the same make-up: the one of whoever got the row first.
+    expect(new Set(replies.map((r) => r.body)).size).toBe(1);
+    expect(rows(await admin(`study_allocations?user_id=eq.${student.id}&makeup_of=eq.${id}&select=id`))).toHaveLength(1);
+    // A different mark at the same moment as a "done" is refused or wins, never both.
+    const other = rows(await admin('study_allocations', { method: 'POST', body: { user_id: student.id, course_id: courses[0], day: '2026-12-01', duration_minutes: 60 } }))[0] as { id: string };
+    const mixed = await Promise.all(
+      (['done', 'missed', 'done', 'missed'] as const).map((outcome) =>
+        rest('rpc/mark_allocation', { method: 'POST', token, body: outcome === 'missed' ? { p_id: other.id, p_outcome: outcome, p_makeup_day: '2099-01-02' } : { p_id: other.id, p_outcome: outcome } }),
+      ),
+    );
+    const [marked] = rows(await admin(`study_allocations?id=eq.${other.id}&select=outcome`)) as { outcome: string }[];
+    const copies = rows(await admin(`study_allocations?user_id=eq.${student.id}&makeup_of=eq.${other.id}&select=id`));
+    expect(statuses(mixed).filter((s) => s === 200)).toHaveLength(2);
+    expect(copies).toHaveLength(marked.outcome === 'missed' ? 1 : 0);
+    await admin(`study_allocations?user_id=eq.${student.id}`, { method: 'DELETE', prefer: 'return=minimal' });
+  });
+
   it('opposite merges at once leave one course and lose nothing', async () => {
     const [, two, three] = courses;
     for (const course of [two, three]) await admin('notes', { method: 'POST', body: { user_id: student.id, course_id: course, body: `note of ${course}` } });

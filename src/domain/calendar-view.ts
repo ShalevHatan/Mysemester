@@ -1,4 +1,4 @@
-import { allocationSlot, dailyPlannedLoad, expandBlocks, hhmm, toMinutes, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
+import { addDays, allocationSlot, dailyPlannedLoad, expandBlocks, freeSlots, hhmm, toMinutes, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
 import { toLocalFields } from './manual-item';
 
 /** What a calendar event is: a class session, an exam, busy time, study time or a due date. */
@@ -23,6 +23,9 @@ export type CalendarEvent = LocalSlot & {
   task?: string;
   /** Study time: the topic as the student typed it (for editing). */
   note?: string | null;
+  /** Study time: what the student marked once it started, and where missed time is made up. */
+  outcome?: StudyOutcome;
+  makeup?: Makeup | null;
   /** Due markers: the item is already done or not relevant. */
   done?: boolean;
   /** Due markers: the item is due on the day, with no hour (start and end are then "00:00"). */
@@ -34,8 +37,25 @@ export type CalendarEvent = LocalSlot & {
   session?: { courseId: string; sessionType: string; date: string; start: string };
 };
 
+/** What the student marked on study time that has started: "למדתי", "לא הספקתי", or nothing yet. */
+export type StudyOutcome = 'done' | 'missed' | null;
+/** The make-up of missed study time: its own day and hour, as they are now. */
+export type Makeup = { day: string; start: string | null };
+const OUTCOME_WORD = { done: 'למדתי', missed: 'לא הספקתי' } as const;
+
 /** Study time planned for a day with no hour: listed under the day, not drawn on the grid. */
-export type UntimedStudy = { id: string; day: string; title: string; minutes: number; color: string | null; course: string | null; task: string; note: string | null };
+export type UntimedStudy = {
+  id: string;
+  day: string;
+  title: string;
+  minutes: number;
+  color: string | null;
+  course: string | null;
+  task: string;
+  note: string | null;
+  outcome: StudyOutcome;
+  makeup: Makeup | null;
+};
 
 /** The rows the calendar is built from, as read from the database. */
 export type CalendarInput = {
@@ -55,7 +75,11 @@ export type CalendarInput = {
     /** 'study' (default) or 'lecture': a lecture to catch up on. */
     kind?: string;
     note?: string | null;
+    /** 'done', 'missed', or empty: not marked. */
+    outcome?: string | null;
   }[];
+  /** Every make-up of the student, read whole: a make-up may lie outside the days shown. */
+  makeups?: { makeup_of: string | null; day: string; start_time: string | null }[];
   assignments: { id: string; course_id: string; title: string; kind: string; due_at: string; due_has_time?: boolean; status: string; removed_at: string | null }[];
   sheets: { id: string; course_id: string; label: string; done_at: string | null }[];
   /** Class sessions the student removed from the calendar. */
@@ -234,12 +258,15 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
     });
   }
 
+  const makeupOf = new Map((input.makeups ?? []).map((m) => [m.makeup_of, { day: m.day, start: m.start_time ? hhmm(m.start_time) : null }]));
   const untimed: UntimedStudy[] = [];
-  const loads: { day: string; duration_minutes: number; done: boolean }[] = [];
+  const loads: { day: string; duration_minutes: number; done: boolean; outcome: StudyOutcome }[] = [];
   for (const a of input.allocations) {
     if (!inRange(a.day)) continue;
     const t = allocationTarget(a, input);
-    loads.push({ day: a.day, duration_minutes: a.duration_minutes, done: t.done });
+    const outcome: StudyOutcome = a.outcome === 'done' || a.outcome === 'missed' ? a.outcome : null;
+    const makeup = makeupOf.get(a.id) ?? null;
+    loads.push({ day: a.day, duration_minutes: a.duration_minutes, done: t.done, outcome });
     const lecture = a.kind === 'lecture';
     // "השלמת הרצאה · הרצאה 5 · פיזיקה", or the target with the student's detail after it.
     const title = (lecture ? ['השלמת הרצאה', a.note, t.title] : [t.title, a.note]).filter(Boolean).join(' · ');
@@ -247,10 +274,12 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
     const task = (lecture ? ['השלמת הרצאה', a.note] : [t.name, a.note]).filter(Boolean).join(' · ') || 'למידה כללית';
     const slot = allocationSlot(a);
     if (!slot) {
-      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color, course: t.course, task, note: a.note ?? null });
+      untimed.push({ id: a.id, day: a.day, title, minutes: a.duration_minutes, color: t.color, course: t.course, task, note: a.note ?? null, outcome, makeup });
       continue;
     }
-    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta: lecture ? 'השלמת הרצאה' : 'זמן למידה', color: t.color, allocationId: a.id, course: t.course, task, note: a.note ?? null });
+    // The mark is part of the words, never color alone: a screen reader reads `meta`.
+    const meta = [lecture ? 'השלמת הרצאה' : 'זמן למידה', outcome ? OUTCOME_WORD[outcome] : null].filter(Boolean).join(' · ');
+    events.push({ id: `a:${a.id}`, kind: 'study', ...slot, title, meta, color: t.color, allocationId: a.id, course: t.course, task, note: a.note ?? null, outcome, makeup });
   }
 
   for (const item of input.assignments) {
@@ -281,7 +310,30 @@ export function calendarWeek(input: CalendarInput, days: string[], today: string
 
 /** Timed, busy events of a day for the overlap check (due markers are points and never conflict). */
 export function busyEvents(week: CalendarWeek): CalendarEvent[] {
-  return week.events.filter((e) => e.kind !== 'due' && e.start < e.end);
+  // Study time marked "לא הספקתי" did not happen, so it is in nothing's way.
+  return week.events.filter((e) => e.kind !== 'due' && e.start < e.end && e.outcome !== 'missed');
+}
+
+/** The days a make-up is looked for in: from tomorrow through seven days ahead. */
+export function makeupDays(today: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i + 1));
+}
+
+/**
+ * Up to three free times to make up `minutes` of missed study, in the days of `week` (see
+ * freeSlots). Busy: classes as the student has them (removed ones gone, moved ones where they are),
+ * exams, busy blocks and other study time. An exam with no end hour takes the rest of its day.
+ */
+export function makeupSuggestions(week: CalendarWeek, minutes: number): LocalSlot[] {
+  const busy: LocalSlot[] = [
+    ...busyEvents(week),
+    ...week.events.filter((e) => e.kind === 'exam' && e.start === e.end).map((e) => ({ date: e.date, start: e.start, end: '24:00' })),
+  ];
+  const lastClassEnd: Record<string, string> = {};
+  for (const e of week.events) {
+    if (e.kind === 'session' && e.end > (lastClassEnd[e.date] ?? '')) lastClassEnd[e.date] = e.end;
+  }
+  return freeSlots(week.days, busy, lastClassEnd, minutes).map(({ date, start, end }) => ({ date, start, end }));
 }
 
 export { hhmm };
@@ -302,10 +354,26 @@ export function studyTargets(input: Pick<CalendarInput, 'courses' | 'assignments
 }
 
 /** A session of the week card; `title` and `note` are what its edit dialog shows. */
-export type PlanRow = { id: string; allocationId: string; start: string | null; end: string | null; minutes: number; task: string; title: string; note: string | null; continued: boolean };
+export type PlanRow = {
+  id: string;
+  allocationId: string;
+  start: string | null;
+  end: string | null;
+  minutes: number;
+  task: string;
+  title: string;
+  note: string | null;
+  continued: boolean;
+  outcome: StudyOutcome;
+  makeup: Makeup | null;
+};
 /** A course's sessions on one day of the week card, and the day itself; `minutes` is the total. */
 export type PlanCourse = { name: string; color: string | null; minutes: number; rows: PlanRow[] };
-export type PlanDay = { day: string; minutes: number; courses: PlanCourse[] };
+/**
+ * `minutes` is the day's planned total (missed time left out). Once something on the day is
+ * `marked`, the card shows `learnedMinutes` (marked "למדתי") out of `shownMinutes` (every row).
+ */
+export type PlanDay = { day: string; minutes: number; marked: boolean; learnedMinutes: number; shownMinutes: number; courses: PlanCourse[] };
 
 /**
  * The week's study for the home card: each day with planned time, its courses in the order of their
@@ -318,8 +386,8 @@ export function weekPlan(week: CalendarWeek): PlanDay[] {
       ...week.events
         .filter((e) => e.kind === 'study' && e.date === day)
         .sort((a, b) => a.start.localeCompare(b.start))
-        .map((e) => ({ id: e.id, allocationId: e.allocationId ?? e.id, start: e.start, end: e.end, minutes: toMinutes(e.end) - toMinutes(e.start), task: e.task ?? e.title, title: e.title, note: e.note ?? null, course: e.course ?? null, color: e.color })),
-      ...week.untimed.filter((u) => u.day === day).map((u) => ({ id: u.id, allocationId: u.id, start: null, end: null, minutes: u.minutes, task: u.task, title: u.title, note: u.note, course: u.course, color: u.color })),
+        .map((e) => ({ id: e.id, allocationId: e.allocationId ?? e.id, start: e.start, end: e.end, minutes: toMinutes(e.end) - toMinutes(e.start), task: e.task ?? e.title, title: e.title, note: e.note ?? null, outcome: e.outcome ?? null, makeup: e.makeup ?? null, course: e.course ?? null, color: e.color })),
+      ...week.untimed.filter((u) => u.day === day).map((u) => ({ id: u.id, allocationId: u.id, start: null, end: null, minutes: u.minutes, task: u.task, title: u.title, note: u.note, outcome: u.outcome, makeup: u.makeup, course: u.course, color: u.color })),
     ];
     if (rows.length === 0) return [];
     const courses = new Map<string, PlanCourse>();
@@ -327,8 +395,18 @@ export function weekPlan(week: CalendarWeek): PlanDay[] {
       const name = course ?? 'ללא קורס';
       const c = courses.get(name) ?? courses.set(name, { name, color, minutes: 0, rows: [] }).get(name)!;
       c.rows.push({ ...row, continued: c.rows.at(-1)?.task === row.task });
-      c.minutes += row.minutes;
+      if (row.outcome !== 'missed') c.minutes += row.minutes;
     }
-    return [{ day, minutes: week.totals[day] ?? 0, courses: [...courses.values()] }];
+    const sum = (of: typeof rows) => of.reduce((total, r) => total + r.minutes, 0);
+    return [
+      {
+        day,
+        minutes: week.totals[day] ?? 0,
+        marked: rows.some((r) => r.outcome !== null),
+        learnedMinutes: sum(rows.filter((r) => r.outcome === 'done')),
+        shownMinutes: sum(rows),
+        courses: [...courses.values()],
+      },
+    ];
   });
 }

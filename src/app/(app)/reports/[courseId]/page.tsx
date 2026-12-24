@@ -77,6 +77,10 @@ async function CourseReportView({ params }: { params: Params }) {
             <dd className="tabular-nums">{formatHours(r.plannedMinutes)}</dd>
           </div>
           <div className="flex flex-col gap-1">
+            <dt className="text-sm text-text-muted">שעות שנלמדו</dt>
+            <dd className="tabular-nums">{formatHours(r.learnedMinutes)}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
             <dt className="text-sm text-text-muted">הדדליין הבא</dt>
             <dd>{r.nextDeadline ? <><bdi>{r.nextDeadline.title}</bdi> · <span className="tabular-nums">{formatDue(r.nextDeadline.dueAt, r.nextDeadline.dueHasTime)}</span></> : 'אין'}</dd>
           </div>
