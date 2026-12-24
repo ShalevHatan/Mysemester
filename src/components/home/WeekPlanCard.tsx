@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { TimeRange } from '@/components/ui/TimeRange';
 import { formatHours } from '@/domain/calendar';
-import { weekPlan, type CalendarWeek, type PlanDay, type PlanRow } from '@/domain/calendar-view';
+import { planLinkLabel, weekPlan, type CalendarWeek, type PlanDay, type PlanRow } from '@/domain/calendar-view';
 
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 /** The Hebrew weekday name of a day, and the day as "1.12". */
@@ -108,7 +108,7 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
       action={
         // The week of the last day shown: next week, except on Sunday when all seven days are this week.
         <Link href={`/calendar?week=${week.days[week.days.length - 1]}`} className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4">
-          לתכנון השבוע
+          {planLinkLabel(week.days[week.days.length - 1], today)}
         </Link>
       }
     >

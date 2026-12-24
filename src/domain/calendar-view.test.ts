@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
+import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, planLinkLabel, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
 import { monthDays, weekDays } from './calendar';
 
 const days = weekDays('2026-12-09');
@@ -282,5 +282,17 @@ describe('weekPlan', () => {
       ['17:00', '18:30', 'פרק 3', true],
       [null, null, 'פרק 4', false],
     ]);
+  });
+});
+
+describe('planLinkLabel: the name of the week card\'s link to the calendar', () => {
+  it('on Sunday the seven days are this week', () => {
+    // 2026-12-06 is a Sunday; the card's last day is Saturday the 12th.
+    expect(planLinkLabel('2026-12-12', '2026-12-06')).toBe('לתכנון השבוע');
+  });
+
+  it('on any other day the last day is in next week', () => {
+    expect(planLinkLabel('2026-12-15', '2026-12-09')).toBe('לתכנון השבוע הבא');
+    expect(planLinkLabel('2026-12-18', '2026-12-12')).toBe('לתכנון השבוע הבא');
   });
 });

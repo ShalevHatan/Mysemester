@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { buttonClasses } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "./Logo";
 import { NAV_ITEMS } from "./nav-items";
@@ -49,47 +48,19 @@ function CurrentNavItems() {
 }
 
 /**
- * The navigation. The current path is request data, so only the item list waits for it (inside
- * <Suspense>, with no current item as the fallback): the toggle never remounts and keeps focus.
- * `footer` (the account) sits under the items: at the foot of the panel, inside the menu on phones.
+ * The side panel, from 768px up (a phone has BottomNav instead). The current path is request data,
+ * so only the item list waits for it (inside <Suspense>, with no current item as the fallback).
+ * `footer` (the account) sits at the foot of the panel.
  */
 export function Sidebar({ footer = null }: { footer?: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      toggleRef.current?.focus();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
-
   return (
-    // The heavier sidebar material: a strip on phones, a floating inset panel from md up.
-    <aside aria-label="סרגל צד" className="material-heavy border-x-0 border-t-0 p-2 print:hidden md:sticky md:top-3 md:h-[calc(100vh-1.5rem)] md:flex md:w-60 md:shrink-0 md:flex-col md:rounded-[22px] md:border md:p-3">
-      <Link href="/" className="mb-3 hidden min-h-11 items-center gap-2.5 px-2 font-semibold md:flex">
+    <aside aria-label="סרגל צד" className="material-heavy sticky top-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col rounded-[22px] p-3 print:hidden md:flex">
+      <Link href="/" className="mb-3 flex min-h-11 items-center gap-2.5 px-2 font-semibold">
         <Logo className="size-8" />
         הסמסטר שלי
       </Link>
-      <div className="flex items-center gap-2 md:hidden">
-        <Logo className="size-9" />
-        <button
-          ref={toggleRef}
-          type="button"
-          aria-controls="site-nav"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-          className={buttonClasses("glass")}
-        >
-          תפריט
-        </button>
-      </div>
-      <div id="site-nav" className={`${open ? "flex" : "hidden"} mt-2 flex-col gap-3 md:mt-0 md:flex md:min-h-0 md:flex-1`}>
-        <nav aria-label="ראשי" className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <nav aria-label="ראשי" className="min-h-0 flex-1 overflow-y-auto">
           <Suspense fallback={<NavItems pathname={null} />}>
             <CurrentNavItems />
           </Suspense>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Hebrew } from "next/font/google";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: { default: "הסמסטר שלי", template: "%s · הסמסטר שלי" },
   description: "מרכז הניהול האישי של הסטודנט לסמסטר",
 };
+
+// The page reaches under a phone's rounded corners and home indicator, so the bottom bar can sit
+// on the edge; env(safe-area-inset-*) then keeps the content clear of them (globals.css).
+export const viewport: Viewport = { viewportFit: "cover" };
 
 // The Content Security Policy allows scripts only by a per-request nonce (src/proxy.ts), and a
 // prerendered static shell is built before any request, so its scripts would have no nonce and

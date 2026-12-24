@@ -3,6 +3,7 @@ import { pickDate } from './date-field';
 import { settle } from './settle';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays } from '../src/domain/calendar';
+import { planLinkLabel } from '../src/domain/calendar-view';
 import { jerusalemDay } from '../src/domain/jerusalem-day';
 import { seedCalendar, seedClassSeries, seedExam, type SeededCalendar } from '../tests/integration/helpers/calendar';
 import { seedMoodleSource } from '../tests/integration/helpers/sources';
@@ -478,8 +479,10 @@ test('a block picked up again before its move was saved still moves', async ({ p
 test('the week plan shows on the home page with its total', async ({ page }) => {
   await signIn(page, student);
   await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'לתכנון השבוע' }).first()).toHaveAttribute('href', '/calendar');
-  await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' }).getByRole('link', { name: 'לתכנון השבוע' })).toHaveAttribute('href', /^\/calendar\?week=\d{4}-\d{2}-\d{2}$/);
+  // The card leads to the week of its last day: "השבוע הבא", except on Sunday.
+  const today = jerusalemDay(new Date());
+  await expect(page.getByRole('link', { name: 'לתכנון השבוע', exact: true }).first()).toHaveAttribute('href', '/calendar');
+  await expect(page.getByRole('region', { name: 'על מה אני עובד בשבוע הקרוב' }).getByRole('link', { name: planLinkLabel(addDays(today, 6), today), exact: true })).toHaveAttribute('href', /^\/calendar\?week=\d{4}-\d{2}-\d{2}$/);
 });
 
 test('the week shows each course in its own color, with a legend, and a due label with its hour', async ({ page }) => {
