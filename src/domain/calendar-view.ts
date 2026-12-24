@@ -1,4 +1,5 @@
 import { addDays, allocationSlot, dailyPlannedLoad, expandBlocks, freeSlots, hhmm, toMinutes, type BlockRow, type ExceptionRow, type LocalSlot } from './calendar';
+import { weekStart } from './jerusalem-day';
 import { toLocalFields } from './manual-item';
 
 /** What a calendar event is: a class session, an exam, busy time, study time or a due date. */
@@ -409,4 +410,12 @@ export function weekPlan(week: CalendarWeek): PlanDay[] {
       },
     ];
   });
+}
+
+/**
+ * The name of the week card's link to the calendar: the card leads to the week of its last day,
+ * which is next week on every day but Sunday.
+ */
+export function planLinkLabel(lastDay: string, today: string): string {
+  return weekStart(lastDay) === weekStart(today) ? 'לתכנון השבוע' : 'לתכנון השבוע הבא';
 }

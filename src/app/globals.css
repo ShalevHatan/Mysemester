@@ -124,6 +124,32 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * The phone's bottom bar (BottomNav): its height, with the home indicator under it. 0 where there
+ * is no bar: from 768px, in print, and outside the signed-in pages. The page's bottom padding, the
+ * scroll padding and the toasts' place all come from this one value.
+ */
+:root {
+  --bottom-nav: 0px;
+}
+
+@media screen and (max-width: 767.98px) {
+  :root:has(.app-canvas) {
+    --bottom-nav: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A focused field or an anchor scrolls to above the bar, not under it. */
+html {
+  scroll-padding-bottom: var(--bottom-nav);
+}
+
+/* viewport-fit=cover (layout.tsx): sideways, the content keeps clear of the notch. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 /* The skip link moves focus to <main> programmatically; no ring on the whole page. */
 #main:focus {
   outline: none;

@@ -71,10 +71,8 @@ for (const theme of ['black', 'pink'] as const) {
           await page.goto(path);
           await expect(page).toHaveTitle(/הסמסטר שלי/);
           await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);
-          if (width < 768) {
-            await page.getByRole('button', { name: 'תפריט' }).click();
-            await expect(page.getByRole('link', { name: 'בית', exact: true })).toBeVisible();
-          }
+          // The navigation: the side panel, or the phone's bottom bar ("עוד" open is in e2e/phone-nav.spec.ts).
+          await expect(page.getByRole('navigation', { name: 'ראשי' }).getByRole('link', { name: 'בית', exact: true })).toBeVisible();
           await settle(page);
           expect(await canvas(page)).toBe(theme);
           expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

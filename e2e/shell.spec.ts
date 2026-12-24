@@ -126,17 +126,11 @@ test('clearing cookies on a protected page returns to /login', async ({ page, co
 test.describe('mobile', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('on a 375px viewport the nav is behind a toggle', async ({ page }) => {
+  test('on a 375px viewport the nav is a bar at the bottom, with no toggle (e2e/phone-nav.spec.ts has the rest)', async ({ page }) => {
     await signIn(page, userA);
-    const toggle = page.getByRole('button', { name: 'תפריט' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('link', { name: 'בית', exact: true })).toBeHidden();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('link', { name: 'בית', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle).toBeFocused();
+    await expect(page.getByRole('button', { name: 'תפריט' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'ראשי' }).getByRole('link', { name: 'בית', exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'סרגל צד' })).toBeHidden();
   });
 });
 
@@ -155,7 +149,7 @@ test('login and home have no axe violations', async ({ page }) => {
 });
 
 // The material design language: every color pair over the gradient and the materials passes axe,
-// on desktop and on a phone with the menu open.
+// on desktop and on a phone with its bottom bar.
 for (const width of [1280, 375]) {
   test.describe(`axe at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
@@ -166,10 +160,7 @@ for (const width of [1280, 375]) {
         await page.goto(path);
         await expect(page).toHaveTitle(/הסמסטר שלי/);
         await expect(page.getByRole('status').filter({ hasText: 'טוען…' })).toHaveCount(0);
-        if (width < 768) {
-          await page.getByRole('button', { name: 'תפריט' }).click();
-          await expect(page.getByRole('link', { name: 'בית', exact: true })).toBeVisible();
-        }
+        await expect(page.getByRole('navigation', { name: 'ראשי' }).getByRole('link', { name: 'בית', exact: true })).toBeVisible();
         // The page's areas fade in: axe reads colors once they stand still.
         await settle(page);
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

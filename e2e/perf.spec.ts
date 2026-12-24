@@ -114,13 +114,12 @@ test('page loads on a throttled mobile connection, three semesters of data', asy
     await page.goto('/', { waitUntil: 'load' });
     await ROUTES[0].ready(page);
     const nav = page.getByRole('navigation', { name: 'ראשי' });
-    const MENU = [['יומן', '/calendar'], ['קורסים', '/courses'], ['מטלות', '/assignments'], ['השבוע שלי', '/']] as const;
+    const MENU = [['לוח שבועי', '/calendar'], ['קורסים', '/courses'], ['מטלות', '/assignments'], ['בית', '/']] as const;
     // Twice around: the first visit to each screen in this document, then a return to it.
     for (const round of ['first visit', 'return']) {
       for (const [label, path] of MENU) {
         const route = ROUTES.find((r) => r.path === path)!;
-        // At 390px the menu is behind its toggle; opening it is not part of the measured time.
-        if (!(await nav.isVisible())) await page.getByRole('button', { name: 'תפריט' }).click();
+        // All four are in the side panel, and at 390px in the bottom bar.
         const link = nav.getByRole('link', { name: label, exact: true });
         const started = Date.now();
         await link.click();

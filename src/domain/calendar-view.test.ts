@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, makeupDays, makeupSuggestions, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
+import { busyEvents, calendarWeek, hiddenSessions, isSessionHidden, makeupDays, makeupSuggestions, planLinkLabel, weekPlan, type CalendarInput, type SessionHide } from './calendar-view';
 import { monthDays, weekDays } from './calendar';
 
 const days = weekDays('2026-12-09');
@@ -371,5 +371,17 @@ describe('makeupSuggestions', () => {
     // 8.12: 08:00-09:00 is free before the 09:00 exam, and nothing after it.
     expect(suggest(i, 60)).toEqual(['2026-12-08 08:00', '2026-12-09 09:00', '2026-12-10 08:00']);
     expect(suggest(i, 90)[0]).toBe('2026-12-09 09:00');
+  });
+});
+
+describe('planLinkLabel: the name of the week card\'s link to the calendar', () => {
+  it('on Sunday the seven days are this week', () => {
+    // 2026-12-06 is a Sunday; the card's last day is Saturday the 12th.
+    expect(planLinkLabel('2026-12-12', '2026-12-06')).toBe('לתכנון השבוע');
+  });
+
+  it('on any other day the last day is in next week', () => {
+    expect(planLinkLabel('2026-12-15', '2026-12-09')).toBe('לתכנון השבוע הבא');
+    expect(planLinkLabel('2026-12-18', '2026-12-12')).toBe('לתכנון השבוע הבא');
   });
 });
