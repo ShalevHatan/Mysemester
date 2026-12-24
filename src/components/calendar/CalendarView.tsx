@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { startTransition, useOptimistic, useState, useSyncExternalStore } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 import { moveOccurrence, moveSession, updateAllocation } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -11,7 +11,8 @@ import { addDays, findOverlaps, formatHours, fromMinutes, toMinutes } from '@/do
 import { busyEvents, type CalendarEvent, type CalendarWeek, type HiddenSession, type StudyTarget, type UntimedStudy } from '@/domain/calendar-view';
 import { AllocationDialog, BlockDialog, OccurrenceDialog, SessionDialog, type AllocationEdit, type OccurrenceEdit, type SessionEdit } from './CalendarDialogs';
 import { useSlotDrag, type SlotTarget } from './use-slot-drag';
-import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_TONE, eventColor, eventLabel, FlagIcon, HiddenSessions, KIND_LABEL, Legend, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
+import { CAL_HEAD, CAL_SURFACE, dayLetter, dayName, dueWord, EVENT_MISSED, EVENT_TONE, eventColor, eventLabel, eventTone, FlagIcon, HiddenSessions, KIND_LABEL, Legend, OutcomeIcon, outcomeWord, shortDate, ViewSwitch, type CourseLegend } from './calendar-parts';
+import { useNow as useNowMs } from './use-now';
 
 /** The visible hours of the week grid (events outside are clamped to its edges). */
 const FIRST_HOUR = 6;
@@ -25,14 +26,12 @@ const GRID_PX = (LAST_HOUR - FIRST_HOUR) * HOUR_PX;
 const MIN_EVENT_PX = 28;
 const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60);
 
-/** The hour in Israel now ("14:05"), read again every half minute; null on the server, which has no "now" to agree on. */
+/** The hour in Israel now ("14:05"), from the shared clock; null on the server, which has no "now" to agree on. */
 const JERUSALEM_TIME = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const everyHalfMinute = (tick: () => void) => {
-  const id = setInterval(tick, 30_000);
-  return () => clearInterval(id);
+const useNow = () => {
+  const now = useNowMs();
+  return now === null ? null : JERUSALEM_TIME.format(now);
 };
-const serverNow = () => null;
-const useNow = () => useSyncExternalStore(everyHalfMinute, () => JERUSALEM_TIME.format(new Date()), serverNow);
 
 /**
  * A one-time block's id follows its day, so a save that lands would redraw its button under a new key, and a
@@ -125,7 +124,7 @@ export function CalendarView({
   const openEvent = (e: CalendarEvent) => {
     setOpening((n) => n + 1);
     if (e.kind === 'study' && e.allocationId) {
-      setAllocation({ mode: 'edit', id: e.allocationId, title: e.title, day: e.date, start: e.start, minutes: toMinutes(e.end) - toMinutes(e.start), note: e.note ?? null });
+      setAllocation({ mode: 'edit', id: e.allocationId, title: e.title, day: e.date, start: e.start, minutes: toMinutes(e.end) - toMinutes(e.start), note: e.note ?? null, outcome: e.outcome ?? null, makeup: e.makeup ?? null });
     } else if (e.kind === 'block' && e.blockId && e.originalDate) {
       setOccurrence({ blockId: e.blockId, originalDate: e.originalDate, title: e.title, date: e.date, start: e.start, end: e.end, repeats: Boolean(e.repeats) });
     } else if (e.kind === 'session' && e.session) {
@@ -134,7 +133,7 @@ export function CalendarView({
   };
   const openUntimed = (u: UntimedStudy) => {
     setOpening((n) => n + 1);
-    setAllocation({ mode: 'edit', id: u.id, title: u.title, day: u.day, start: '', minutes: u.minutes, note: u.note });
+    setAllocation({ mode: 'edit', id: u.id, title: u.title, day: u.day, start: '', minutes: u.minutes, note: u.note, outcome: u.outcome, makeup: u.makeup });
   };
   const defaultDay = days.includes(today) ? (selected >= today ? selected : today) : selected;
 
@@ -146,7 +145,8 @@ export function CalendarView({
    * their calendar only, the Yedion keeps its own). An exam and a due date are set by others, and stay.
    */
   const draggable = (e: CalendarEvent) =>
-    (e.kind === 'study' && Boolean(e.allocationId)) || (e.kind === 'block' && Boolean(e.blockId && e.originalDate)) || (e.kind === 'session' && Boolean(e.session));
+    // Marked study time stays where it is until its mark is taken back.
+    (e.kind === 'study' && Boolean(e.allocationId) && !e.outcome) || (e.kind === 'block' && Boolean(e.blockId && e.originalDate)) || (e.kind === 'session' && Boolean(e.session));
 
   /**
    * Saves a dragged event in its new place at once, also over something else (the student saw it
@@ -187,7 +187,7 @@ export function CalendarView({
 
   /** One event in the phone's list of the day. */
   const phoneRow = (e: CalendarEvent) => (
-    <li key={e.id} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 ${EVENT_TONE[e.kind]}`} style={eventColor(e.color)}>
+    <li key={e.id} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 ${eventTone(e)}`} style={eventColor(e.color)}>
       <span className="w-24 shrink-0 pt-0.5 text-sm tabular-nums text-text-muted">
         {e.allDay ? 'כל היום' : e.kind === 'due' ? e.start : <TimeRange start={e.start} end={e.end} />}
       </span>
@@ -198,7 +198,10 @@ export function CalendarView({
             <span className="font-medium">
               <bdi>{e.title}</bdi>
             </span>
-            <span className="text-sm text-text-muted">{e.meta}</span>
+            <span className="flex items-center gap-1 text-sm text-text-muted">
+              <OutcomeIcon outcome={e.outcome} className="size-4" />
+              {e.meta}
+            </span>
           </button>
         ) : (
           <div className="flex flex-col">
@@ -413,8 +416,15 @@ export function CalendarView({
                     const body = (
                       <>
                         <span className={`truncate font-medium ${instant ? 'min-w-0' : 'block'}`}>
+                          {e.outcome ? <OutcomeIcon outcome={e.outcome} className="me-1 inline size-3 align-[-1px]" /> : null}
                           <bdi>{e.title}</bdi>
                         </span>
+                        {/* The mark in words where there is room; always in the spoken name (the event's meta). */}
+                        {e.outcome && height >= 56 ? (
+                          <span aria-hidden="true" className="block truncate">
+                            {outcomeWord(e.outcome)}
+                          </span>
+                        ) : null}
                         {/* The name is the visible text plus the rest for screen readers (no aria-label, so they always match). */}
                         <span className={instant ? 'shrink-0' : height >= 40 ? 'block truncate' : 'sr-only'}>
                           {' '}
@@ -429,7 +439,7 @@ export function CalendarView({
                         <span className="sr-only">{eventRest(e)}</span>
                       </>
                     );
-                    const box = `absolute overflow-hidden rounded-md px-1.5 py-1 text-start text-xs leading-tight ${instant ? 'flex items-center gap-1' : ''} ${EVENT_TONE[e.kind]}`;
+                    const box = `absolute overflow-hidden rounded-md px-1.5 py-1 text-start text-xs leading-tight ${instant ? 'flex items-center gap-1' : ''} ${eventTone(e)}`;
                     const style = {
                       ...eventColor(e.color),
                       top,
@@ -502,14 +512,17 @@ function UntimedChip({ item, onOpen, compact = false }: { item: UntimedStudy; on
     <button
       type="button"
       onClick={onOpen}
-      className={`pressable flex w-full items-center gap-1.5 rounded-md text-start text-foreground ${EVENT_TONE.study} ${compact ? 'min-h-11 px-1.5 text-xs' : 'min-h-11 px-3 text-sm'}`}
+      className={`pressable flex w-full items-center gap-1.5 rounded-md text-start ${item.outcome === 'missed' ? EVENT_MISSED : `text-foreground ${EVENT_TONE.study}`} ${compact ? 'min-h-11 px-1.5 text-xs' : 'min-h-11 px-3 text-sm'}`}
       style={eventColor(item.color ?? 'var(--color-accent)')}
     >
+      <OutcomeIcon outcome={item.outcome} />
       <span className="min-w-0 flex-1 truncate">
         <bdi>{item.title}</bdi>
       </span>
       <span className="shrink-0 tabular-nums text-text-muted">{formatHours(item.minutes)}</span>
-      <span className="sr-only">, טרם נקבעה שעה</span>
+      <span className="sr-only">
+        , טרם נקבעה שעה{item.outcome ? `, ${outcomeWord(item.outcome)}` : ''}
+      </span>
     </button>
   );
 }

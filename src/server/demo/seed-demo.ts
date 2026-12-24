@@ -70,6 +70,8 @@ export async function seedDemo(userId: string, now: Date = new Date()): Promise<
     { user_id: userId, course_id: c['90001'], day: today, duration_minutes: 90, start_time: '10:00' },
   ];
   planned.push({ user_id: userId, course_id: c['90002'], day: addDays(today, 1), duration_minutes: 60 });
+  // Yesterday's study time, already marked "למדתי": the demo shows what a mark looks like (the admin client writes outcome directly).
+  planned.push({ user_id: userId, course_id: c['90001'], day: addDays(today, -1), duration_minutes: 60, start_time: '17:00', outcome: 'done' });
   const allocations = await db.from('study_allocations').insert(planned);
   if (allocations.error) return { ok: false };
 

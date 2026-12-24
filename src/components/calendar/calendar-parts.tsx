@@ -50,6 +50,19 @@ export const EVENT_TONE: Record<CalendarEvent['kind'], string> = {
   block: 'border border-control-border/40 bg-fill-strong bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgba(16,40,48,0.05)_6px_12px)]',
 };
 
+/** Study time marked "לא הספקתי": the same shape, dimmed by its fill and frame; the text keeps its contrast (no opacity). */
+export const EVENT_MISSED =
+  'border border-dashed border-s-[3px] border-control-border border-s-[color:color-mix(in_srgb,var(--ev)_45%,white)] bg-fill text-text-muted';
+/** How an event is drawn: by its kind, and study time that was missed by that. */
+export const eventTone = (e: Pick<CalendarEvent, 'kind' | 'outcome'>) => (e.outcome === 'missed' ? EVENT_MISSED : EVENT_TONE[e.kind]);
+
+/** The icon of a mark ("למדתי" a check, "לא הספקתי" a cross), beside the words that say it. */
+export function OutcomeIcon({ outcome, className = 'size-3' }: { outcome: CalendarEvent['outcome']; className?: string }) {
+  return outcome ? <Icon name={outcome === 'done' ? 'check' : 'close'} className={`shrink-0 ${className}`} /> : null;
+}
+const OUTCOME_WORD = { done: 'למדתי', missed: 'לא הספקתי' } as const;
+export const outcomeWord = (outcome: CalendarEvent['outcome']) => (outcome ? OUTCOME_WORD[outcome] : null);
+
 /** The calendar's own surfaces: a tint of the accent, never plain white; the header is the accent itself. */
 export const CAL_SURFACE = 'bg-[color:color-mix(in_srgb,var(--color-accent)_9%,white)]';
 export const CAL_DIM = 'bg-[color:color-mix(in_srgb,var(--color-accent)_18%,white)]';

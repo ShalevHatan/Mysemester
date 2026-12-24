@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { AllocationDialog, type AllocationEdit } from '@/components/calendar/CalendarDialogs';
+import { StudyMark } from '@/components/calendar/StudyMark';
+import { useNow } from '@/components/calendar/use-now';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { TimeRange } from '@/components/ui/TimeRange';
@@ -24,11 +26,13 @@ const TILE =
  * "על מה אני עובד בשבוע הקרוב": the study time planned for each of the next seven days, and the
  * day's total across all courses. Pressing a session opens the calendar's own edit dialog (topic,
  * day, duration, hour, remove); the plan as a whole is managed in the calendar.
+ * Study time that has started is marked here, beside its row: "למדתי" / "לא הספקתי" (StudyMark).
  */
 export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek | null; today: string; loadFailed: boolean }) {
   const title = 'על מה אני עובד בשבוע הקרוב';
   const [edit, setEdit] = useState<AllocationEdit | null>(null);
   const [opening, setOpening] = useState(0);
+  const now = useNow();
   if (loadFailed || !week) {
     return (
       <Card title={title}>
@@ -42,7 +46,11 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
   const plan = weekPlan(week);
   const open = (day: string, r: PlanRow) => {
     setOpening((n) => n + 1);
-    setEdit({ mode: 'edit', id: r.allocationId, title: r.title, day, start: r.start ?? '', minutes: r.minutes, note: r.note });
+    setEdit({ mode: 'edit', id: r.allocationId, title: r.title, day, start: r.start ?? '', minutes: r.minutes, note: r.note, outcome: r.outcome, makeup: r.makeup });
+  };
+  const pickOther = (r: PlanRow) => {
+    setOpening((n) => n + 1);
+    setEdit({ mode: 'makeup', id: r.allocationId, title: r.title });
   };
   // Today opens; later days start folded to their courses and hours, so the card stays short.
   const dayOf = (d: PlanDay) => (
@@ -54,8 +62,8 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
               {dayName(d.day)} <span className="tabular-nums">{shortDate(d.day)}</span>
               {d.day === today ? <span className="font-normal text-text-muted"> · היום</span> : null}
             </span>
-            <span className="flex items-center gap-1.5 tabular-nums text-text-muted">
-              סה״כ {formatHours(d.minutes)}
+            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums text-text-muted">
+              {d.marked ? `נלמדו ${formatHours(d.learnedMinutes).replace(' ש׳', '')} מתוך ${formatHours(d.shownMinutes)}` : `סה״כ ${formatHours(d.minutes)}`}
               <Icon name="chevronDown" className="size-4 transition-transform duration-200 group-open:rotate-180" />
             </span>
           </h3>
@@ -78,7 +86,7 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
               </p>
               <ul className="flex flex-col">
                 {c.rows.map((r) => (
-                  <li key={r.id}>
+                  <li key={r.id} className="flex flex-col">
                     <button
                       type="button"
                       onClick={() => open(d.day, r)}
@@ -87,11 +95,22 @@ export function WeekPlanCard({ week, today, loadFailed }: { week: CalendarWeek |
                       <span className="tabular-nums text-text-muted">
                         {r.start && r.end ? <TimeRange start={r.start} end={r.end} /> : `ללא שעה · ${formatHours(r.minutes)}`}
                       </span>
-                      {r.continued ? <span className="text-text-muted">המשך</span> : <bdi className="min-w-0 break-words">{r.task}</bdi>}
+                      {r.continued ? (
+                        <span className="text-text-muted">המשך</span>
+                      ) : (
+                        <bdi className={`min-w-0 break-words ${r.outcome === 'missed' ? 'text-text-muted' : ''}`}>{r.task}</bdi>
+                      )}
                       <span className="sr-only">
-                        {r.continued ? ` · ${r.task}` : ''} · עריכה
+                        {r.continued ? ` · ${r.task}` : ''} · {r.outcome ? 'פרטים' : 'עריכה'}
                       </span>
                     </button>
+                    {/* Beside the row's button, never inside it. */}
+                    <StudyMark
+                      item={{ id: r.allocationId, title: r.title, day: d.day, start: r.start, outcome: r.outcome, makeup: r.makeup }}
+                      now={now}
+                      today={today}
+                      onPickOther={() => pickOther(r)}
+                    />
                   </li>
                 ))}
               </ul>

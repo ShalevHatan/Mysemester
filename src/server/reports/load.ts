@@ -30,7 +30,7 @@ export async function loadReports(supabase: Client, opts: { courseId?: string } 
       .is('removed_at', null),
     supabase.from('practice_sheets').select('id, course_id, label, topic, done_at'),
     supabase.from('exams').select('course_id, kind, moed, starts_at'),
-    supabase.from('study_allocations').select('duration_minutes, course_id, assignment_id, practice_sheet_id'),
+    supabase.from('study_allocations').select('duration_minutes, outcome, course_id, assignment_id, practice_sheet_id'),
     supabase.from('calendar_sources').select('kind, last_success_at').order('created_at'),
   ]);
   if (c.error || items.error || sheets.error || exams.error || allocations.error || sources.error) return null;

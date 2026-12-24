@@ -82,3 +82,13 @@ describe('courseReport', () => {
     expect(examLineText(0, { label: 'מועד א׳', days: 1 })).toBe('טרם נרשמו תרגולים, יום אחד למועד א׳');
   });
 });
+
+describe('study hours in the report', () => {
+  it('planned hours leave out missed time, and learned hours are what was marked done', () => {
+    const r = courseReport(
+      { course: { id: 'c1', name: 'פיזיקה', code: null }, items: [], sheets: [], exams: [], allocations: [{ duration_minutes: 90, outcome: 'done' }, { duration_minutes: 60, outcome: 'missed' }, { duration_minutes: 30, outcome: null }, { duration_minutes: 45 }] },
+      Date.parse('2026-12-09T10:00:00Z'),
+    );
+    expect(r).toMatchObject({ plannedMinutes: 165, learnedMinutes: 90 });
+  });
+});

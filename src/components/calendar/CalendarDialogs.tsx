@@ -8,6 +8,7 @@ import {
   deleteAllocation,
   deleteBlock,
   hideSession,
+  markAllocation,
   moveOccurrence,
   restoreSession,
   updateAllocation,
@@ -23,7 +24,10 @@ import { Select, TimeSelect } from '@/components/ui/Select';
 import { TimeRange } from '@/components/ui/TimeRange';
 import { toast } from '@/components/ui/Toaster';
 import { MAX_NOTE } from '@/domain/calendar-input';
-import type { StudyTarget } from '@/domain/calendar-view';
+import { hasStarted } from '@/domain/calendar';
+import type { Makeup, StudyOutcome, StudyTarget } from '@/domain/calendar-view';
+import { markToast, StudyMark, toastMarked } from './StudyMark';
+import { useNow } from './use-now';
 
 const SAVE_FAILED = 'לא הצלחנו לשמור. הפרטים נשארו, נסה שוב.';
 
@@ -97,13 +101,14 @@ function useSave(onClose: () => void, savedText: string) {
   const [conflicts, setConflicts] = useState<Conflict[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
-  const run = (action: () => Promise<CalendarResult>, text = savedText) => {
+  const run = (action: () => Promise<CalendarResult>, text: string | (() => void) = savedText) => {
     if (pending) return;
     startTransition(async () => {
       const r = await action();
       if (r.ok) {
         onClose();
-        toast(text);
+        if (typeof text === 'string') toast(text);
+        else text();
         return;
       }
       setErrors(r.errors ?? {});
@@ -119,16 +124,23 @@ function useSave(onClose: () => void, savedText: string) {
 
 export type AllocationEdit =
   | { mode: 'new'; day: string }
-  | { mode: 'edit'; id: string; title: string; day: string; start: string; minutes: number; note: string | null };
+  | { mode: 'edit'; id: string; title: string; day: string; start: string; minutes: number; note: string | null; outcome?: StudyOutcome; makeup?: Makeup | null }
+  /** "לבחור זמן אחר": when to make up missed study time. Day and hour only. */
+  | { mode: 'makeup'; id: string; title: string };
 
 /**
  * "קבע זמן למידה" / editing a session: what the time is for (study, or a lecture to catch up on),
  * the target (new only), an optional topic, day, duration and an optional start.
+ * Study time that has started can be marked here ("למדתי" / "לא הספקתי"); once marked it is not
+ * edited: the dialog shows the mark, "ביטול הסימון" and "הסר".
  */
 export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationEdit | null; onClose: () => void; targets: StudyTarget[] }) {
   const isEdit = edit?.mode === 'edit';
+  const now = useNow();
+  // The make-up form: asked for directly, or from "לבחור זמן אחר" inside this dialog.
+  const [picking, setPicking] = useState(edit?.mode === 'makeup');
   const [target, setTarget] = useState('');
-  const [day, setDay] = useState(edit?.day ?? '');
+  const [day, setDay] = useState(edit && 'day' in edit ? edit.day : '');
   const [hours, setHours] = useState(isEdit ? String(Math.floor(edit.minutes / 60)) : '1');
   const [minutes, setMinutes] = useState(isEdit ? String(edit.minutes % 60) : '0');
   const [start, setStart] = useState(isEdit ? edit.start : '');
@@ -137,9 +149,14 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
   const [requestId] = useState(() => crypto.randomUUID());
   const s = useSave(onClose, isEdit ? 'זמן הלמידה עודכן' : 'זמן הלמידה נשמר');
 
+  const item = isEdit ? { id: edit.id, title: edit.title, day: edit.day, start: edit.start || null, outcome: edit.outcome ?? null, makeup: edit.makeup ?? null } : null;
+  const marked = item?.outcome ?? null;
+  const started = item !== null && now !== null && hasStarted(item, new Date(now));
   const save = (force: boolean) => {
     if (!edit) return;
-    if (edit.mode === 'edit') {
+    if (picking && edit.mode !== 'new') {
+      s.run(() => markAllocation(edit.id, 'missed', { day, start }, force), () => toastMarked(edit.id, 'missed'));
+    } else if (edit.mode === 'edit') {
       s.run(() => updateAllocation(edit.id, { day, hours, minutes, start, note }, force));
     } else {
       const [targetKind, id] = target.split(':');
@@ -156,8 +173,74 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
   ];
 
   return (
-    <Dialog open={edit !== null} onOpenChange={(o) => !o && onClose()} title={isEdit ? 'זמן למידה' : 'קבע זמן למידה'} description={isEdit ? edit.title : undefined}>
+    <Dialog
+      open={edit !== null}
+      onOpenChange={(o) => !o && onClose()}
+      title={picking ? 'מתי להשלים?' : isEdit ? 'זמן למידה' : 'קבע זמן למידה'}
+      description={edit && edit.mode !== 'new' ? edit.title : undefined}
+    >
+      {picking ? (
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={s.pending}>
+          <Field label="יום" error={s.errors.day}>
+            {(p) => <DateField {...p} value={day} onChange={setDay} />}
+          </Field>
+          <Field label="שעת התחלה (לא חובה)" error={s.errors.start}>
+            {(p) => <TimeSelect {...p} value={start} onChange={(e) => setStart(e.target.value)} emptyLabel="ללא שעה" className="w-40" />}
+          </Field>
+          {s.conflicts ? <Conflicts conflicts={s.conflicts} pending={s.pending} onForce={() => save(true)} onEdit={s.clearConflicts} /> : null}
+          {s.failed ? (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {SAVE_FAILED}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" disabled={s.pending}>
+              שמור
+            </Button>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              ביטול
+            </Button>
+          </div>
+        </form>
+      ) : item && marked ? (
+        <div className="flex flex-col gap-4" aria-busy={s.pending}>
+          <StudyMark
+            item={item}
+            now={now}
+            undoLabel="ביטול הסימון"
+            onPickOther={() => setPicking(true)}
+            onUnmarked={() => {
+              onClose();
+              toast.dismiss(markToast(item.id));
+              toast('הסימון בוטל');
+            }}
+          />
+          <div className="flex">
+            <Button variant="dangerGhost" className="ms-auto" disabled={s.pending} onClick={() => s.run(() => deleteAllocation(item.id), 'זמן הלמידה הוסר')}>
+              הסר
+            </Button>
+          </div>
+        </div>
+      ) : (
       <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={s.pending}>
+        {item && started ? (
+          <div className="flex flex-col gap-2 rounded-lg border border-separator p-3">
+            <p className="text-sm font-medium text-text-muted">לא סומן</p>
+            <StudyMark
+              item={item}
+              now={now}
+              onPickOther={() => {
+                setDay('');
+                setStart('');
+                setPicking(true);
+              }}
+              onMarked={(outcome) => {
+                onClose();
+                toastMarked(item.id, outcome);
+              }}
+            />
+          </div>
+        ) : null}
         {!isEdit ? (
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-medium">מה עושים</legend>
@@ -257,6 +340,7 @@ export function AllocationDialog({ edit, onClose, targets }: { edit: AllocationE
           ) : null}
         </div>
       </form>
+      )}
     </Dialog>
   );
 }

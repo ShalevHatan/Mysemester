@@ -137,6 +137,8 @@ describe('updateAllocation', () => {
     expect(await actions.updateAllocation(ALLOC, form)).toEqual({ ok: true });
     expect(db.args('update')).toEqual([[{ day: DAY, duration_minutes: 60, start_time: '10:00' }]]);
     expect(db.args('eq')).toEqual([['id', ALLOC]]);
+    // Only study time that is not marked: the condition is part of the query itself.
+    expect(db.args('is')).toEqual([['outcome', null]]);
     expect(revalidatePath.mock.calls).toEqual(REFRESHED);
   });
 
@@ -178,6 +180,137 @@ describe('updateAllocation', () => {
     expect(await actions.updateAllocation(ALLOC, { ...form, start: '' })).toEqual(FAILED);
     expect(logEvent.mock.calls).toEqual([logged('alloc.update:not_found')]);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('markAllocation', () => {
+  const COPY = '00000000-0000-4000-8000-000000000009';
+  // The make-up day is checked against the real "today", so it is far ahead.
+  const AHEAD = '2099-01-01';
+  const row = { data: { duration_minutes: 60 }, error: null };
+
+  it('"למדתי": marks through the function, with no make-up', async () => {
+    expect(await actions.markAllocation(ALLOC, 'done')).toEqual({ ok: true });
+    expect(db.args('rpc')).toEqual([['mark_allocation', { p_id: ALLOC, p_outcome: 'done' }]]);
+    expect(loadCalendarInput).not.toHaveBeenCalled();
+    expect(revalidatePath.mock.calls).toEqual(REFRESHED);
+  });
+
+  it('"בלי להשלים": missed with no make-up', async () => {
+    expect(await actions.markAllocation(ALLOC, 'missed')).toEqual({ ok: true });
+    expect(db.args('rpc')).toEqual([['mark_allocation', { p_id: ALLOC, p_outcome: 'missed' }]]);
+  });
+
+  it('missed with a free time: checks the time against the calendar, then marks and copies in one call, and answers the make-up', async () => {
+    db.answer(row, { data: COPY, error: null });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '14:15' })).toEqual({ ok: true, id: COPY });
+    expect(loadCalendarInput).toHaveBeenCalledWith(db.client, AHEAD, AHEAD);
+    expect(db.args('rpc')).toEqual([['mark_allocation', { p_id: ALLOC, p_outcome: 'missed', p_makeup_day: AHEAD, p_makeup_start: '14:15' }]]);
+  });
+
+  it('a time that was taken meanwhile is refused with what is in the way, and nothing is marked', async () => {
+    loaded = { input: { ...calendar(OTHER), allocations: [{ ...calendar(OTHER).allocations[0], day: AHEAD }] }, failed: false };
+    db.answer(row);
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '10:30' })).toMatchObject({ ok: false, conflicts: [{ start: '10:00' }] });
+    expect(db.args('rpc')).toEqual([]);
+  });
+
+  it('the original is never in the way of its own make-up', async () => {
+    loaded = { input: { ...calendar(ALLOC), allocations: [{ ...calendar(ALLOC).allocations[0], day: AHEAD }] }, failed: false };
+    db.answer(row, { data: COPY, error: null });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '10:30' })).toEqual({ ok: true, id: COPY });
+  });
+
+  it('"שמור בכל זאת" and a make-up with no hour skip the overlap check', async () => {
+    db.answer(row, { data: COPY, error: null });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '10:30' }, true)).toEqual({ ok: true, id: COPY });
+    db.answer(row, { data: COPY, error: null });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '' })).toEqual({ ok: true, id: COPY });
+    expect(loadCalendarInput).not.toHaveBeenCalled();
+    expect(db.args('rpc').at(-1)).toEqual(['mark_allocation', { p_id: ALLOC, p_outcome: 'missed', p_makeup_day: AHEAD }]);
+  });
+
+  it('refuses a make-up day that is missing or passed, and an hour that runs past midnight', async () => {
+    db.answer(row);
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: '', start: '' })).toMatchObject({ ok: false, errors: { day: expect.any(String) } });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: '2020-01-01', start: '10:00' })).toMatchObject({ ok: false, errors: { day: expect.any(String) } });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '23:30' })).toMatchObject({ ok: false, errors: { start: expect.any(String) } });
+    expect(db.args('rpc')).toEqual([]);
+  });
+
+  it('the database has the last word on a make-up in the past', async () => {
+    db.answer(row, { data: null, error: { code: 'SM004' } });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '' })).toMatchObject({ ok: false, errors: { day: expect.any(String) } });
+  });
+
+  it('refuses and logs what the browser may not send', async () => {
+    expect(await actions.markAllocation('nope', 'done')).toEqual(FAILED);
+    expect(await actions.markAllocation(ALLOC, 'later' as never)).toEqual(FAILED);
+    expect(await actions.markAllocation(ALLOC, 'done', { day: AHEAD, start: '' })).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('alloc.mark:id'), logged('alloc.mark:outcome'), logged('alloc.mark:outcome')]);
+    expect(db.touched()).toBe(false);
+  });
+
+  it('reports a refusal of the database (not started, marked otherwise) with its code', async () => {
+    db.answer({ data: null, error: { code: 'SM001' } });
+    expect(await actions.markAllocation(ALLOC, 'done')).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('alloc.mark:SM001')]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('a study time that is gone fails before anything is marked', async () => {
+    db.answer({ data: null, error: null });
+    expect(await actions.markAllocation(ALLOC, 'missed', { day: AHEAD, start: '10:00' })).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('alloc.mark:not_found')]);
+    expect(db.args('rpc')).toEqual([]);
+  });
+});
+
+describe('unmarkAllocation', () => {
+  it('takes the mark back through the function', async () => {
+    expect(await actions.unmarkAllocation(ALLOC)).toEqual({ ok: true });
+    expect(db.args('rpc')).toEqual([['unmark_allocation', { p_id: ALLOC }]]);
+    expect(revalidatePath.mock.calls).toEqual(REFRESHED);
+  });
+
+  it('says so when the make-up itself is marked, and changes nothing', async () => {
+    db.answer({ data: null, error: { code: 'SM003' } });
+    expect(await actions.unmarkAllocation(ALLOC)).toEqual({ ok: false, makeupMarked: true });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('refuses a bad id and reports a database error', async () => {
+    expect(await actions.unmarkAllocation('nope')).toEqual(FAILED);
+    db.answer({ data: null, error: { code: '42501' } });
+    expect(await actions.unmarkAllocation(ALLOC)).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('alloc.unmark:id'), logged('alloc.unmark:42501')]);
+  });
+});
+
+describe('suggestMakeup', () => {
+  it('offers the first free times of the coming seven days, for the length of the missed time', async () => {
+    db.answer({ data: { duration_minutes: 90 }, error: null });
+    const r = await actions.suggestMakeup(ALLOC);
+    expect(r).toMatchObject({ ok: true, slots: [{ start: '08:00' }, { start: '08:00' }, { start: '08:00' }] });
+    const [, from, to] = loadCalendarInput.mock.calls[0] as unknown as [unknown, string, string];
+    expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBe(6);
+    // A read: no page is refreshed.
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('answers no slots when the week is full', async () => {
+    db.answer({ data: { duration_minutes: 16 * 60 }, error: null });
+    expect(await actions.suggestMakeup(ALLOC)).toEqual({ ok: true, slots: [] });
+  });
+
+  it('fails when the calendar cannot be read, the study time is gone, or the id is bad', async () => {
+    db.answer({ data: { duration_minutes: 60 }, error: null });
+    loaded = { input: calendar(), failed: true };
+    expect(await actions.suggestMakeup(ALLOC)).toEqual(FAILED);
+    db.answer({ data: null, error: null });
+    expect(await actions.suggestMakeup(ALLOC)).toEqual(FAILED);
+    expect(await actions.suggestMakeup('nope')).toEqual(FAILED);
+    expect(logEvent.mock.calls).toEqual([logged('alloc.suggest:load'), logged('alloc.suggest:not_found'), logged('alloc.suggest:id')]);
   });
 });
 

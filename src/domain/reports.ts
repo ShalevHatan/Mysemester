@@ -9,7 +9,7 @@ export type ReportInput = {
   items: (HomeItem & { course_id: string })[];
   sheets: { id: string; label: string; topic?: string | null; done_at: string | null }[];
   exams: { kind: string; moed: number | null; starts_at: string }[];
-  allocations: { duration_minutes: number }[];
+  allocations: { duration_minutes: number; outcome?: string | null }[];
 };
 
 /** A course's report: the numbers and lists it prints. */
@@ -23,7 +23,10 @@ export type CourseReport = {
   sheetsDone: number;
   /** Which ones: name and topic, newest first. */
   practice: { label: string; topic: string | null }[];
+  /** Study time planned, without what was marked "לא הספקתי" (its make-up is counted instead). */
   plannedMinutes: number;
+  /** Study time marked "למדתי". */
+  learnedMinutes: number;
   nextDeadline: { title: string; dueAt: string; dueHasTime?: boolean } | null;
   nextExam: { label: string; startsAt: string; days: number } | null;
   /** "4 תרגולים שנעשו, 5 ימים למועד א׳". */
@@ -42,6 +45,8 @@ export function examLineText(done: number, exam: { label: string; days: number }
   if (exam.days === 0) return `${sheets}, ${exam.label} היום`;
   return `${sheets}, ${exam.days === 1 ? 'יום אחד' : `${exam.days} ימים`} ל${exam.label}`;
 }
+
+const minutes = (rows: { duration_minutes: number }[]) => rows.reduce((s, a) => s + a.duration_minutes, 0);
 
 /** A course's progress report: personal statuses, overdue open items, sheets, planned hours, next deadline and exam. */
 export function courseReport(input: ReportInput, now: number): CourseReport {
@@ -68,7 +73,8 @@ export function courseReport(input: ReportInput, now: number): CourseReport {
     overdueOpen: items.filter((i) => isOverdue(i, now)).map((i) => ({ id: i.id, title: i.title, dueAt: i.due_at, dueHasTime: i.due_has_time })),
     sheetsDone,
     practice,
-    plannedMinutes: input.allocations.reduce((s, a) => s + a.duration_minutes, 0),
+    plannedMinutes: minutes(input.allocations.filter((a) => a.outcome !== 'missed')),
+    learnedMinutes: minutes(input.allocations.filter((a) => a.outcome === 'done')),
     nextDeadline: next ? { title: next.title, dueAt: next.due_at, dueHasTime: next.due_has_time } : null,
     nextExam,
     examLine: examLineText(sheetsDone, nextExam),
