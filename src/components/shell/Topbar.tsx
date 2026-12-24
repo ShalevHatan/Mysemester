@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Logo } from "@/components/shell/Logo";
 import { ReminderCenter } from "@/components/reminders/ReminderCenter";
 import { jerusalemDay } from "@/domain/jerusalem-day";
 import { requireUser } from "@/server/auth/require-user";
@@ -48,11 +49,17 @@ async function Reminders() {
 
 /**
  * The bar above the signed-in pages: today's date with the semester, and the reminders. Each one
- * loads on its own (Suspense), so neither holds the page back. Left out of print.
+ * loads on its own (Suspense), so neither holds the page back. On a phone it starts with the logo,
+ * the way home (from 768px the side panel has it). Left out of print.
  */
 export function Topbar() {
   return (
-    <header className="material-heavy flex min-h-12 items-center justify-between gap-4 rounded-[18px] px-4 py-0.5 print:hidden">
+    <header className="material-heavy flex min-h-12 items-center justify-between gap-3 rounded-[18px] px-4 py-0.5 max-md:ps-1.5 print:hidden">
+      {/* A plain <a>, like the navigation's own links: a full load refreshes the reminder count (docs/stages/13-performance.md, "ניסוי 2"). */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- on purpose, see above */}
+      <a href="/" className="pressable flex size-11 shrink-0 items-center justify-center rounded-[10px] md:hidden">
+        <Logo className="size-8" label="הסמסטר שלי" />
+      </a>
       <Suspense fallback={null}>
         <Today />
       </Suspense>
